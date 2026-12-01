@@ -3,6 +3,7 @@ export const revalidate = 0;
 
 import HeaderSetting from "@/components/configuracion/HeaderSetting";
 import InfoBusiness from "@/components/configuracion/InfoBusiness";
+import { verifySession } from "@/src/auth/dal";
 import getToken from "@/src/auth/token";
 import { BranchsAPIResponseSchema } from "@/src/schemas";
 
@@ -39,9 +40,13 @@ async function getBranch() {
 }
 
 export default async function SettingPage() {
-  const branches = await getBranch();
+  const { business } = await verifySession();
+  const parsedBranches = BranchsAPIResponseSchema.safeParse(business?.branches);
+  const branches = parsedBranches.success
+    ? parsedBranches.data
+    : await getBranch();
   return (
-    <div className="flex-1 pb-10  md:h-screen bg-surface-base overflow-hidden">
+    <div className="flex-1 pb-10 min-h-full bg-surface-base overflow-y-auto">
       <HeaderSetting />
       <InfoBusiness branches={branches} />
     </div>

@@ -1,6 +1,6 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { SuccessSchema } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
 
@@ -10,30 +10,32 @@ type ActionStateType = {
 };
 
 export async function createVariant(
-    variantGroupId: number,
-  prevState: ActionStateType,
+  variantGroupId: number,
+  prevState: ActionStateType
 ): Promise<ActionStateType> {
-
-
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/variants/${variantGroupId}/`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/variants/${variantGroupId}/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    }
+    },
   });
 
-  const json = await req.json();
+  const json = await readJsonSafe(req);
+
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [getApiErrorMessage(json, "Error al crear la variante")],
+      success: "",
+    };
+  }
+
   revalidatePath("/admin/productos");
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success
+    success,
   };
 }

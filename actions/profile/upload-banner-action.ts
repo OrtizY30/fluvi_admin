@@ -1,6 +1,6 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { DraftBannerSchema, SuccessSchema } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
 
@@ -8,26 +8,24 @@ type ActionStateType = {
   errors: string[];
   success: string;
   data: {
-    banner: string
+    banner: string;
   };
 };
+
 export async function uploadBanner(
   prevState: ActionStateType,
   formData: FormData
 ): Promise<ActionStateType> {
-  const banner = formData.get("banner")?.toString() || '';
+  const banner = formData.get("banner")?.toString() || "";
 
   const bannerProfile = DraftBannerSchema.safeParse({
-    banner : banner
+    banner,
   });
 
-
-
-  // Simulate a server-side action
   if (!bannerProfile.success) {
     const errors = bannerProfile.error.errors.map((err) => err.message);
     return {
-      errors: errors,
+      errors,
       success: "",
       data: {
         banner: "",
@@ -35,24 +33,28 @@ export async function uploadBanner(
     };
   }
 
-  
-
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/profile/banner`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch("/profile/banner", {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
       banner: bannerProfile.data.banner,
     }),
   });
 
-  const json = await req.json();
+  const json = await readJsonSafe(req);
+
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [getApiErrorMessage(json, "Error al actualizar el banner")],
+      success: "",
+      data: {
+        banner: bannerProfile.data.banner || "",
+      },
+    };
+  }
 
   revalidatePath("/admin/banner");
   const success = SuccessSchema.parse(json);
@@ -60,7 +62,7 @@ export async function uploadBanner(
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
     data: {
       banner: bannerProfile.data.banner || "",
     },

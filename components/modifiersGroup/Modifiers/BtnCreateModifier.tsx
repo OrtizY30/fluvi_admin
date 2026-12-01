@@ -1,10 +1,9 @@
 import { createModifier } from "@/actions/modifier/create-modifier-action";
-import { FluviToast } from "@/components/ui/FluviToast";
 import { ModifierGroup } from "@/src/schemas";
 import { CircularProgress } from "@mui/material";
 import { Plus } from "lucide-react";
-import React, { startTransition, useActionState, useEffect } from "react";
-import { toast } from "react-toastify";
+import React, { startTransition, useActionState } from "react";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function BtnCreateModifier({
   modifiersGroup,
@@ -23,17 +22,7 @@ export default function BtnCreateModifier({
     }
   );
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-    }
-  }, [state]);
+  useActionFeedback(state);
 
   const handleCreate = () => {
     startTransition(() => {

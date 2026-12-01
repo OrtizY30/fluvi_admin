@@ -14,6 +14,12 @@ import {
   Tooltip,
   Divider,
   Autocomplete,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  CircularProgress,
 } from "@mui/material";
 import { Trash2, Plus, Beer, Scale, ClipboardList, Info } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -34,6 +40,8 @@ type RecipeManagerProps = {
 };
 
 export default function RecipeManager({
+  productId,
+  variantId,
   modifierId,
   initialRecipe = [],
   productPrice = 0,
@@ -43,6 +51,8 @@ export default function RecipeManager({
   const [selectedIngredientId, setSelectedIngredientId] = useState<string>("");
   const [quantity, setQuantity] = useState<number>(0);
   const [loading, setLoading] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<RecipeItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     async function loadIngredients() {
@@ -91,62 +101,73 @@ export default function RecipeManager({
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete) return;
+    setDeleting(true);
     try {
-      await deleteRecipeItem(id);
-      setRecipeItems(recipeItems.filter((item) => item.id !== id));
+      const res = await deleteRecipeItem(itemToDelete.id);
+      if (res?.error) {
+        toast.error(<FluviToast type="error" msg={res.error} />);
+        return;
+      }
+      setRecipeItems((prev) =>
+        prev.filter((item) => item.id !== itemToDelete.id)
+      );
       toast.success(<FluviToast type="success" msg="Removido de la receta" />);
-    } catch (err) {
+      setItemToDelete(null);
+    } catch {
       toast.error(<FluviToast type="error" msg="Error al eliminar" />);
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
-    <Box
-      sx={{
-        mt: 8,
-        border: "1px solid",
-        borderColor: "grey.100",
-        borderRadius: "24px",
-        bgcolor: "white",
-        shadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-        overflow: "hidden",
-        transition: "all 0.3s",
-        "&:hover": { boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)" },
-      }}
-    >
-      {/* Header Premium */}
-      <Box className="bg-gray-50/80 px-6 py-5 flex items-center justify-between border-b border-gray-100">
+    <Box sx={{ mt: 8, spaceY: 8 }}>
+      {/* Header Premium Flat */}
+      <Box
+        sx={{
+          px: 2,
+          py: 3,
+          flex: "items-center",
+          justifyContent: "space-between",
+          borderBottom: "1px solid",
+          borderColor: "grey.100",
+        }}
+      >
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-brand-primary/10 rounded-xl text-brand-primary">
+          <div className="p-2.5 bg-rose-50 rounded-xl text-[#E20A33]">
             <ClipboardList size={22} />
           </div>
           <div>
-            <Typography sx={{ fontSize: "1rem", fontWeight: 900, color: "grey.800", mb: 0.5 }}>
+            <Typography
+              sx={{ fontSize: "1.1rem", fontWeight: 400, color: "grey.800" }}
+            >
               Receta y Costeo
             </Typography>
-            <Typography variant="caption" sx={{ color: "grey.500", fontWeight: 500 }}>
+            <Typography
+              variant="caption"
+              sx={{ color: "grey.400", fontWeight: 400 }}
+            >
               Víncula insumos para descontar stock y ver costos por plato
             </Typography>
           </div>
         </div>
-        <Tooltip title="Los insumos configurados aquí se descontarán automáticamente del inventario al confirmar cada pedido.">
-          <IconButton
-            size="small"
-            className="bg-white border border-gray-100 shadow-sm text-gray-400"
-          >
-            <Info size={16} />
-          </IconButton>
-        </Tooltip>
       </Box>
 
-      {/* Formulario de Adición más intuitivo */}
-      <Box className="p-6 bg-white">
-        <div className="flex flex-col md:flex-row items-end gap-3 bg-gray-50/50 p-4 rounded-2xl border border-dashed border-gray-200">
+      <Box sx={{ p: 2 }}>
+        <div className="flex flex-col md:flex-row items-end gap-3 bg-gray-50/50 p-4 rounded-[14px] border border-dashed border-gray-200">
           <div className="w-full md:flex-1">
             <Typography
               variant="overline"
-              className="text-[10px] font-black text-gray-400 ml-1 mb-1 block"
+              sx={{
+                fontSize: "10px",
+                fontWeight: 400,
+                color: "grey.400",
+                ml: 1,
+                mb: 1,
+                display: "block",
+              }}
             >
               Seleccionar Insumo
             </Typography>
@@ -168,7 +189,7 @@ export default function RecipeManager({
                   placeholder="Ej: Carne, Pan, Salsa..."
                   sx={{
                     "& .MuiOutlinedInput-root": {
-                      borderRadius: "12px",
+                      borderRadius: "14px",
                       bgcolor: "white",
                     },
                   }}
@@ -177,10 +198,17 @@ export default function RecipeManager({
             />
           </div>
 
-          <div className="w-full md:w-32">
+          <div className="w-full md:w-40">
             <Typography
               variant="overline"
-              className="text-[10px] font-black text-gray-400 ml-1 mb-1 block"
+              sx={{
+                fontSize: "10px",
+                fontWeight: 400,
+                color: "grey.400",
+                ml: 1,
+                mb: 1,
+                display: "block",
+              }}
             >
               Cantidad
             </Typography>
@@ -193,13 +221,14 @@ export default function RecipeManager({
               fullWidth
               sx={{
                 "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
+                  borderRadius: "14px",
                   bgcolor: "white",
+                  pr: 2,
                 },
               }}
               InputProps={{
                 endAdornment: (
-                  <span className="text-[10px] font-black text-gray-300 ml-1">
+                  <span className="text-[9px] font-semibold text-gray-400 opacity-60 ml-2 uppercase">
                     {ingredients.find(
                       (i) => i.id.toString() === selectedIngredientId,
                     )?.unit || "un"}
@@ -217,11 +246,11 @@ export default function RecipeManager({
               minWidth: 50,
               height: 40,
               bgcolor: "#E20A33",
-              borderRadius: "12px",
-              boxShadow: "0 8px 16px -4px rgba(226, 10, 51, 0.45)",
-              "&:hover": { bgcolor: "#c2082b" },
+              borderRadius: "14px",
+              boxShadow: "none",
+              "&:hover": { bgcolor: "#c2082b", boxShadow: "none" },
               textTransform: "none",
-              fontWeight: "900",
+              fontWeight: 400,
               px: 3,
             }}
           >
@@ -237,10 +266,16 @@ export default function RecipeManager({
       </Box>
 
       {/* Listado de Insumos Vinculados */}
-      <Box className="px-6 pb-6 bg-white">
+      <Box sx={{ px: 2, pb: 6 }}>
         <Typography
-          variant="overline"
-          className="text-[10px] font-black text-gray-400 ml-1 mb-3 block"
+          sx={{
+            fontSize: "14px",
+            fontWeight: 400,
+            color: "grey.400",
+            ml: 1,
+            mb: 3,
+            display: "block",
+          }}
         >
           Insumos de este plato ({recipeItems.length})
         </Typography>
@@ -262,28 +297,58 @@ export default function RecipeManager({
                   <ListItemText
                     primary={
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-gray-800 text-sm">
+                        <Typography
+                          sx={{
+                            fontSize: "0.875rem",
+                            fontWeight: 600,
+                            color: "grey.800",
+                          }}
+                        >
                           {item.ingredient?.name ||
                             `Insumo ID: ${item.ingredientId}`}
-                        </span>
-                        <span className="bg-gray-100 text-gray-500 text-[9px] px-1.5 py-0.5 rounded uppercase font-black">
+                        </Typography>
+                        <Typography
+                          sx={{
+                            bgcolor: "grey.100",
+                            color: "grey.500",
+                            fontSize: "9px",
+                            px: 1,
+                            py: 0.2,
+                            borderRadius: "4px",
+                            textTransform: "uppercase",
+                            fontWeight: 700,
+                          }}
+                        >
                           {item.ingredient?.unit}
-                        </span>
+                        </Typography>
                       </div>
                     }
                     secondary={
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-brand-primary font-black">
+                        <Typography
+                          sx={{
+                            fontSize: "0.75rem",
+                            color: "#E20A33",
+                            fontWeight: 700,
+                          }}
+                        >
                           {item.quantity} {item.ingredient?.unit || ""}
-                        </span>
+                        </Typography>
                         <span className="text-[10px] text-gray-300">•</span>
-                        <span className="text-[10px] text-gray-400 font-medium italic">
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            fontSize: "10px",
+                            color: "grey.400",
+                            fontWeight: 400,
+                            fontStyle: "italic",
+                          }}
+                        >
                           Costo aprox: $
                           {(
-                            item.quantity *
-                            (item.ingredient?.averageCost || 0)
+                            item.quantity * (item.ingredient?.averageCost || 0)
                           ).toFixed(2)}
-                        </span>
+                        </Typography>
                       </div>
                     }
                   />
@@ -291,7 +356,7 @@ export default function RecipeManager({
                     <IconButton
                       edge="end"
                       size="small"
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => setItemToDelete(item)}
                       className="text-gray-300 opacity-0 group-hover:opacity-100 hover:text-red-500 bg-transparent hover:bg-red-50 transition-all"
                     >
                       <Trash2 size={18} />
@@ -336,24 +401,76 @@ export default function RecipeManager({
             {productPrice > 0 && (
               <div className="flex items-center justify-between bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
                 <div>
-                  <Typography className="text-[10px] font-black text-emerald-800 uppercase tracking-widest block">Margen de Utilidad</Typography>
-                  <Typography className="text-[9px] text-emerald-600 font-medium">Basado en precio de venta ${productPrice}</Typography>
+                  <Typography className="text-[10px] font-black text-emerald-800 uppercase tracking-widest block">
+                    Margen de Utilidad
+                  </Typography>
+                  <Typography className="text-[9px] text-emerald-600 font-medium">
+                    Basado en precio de venta ${productPrice}
+                  </Typography>
                 </div>
                 <div className="text-right">
                   <Typography className="text-xl font-black text-emerald-700">
                     {(() => {
-                      const totalCost = recipeItems.reduce((acc, item) => acc + (item.quantity * (item.ingredient?.averageCost || 0)), 0);
-                      const margin = ((productPrice - totalCost) / productPrice) * 100;
+                      const totalCost = recipeItems.reduce(
+                        (acc, item) =>
+                          acc +
+                          item.quantity * (item.ingredient?.averageCost || 0),
+                        0,
+                      );
+                      const margin =
+                        ((productPrice - totalCost) / productPrice) * 100;
                       return `${margin.toFixed(1)}%`;
                     })()}
                   </Typography>
-                  <Typography className="text-[9px] font-black text-emerald-800 uppercase">Rentable</Typography>
+                  <Typography className="text-[9px] font-black text-emerald-800 uppercase">
+                    Rentable
+                  </Typography>
                 </div>
               </div>
             )}
           </Box>
         )}
       </Box>
+
+      <Dialog
+        open={Boolean(itemToDelete)}
+        onClose={() => !deleting && setItemToDelete(null)}
+        aria-labelledby="confirm-delete-recipe-title"
+        aria-describedby="confirm-delete-recipe-description"
+      >
+        <DialogTitle id="confirm-delete-recipe-title">
+          Eliminar insumo de la receta
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText id="confirm-delete-recipe-description">
+            ¿Estás seguro de que deseas quitar &quot;
+            {itemToDelete?.ingredient?.name ||
+              `Insumo ID: ${itemToDelete?.ingredientId}`}
+            &quot; de esta receta?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => setItemToDelete(null)}
+            disabled={deleting}
+            color="inherit"
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={handleConfirmDelete}
+            disabled={deleting}
+            variant="contained"
+            color="error"
+          >
+            {deleting ? (
+              <CircularProgress size={18} sx={{ color: "white" }} />
+            ) : (
+              "Eliminar"
+            )}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

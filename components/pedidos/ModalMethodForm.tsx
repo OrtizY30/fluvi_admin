@@ -8,13 +8,10 @@ import {
   TextField,
 } from "@mui/material";
 import { Plus, X } from "lucide-react";
-import React, { useActionState, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
-import { useRouter } from "next/navigation";
+import React, { useActionState, useState } from "react";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function ModalMethodForm() {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   const handleOpen = () => {
@@ -33,18 +30,11 @@ export default function ModalMethodForm() {
       },
     });
   
-    useEffect(() => {
-      if (state.errors.length) {
-        state.errors.forEach((error) =>
-          toast.error(<FluviToast type="error" msg={error} />)
-        );
-      }
-      if (state.success) {
-        toast.success(<FluviToast type="success" msg={state.success} />);
+    useActionFeedback(state, {
+      onSuccess: () => {
         handleClose();
-        router.refresh();
-      }
-    }, [state, router]);
+      },
+    });
   return (
     <>
       <button

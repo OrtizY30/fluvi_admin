@@ -12,16 +12,14 @@ import {
   startTransition,
   useActionState,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from "react";
 import { updateModifierGroup } from "@/actions/modifiersGroup/update-group-action";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import ModifierDetailsDrawer from "./Modifiers/ModifierDetailsDrawer";
 import BtnCreateModifier from "@/components/modifiersGroup/Modifiers/BtnCreateModifier";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { useModifiersStore } from "@/store/useModifiersStore";
 
 type ModifierDetailsProps = {
   modifiersGroups: ModifierGroup;
@@ -34,7 +32,6 @@ export default function ModifierGroupsDetails({
   expanded,
   toggleModifiersGroups,
 }: ModifierDetailsProps) {
-  const router = useRouter();
   const [formData, setFormData] = useState({
     name: modifiersGroups.name || "",
     required: modifiersGroups.required || false,
@@ -42,6 +39,7 @@ export default function ModifierGroupsDetails({
   });
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const pendingPatchRef = useRef<Partial<ModifierGroup> | null>(null);
 
   const [state, dispatch] = useActionState(
     updateModifierGroup.bind(null, modifiersGroups.id),
@@ -51,17 +49,19 @@ export default function ModifierGroupsDetails({
     } // 👈 estado inicial
   );
 
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />)
+  useActionFeedback(state, {
+    onSuccess: () => {
+      const patch = pendingPatchRef.current;
+      if (!patch) return;
+      const { modifierGroups, setModifiersGroups } =
+        useModifiersStore.getState();
+      setModifiersGroups(
+        modifierGroups.map((group) =>
+          group.id === modifiersGroups.id ? { ...group, ...patch } : group
+        )
       );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh(); // 👈 refrescar la página para ver los cambios
-    }
-  }, [state, router]);
+    },
+  });
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -92,8 +92,10 @@ export default function ModifierGroupsDetails({
           if (name === "name" && value.trim() === "") {
             return;
           }
+          const patch = { [name]: parsedValue } as Partial<ModifierGroup>;
+          pendingPatchRef.current = patch;
           // Para todo lo demás, sí la disparamos
-          dispatch({ [name]: parsedValue });
+          dispatch(patch);
         });
       }, 2000);
     },

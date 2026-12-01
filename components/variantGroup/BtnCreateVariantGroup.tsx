@@ -1,10 +1,8 @@
 import { createVariantGroup } from "@/actions/variantGroup/create-variantgroup-action";
 import { Product } from "@/src/schemas";
-import React, { startTransition, useActionState, useEffect } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import React, { startTransition, useActionState } from "react";
 import { CircularProgress } from "@mui/material";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function BtnCreateVariantGroup({
   product,
@@ -13,29 +11,23 @@ export default function BtnCreateVariantGroup({
   product: Product;
   onCreated: () => void;
 }) {
-  const router = useRouter();
   const createVariantGroupWithProductId = createVariantGroup.bind(
     null,
-    product.id
+    product.id,
   );
   const [state, dispatch, isPending] = useActionState(
     createVariantGroupWithProductId,
     {
       errors: [],
       success: "",
-    }
+    },
   );
 
-useEffect(() => { 
-  if (state.errors) { 
-    state.errors.forEach((error) => { toast.error(<FluviToast type={"error"} msg={error} />); }); 
-  } 
-  if (state.success) { 
-    toast.success(<FluviToast type="success" msg={state.success} />, {}); 
-    onCreated(); 
-      router.refresh()   
-  } 
-}, [state, router]);
+  useActionFeedback(state, {
+    onSuccess: () => {
+      onCreated();
+    },
+  });
 
   const handleCreate = () => {
     startTransition(() => {
@@ -47,7 +39,7 @@ useEffect(() => {
       disabled={isPending || !!product.variantGroup}
       onClick={handleCreate}
       type="button"
-      className="disabled:bg-[#E20A33] disabled:text-white disabled:shadow-md disabled:border disabled:border-transparent py-1 rounded-lg w-full cursor-pointer text-neutral-500 hover:bg-neutral-300 transition-all font-black text-xs uppercase"
+      className="disabled:bg-[#E20A33] disabled:text-white disabled:shadow-md disabled:border disabled:border-transparent py-2 rounded-lg w-full cursor-pointer text-neutral-500 hover:bg-neutral-300 transition-all font-black text-xs uppercase"
     >
       {isPending ? (
         <CircularProgress size="16px" sx={{ color: "white" }} />

@@ -1,6 +1,6 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { SuccessSchema } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
 
@@ -8,31 +8,34 @@ type ActionStateType = {
   errors: string[];
   success: string;
 };
+
 export async function createProduct(
   categoryId: number,
-  prevState: ActionStateType,
+  prevState: ActionStateType
 ): Promise<ActionStateType> {
-
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/products/category/${categoryId}`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/products/category/${categoryId}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    }
+    },
   });
 
-  const json = await req.json();
-  
+  const json = await readJsonSafe(req);
+
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [getApiErrorMessage(json, "Error al crear el producto")],
+      success: "",
+    };
+  }
+
   revalidatePath("/admin/productos");
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success
+    success,
   };
 }

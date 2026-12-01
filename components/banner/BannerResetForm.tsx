@@ -1,15 +1,12 @@
-import React, { useActionState, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import React, { useActionState, useState } from "react";
 import { uploadBanner } from "@/actions/profile/upload-banner-action";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type BannerResetFormProps = {
     imageUrl: string;
   setImageUrl: (url: string) => void;
 }
 export default function BannerResetForm({imageUrl, setImageUrl }: BannerResetFormProps) {
-  const router = useRouter();
   const [banner, setBanner] = useState("");
   const [state, dispatch] = useActionState(uploadBanner, {
     errors: [],
@@ -19,20 +16,12 @@ export default function BannerResetForm({imageUrl, setImageUrl }: BannerResetFor
     },
   });
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
+  useActionFeedback(state, {
+    onSuccess: () => {
       setImageUrl(""); // Reset the image URL after successful reset
       setBanner(""); // Clear the banner state
-      router.refresh();
-    }
-  }, [state, setImageUrl, router]);
+    },
+  });
   return (
     <>
       <form action={dispatch}>

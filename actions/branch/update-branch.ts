@@ -1,10 +1,7 @@
 "use server";
 
-import getToken from "@/src/auth/token";
-import {
-  DraftBranchSchema,
-  SuccessSchema,
-} from "@/src/schemas";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
+import { DraftBranchSchema, SuccessSchema } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
 
 type ActionStateType = {
@@ -16,8 +13,9 @@ type ActionStateType = {
     phone: string;
   };
 };
+
 export async function updateBranch(
-     branchId: number,
+  branchId: number,
   prevState: ActionStateType,
   formData: FormData
 ): Promise<ActionStateType> {
@@ -28,72 +26,63 @@ export async function updateBranch(
   const branch = DraftBranchSchema.safeParse({
     name,
     address,
-    phone
+    phone,
   });
 
-  // Simulate a server-side action
   if (!branch.success) {
     const errors = branch.error.errors.map((err) => err.message);
     return {
-      errors: errors,
+      errors,
       success: "",
       data: {
         name,
         address,
-        phone
+        phone,
       },
     };
   }
 
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/business/branch/${branchId}`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/business/branch/${branchId}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
       name: branch.data.name,
-      address : branch.data.address,
-      phone: branch.data.phone
+      address: branch.data.address,
+      phone: branch.data.phone,
     }),
   });
 
-  const json = await req.json();
+  const json = await readJsonSafe(req);
 
-   if (!req.ok) {
-  // Si el backend manda { error: "mensaje" }
-  const message = typeof json === "object" && json?.error
-    ? json.error
-    : "Error inesperado al crear la sucursal.";
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [
+        getApiErrorMessage(json, "Error inesperado al actualizar la sucursal."),
+      ],
+      success: "",
+      data: {
+        name,
+        address,
+        phone,
+      },
+    };
+  }
 
-  return {
-    ...prevState,
-    errors: [message],
-    success: "",
-    data: {
-      name,
-      address,
-      phone,
-    },
-  };
-}
-console.log('actualizado')
-
-  revalidatePath("/admin");
+  revalidatePath("/admin/pedidos");
+  revalidatePath("/admin/setting-business");
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
     data: {
       name: "",
-    address: '',
-    phone: ''
+      address: "",
+      phone: "",
     },
   };
 }

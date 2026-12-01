@@ -1,38 +1,40 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { SuccessSchema } from "@/src/schemas";
-import { revalidatePath } from "next/cache";
 
 type ActionStateType = {
   errors: string[];
   success: string;
-  
 };
+
 export async function toogleStatus(
-  prevState: ActionStateType,
+  prevState: ActionStateType
 ): Promise<ActionStateType> {
-
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/business/open-close`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch("/business/open-close", {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
   });
 
-  const json = await req.json();
+  const json = await readJsonSafe(req);
 
-  revalidatePath("/admin/horarios");
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [
+        getApiErrorMessage(json, "No se pudo cambiar el estado de la tienda"),
+      ],
+      success: "",
+    };
+  }
+
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
   };
 }

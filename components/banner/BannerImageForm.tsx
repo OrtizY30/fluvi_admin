@@ -2,18 +2,15 @@
 
 import { uploadBanner } from "@/actions/profile/upload-banner-action";
 import { CldUploadWidget } from "next-cloudinary";
-import { useActionState, useEffect } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import { useActionState } from "react";
 import { ImagePlus, Info } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type BannerImageUploadProps = {
   imageUrl: string;
   setImageUrl: (url: string) => void;
 }
 export default function BannerImageForm({imageUrl, setImageUrl}: BannerImageUploadProps) {
-  const router = useRouter();
 const [state, dispatch] = useActionState(uploadBanner, {
     errors: [],
     success: "",
@@ -22,18 +19,7 @@ const [state, dispatch] = useActionState(uploadBanner, {
     }, 
   });
 
-  useEffect(() => { 
-          if (state.errors) {
-            state.errors.forEach((error) => {
-              toast.error(<FluviToast type={"error"} msg={error} />);
-            });
-          }
-      
-          if (state.success) {
-            toast.success(<FluviToast type="success" msg={state.success} />, {});
-            router.refresh();
-          }
-        }, [state, router]);
+  useActionFeedback(state);
   return (
     <CldUploadWidget
       uploadPreset="Fluvi-app"

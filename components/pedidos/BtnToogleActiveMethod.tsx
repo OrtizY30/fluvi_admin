@@ -3,19 +3,22 @@ import React, {
   startTransition,
   useActionState,
   useEffect,
+  useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { toogleActiveMethod } from "@/actions/paymentMethod/toogle-active-method-action";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function BtnToogleActiveMethod({ method }: { method: Methods }) {
-  const router = useRouter();
-  // 🔧 Agregamos estado local para manejar el switch
   const [isChecked, setIsChecked] = useState(method.active);
+  const previousCheckedRef = useRef(method.active);
 
-  // 🔧 Atamos la acción al ID del producto
+  useEffect(() => {
+    setIsChecked(method.active);
+    previousCheckedRef.current = method.active;
+  }, [method.active]);
+
+  // 🔧 Atamos la acción al ID del método
   const toggleWithId = toogleActiveMethod.bind(null, method.id);
 
   // 🔧 useActionState para controlar estado del action
@@ -24,21 +27,16 @@ export default function BtnToogleActiveMethod({ method }: { method: Methods }) {
     success: "",
   });
 
-  // 🔧 revertimos si falla el cambio
-  useEffect(() => {
-    if (state.errors.length > 0) {
-      toast.error(<FluviToast type="error" msg={state.errors[0]} />);
-      setIsChecked(method.active); // 🔧 revertir si error
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh(); // 🔧 refrescamos la página para ver cambios
-    }
-  }, [state, method.active, router]);
+  useActionFeedback(state, {
+    onError: () => {
+      setIsChecked(previousCheckedRef.current);
+    },
+  });
 
   // 🔧 Optimistic UI con cambio inmediato y luego dispatch
   const handleChange = () => {
+    if (isPending) return;
+    previousCheckedRef.current = isChecked;
     setIsChecked((prev) => !prev);
     startTransition(() => {
       dispatch(); // 🔧 hace el request al backend

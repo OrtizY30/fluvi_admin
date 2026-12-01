@@ -1,37 +1,25 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import { useActionState, useState } from "react";
 import { authenticate } from "@/actions/auth/authenticate-user-action";
 
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function LoginForm() {
-  const router = useRouter();
   const [checkTyC, setCheckTyC] = useState(false);
   const [state, dispatch, isPending] = useActionState(authenticate, {
     errors: [],
     data: {
       email: "",
-      password: "",
     },
   });
   const [showPassword, setShowPassword] = useState(false);
 
   const handleClickShowPassword = () => setShowPassword((show) => !show);
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error!} />);
-      });
-    }
-    router.refresh();
-    // if(state.success)
-  }, [state, router]);
+  useActionFeedback(state);
 
   return (
     <form action={dispatch} className=" w-full  space-y-5 " noValidate>
@@ -59,7 +47,6 @@ export default function LoginForm() {
             type={showPassword ? "text" : "password"}
             name="password"
             placeholder="*********"
-            defaultValue={state.data.password}
           />
           <div
             onClick={handleClickShowPassword}

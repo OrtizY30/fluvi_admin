@@ -78,6 +78,7 @@ export default function BottomBar() {
               <MenuProduct />
               {/* <MenuPedidos/> */}
               <NavItem label={"Pedidos"} link={"pedidos"} />
+              <NavItem label={"Finanzas"} link={"finanzas"} />
               <MenuSetting />
             </div>
           </nav>

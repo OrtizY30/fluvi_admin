@@ -1,8 +1,7 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { DraftCategorySchema, SuccessSchema } from "@/src/schemas";
-import { revalidatePath } from "next/cache";
 
 type ActionStateType = {
   errors: string[];
@@ -11,6 +10,7 @@ type ActionStateType = {
     name: string;
   };
 };
+
 export async function updateCategory(
   categoryId: number,
   prevState: ActionStateType,
@@ -22,11 +22,10 @@ export async function updateCategory(
     name,
   });
 
-  // Simulate a server-side action
   if (!category.success) {
     const errors = category.error.errors.map((err) => err.message);
     return {
-      errors: errors,
+      errors,
       success: "",
       data: {
         name,
@@ -34,31 +33,36 @@ export async function updateCategory(
     };
   }
 
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/categories/${categoryId}/field`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/categories/${categoryId}/field`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
-      field: "name",           // 👈 obligatorio
-      value: category.data.name, // 👈 obligatorio
+      field: "name",
+      value: category.data.name,
     }),
   });
 
-  const json = await req.json();
-console.log(json)
-  revalidatePath("/admin");
+  const json = await readJsonSafe(req);
+
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [getApiErrorMessage(json, "Error al actualizar la categoría")],
+      success: "",
+      data: {
+        name,
+      },
+    };
+  }
+
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
     data: {
       name: "",
     },

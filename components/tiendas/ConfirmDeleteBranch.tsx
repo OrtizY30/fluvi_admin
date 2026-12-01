@@ -1,11 +1,8 @@
 import { useRouter } from "next/navigation";
 import {
   useActionState,
-  useEffect,
   useState,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import {
   ExclamationTriangleIcon,
   EyeIcon,
@@ -14,6 +11,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { DialogTitle } from "@mui/material";
 import { deleteBranch } from "@/actions/branch/delete-branch-action";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type ConfirmDeleteBranch = {
  closedModal: () => void
@@ -37,19 +35,12 @@ export default function ConfirmDeleteBranch({
     success: "",
   });
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
+  useActionFeedback(state, {
+    onSuccess: () => {
       closedModal();
       router.refresh();
-    }
-  }, [state, router]);
+    },
+  });
 
   return (
     <>

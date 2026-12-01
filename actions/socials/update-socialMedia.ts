@@ -1,6 +1,6 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import {
   DraftSocialSchema,
   SocialMedia,
@@ -12,14 +12,15 @@ type ActionStateType = {
   errors: string[];
   success: string;
   data: {
-    instagram : string,
-        facebook: string,
-        tiktok: string,
-        whatsapp: string,
+    instagram: string;
+    facebook: string;
+    tiktok: string;
+    whatsapp: string;
   };
 };
+
 export async function updateSocial(
-  socialId: SocialMedia['id'],
+  socialId: SocialMedia["id"],
   prevState: ActionStateType,
   formData: FormData
 ): Promise<ActionStateType> {
@@ -35,11 +36,10 @@ export async function updateSocial(
     whatsapp,
   });
 
-  // Simulate a server-side action
   if (!social.success) {
     const errors = social.error.errors.map((err) => err.message);
     return {
-      errors: errors,
+      errors,
       success: "",
       data: {
         instagram,
@@ -50,15 +50,10 @@ export async function updateSocial(
     };
   }
 
-  const token = await getToken();
-
-  const urlFetch = `${process.env.NEXT_PUBLIC_API_URL}/business/social/${socialId}`;
-
-  const req = await fetch(urlFetch, {
+  const req = await apiFetch(`/business/social/${socialId}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
       instagram: social.data.instagram,
@@ -68,20 +63,37 @@ export async function updateSocial(
     }),
   });
 
-  const json = await req.json();
-  console.log(json)
+  const json = await readJsonSafe(req);
+
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [
+        getApiErrorMessage(json, "Error al actualizar las redes sociales"),
+      ],
+      success: "",
+      data: {
+        instagram,
+        facebook,
+        tiktok,
+        whatsapp,
+      },
+    };
+  }
+
   revalidatePath("/admin/productos");
+  revalidatePath("/admin/setting-business");
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
     data: {
-      instagram : '',
-        facebook : '',
-        tiktok: '',
-        whatsapp: '',
+      instagram: "",
+      facebook: "",
+      tiktok: "",
+      whatsapp: "",
     },
   };
 }

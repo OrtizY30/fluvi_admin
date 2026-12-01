@@ -1,14 +1,11 @@
-import { useRouter } from "next/navigation";
 import React, {
   startTransition,
   useActionState,
-  useEffect,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { CircularProgress, Dialog, DialogContent, DialogTitle } from "@mui/material";
 import { VariantGroup } from "@/src/schemas";
 import { deleteVariantGroup } from "@/actions/variantGroup/delete-variantGroup-action";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type ConfirmDeleteVariantsProps = {
   handleClose: () => void;
@@ -22,27 +19,17 @@ export default function ConfirmDeleteVariants({
   open,
   onDeleted
 }: ConfirmDeleteVariantsProps) {
-  const router = useRouter();
-
   const [state, dispatch, isPending] = useActionState(deleteVariantGroup, {
     errors: [],
     success: "",
   });
 
-useEffect(() => {
-  if (state.errors) {
-    state.errors.forEach((error) => {
-      toast.error(<FluviToast type={"error"} msg={error} />);
-    });
-  }
-
-  if (state.success) {
-    toast.success(<FluviToast type="success" msg={state.success} />, {});
-       router.refresh()   // ⛔️ Esto vuelve a causar render → vuelve a entrar al useEffect
-    handleClose();
-    onDeleted();
-  }
-}, [state, router ]);
+  useActionFeedback(state, {
+    onSuccess: () => {
+      handleClose();
+      onDeleted();
+    },
+  });
 
 
 

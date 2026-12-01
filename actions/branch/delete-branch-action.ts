@@ -1,17 +1,17 @@
 "use server";
-  
+
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import {
   Branch,
-  ErrorResponSchema,
   PasswordValidationSchema,
   SuccessSchema,
 } from "@/src/schemas";
-import getToken from "@/src/auth/token";
 
 type ActionStateType = {
   errors: string[];
   success: string;
 };
+
 export async function deleteBranch(
   branchId: Branch["id"],
   prevState: ActionStateType,
@@ -27,57 +27,43 @@ export async function deleteBranch(
       success: "",
     };
   }
-  const token = await getToken();
 
-  //   Comprobar el password
-
-  const checkPasswordUrl = `${process.env.NEXT_PUBLIC_API_URL}/auth/check-Password`;
-
-  const checkPasswordReq = await fetch(checkPasswordUrl, {
+  const checkPasswordReq = await apiFetch("/auth/check-password", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       password: currentPassword.data,
     }),
   });
-  const checkPasswordJson = await checkPasswordReq.json();
+  const checkPasswordJson = await readJsonSafe(checkPasswordReq);
 
   if (!checkPasswordReq.ok) {
-    const { error } = ErrorResponSchema.parse(checkPasswordJson);
     return {
-      errors: [error!],
+      errors: [
+        getApiErrorMessage(checkPasswordJson, "Contraseña incorrecta"),
+      ],
       success: "",
     };
   }
 
-  // Despues de validar el password eliminamos la categoria
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/business/branch/${branchId}`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/business/branch/${branchId}`, {
     method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
   });
-  const json = await req.json();
+  const json = await readJsonSafe(req);
   if (!req.ok) {
-    const { error } = ErrorResponSchema.parse(json);
     return {
-      errors: [error!],
+      errors: [getApiErrorMessage(json, "Error al eliminar la sucursal")],
       success: "",
     };
   }
 
   const success = SuccessSchema.parse(json);
-  // revalidatePath("/admin/categorias");
 
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
   };
 }

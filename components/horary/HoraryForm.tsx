@@ -1,20 +1,16 @@
 "use client";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { CheckCircle, CloseOutlined } from "@mui/icons-material";
-import React, { useActionState, useEffect, useState } from "react";
+import React, { useActionState, useState } from "react";
 import { format, parse } from "date-fns";
 import { Horary } from "@/src/schemas";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { updateHorary } from "@/actions/horary/update-horary-action";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type HoraryFormProps = {
   horary: Horary;
 };
 export default function HoraryForm({ horary }: HoraryFormProps) {
- const router = useRouter();
-  
   const [editingDay, setEditingDay] = useState<string | null>(null);
   const updateHoraryWithId = updateHorary.bind(null, horary.id);
   const [state, dispatch] = useActionState(updateHoraryWithId, {
@@ -27,19 +23,11 @@ export default function HoraryForm({ horary }: HoraryFormProps) {
     },
   });
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />, {});
+  useActionFeedback(state, {
+    onSuccess: () => {
       setEditingDay(null);
-      router.refresh(); // refrescar la página para obtener los datos actualizados
-    }
-  }, [state, router]);
+    },
+  });
 
   function formatTime(time: string) {
     if (!time) return "";

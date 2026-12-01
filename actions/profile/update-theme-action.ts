@@ -1,48 +1,39 @@
 "use server";
 
-import getToken from "@/src/auth/token";
-import { DraftThemeSchema, ErrorResponSchema, SuccessSchema, Theme } from "@/src/schemas";
-import { revalidatePath } from "next/cache";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
+import { SuccessSchema, Theme } from "@/src/schemas";
 
 type ActionStateType = {
   errors: string[];
   success: string;
 };
+
 export async function updateTheme(
   themeId: number,
   prevState: ActionStateType,
-   data: Partial<Theme>
+  data: Partial<Theme>
 ): Promise<ActionStateType> {
-
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/theme/${themeId}/field`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/theme/${themeId}/field`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
 
-  const json = await req.json();
+  const json = await readJsonSafe(req);
 
-   
-    if (!req.ok) {
-      const { error } = ErrorResponSchema.parse(json);
-      return {
-        errors: [error!],
-        success: "",
-      };
-    }
+  if (!req.ok) {
+    return {
+      errors: [getApiErrorMessage(json, "Error al actualizar el tema")],
+      success: "",
+    };
+  }
 
-  revalidatePath("/admin/setting-theme");
   const success = SuccessSchema.parse(json);
 
   return {
     errors: [],
-    success: success
+    success,
   };
 }

@@ -12,18 +12,15 @@ import { Grip, ClipboardList } from "lucide-react";
 import { Product, Variant } from "@/src/schemas";
 import { useActionState, useEffect, useState } from "react";
 import { updateProductOrder } from "@/actions/product/order-products";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import InputVariant from "./variant/InputVariant";
 import BtnDeleteVariant from "./variant/BtnDeleteVariant";
 import { formatCurrency } from "@/src/utils";
 import { useUserStore } from "@/store/useUserStore";
 import InputVariantPrice from "./variant/InputVariantPrice";
-import { useRouter } from "next/navigation";
 import RecipeManager from "../inventory/RecipeManager";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export function VariantGroupDetails({ product }: { product: Product }) {
-  const router = useRouter();
   const user = useUserStore((state) => state.user);
   const [items, setItems] = useState<Variant[]>(
     product?.variantGroup?.variants ?? [],
@@ -47,18 +44,13 @@ export function VariantGroupDetails({ product }: { product: Product }) {
     success: "",
   });
 
-  // toasts
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((msg) =>
-        toast.error(<FluviToast type="error" msg={msg} />),
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh(); // 👈 refrescar la página para ver los cambios
-    }
-  }, [state, router]);
+  useActionFeedback(state);
+
+  const handleVariantPriceUpdated = (variantId: number, price: number) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === variantId ? { ...item, price } : item))
+    );
+  };
 
   return items.length ? (
     items.map((variant) => (
@@ -124,7 +116,10 @@ export function VariantGroupDetails({ product }: { product: Product }) {
         </AccordionSummary>
 
         <AccordionDetails sx={{ borderRadius: 2, padding: "10px 20px 20px" }}>
-          <InputVariantPrice variant={variant} />
+          <InputVariantPrice
+            variant={variant}
+            onPriceUpdated={(price) => handleVariantPriceUpdated(variant.id, price)}
+          />
 
           <Box className="mt-4 pt-4 border-t border-gray-100">
             <RecipeManager

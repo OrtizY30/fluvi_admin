@@ -1,15 +1,12 @@
 import { createProduct } from "@/actions/product/create-product-action";
-import React, { startTransition, useActionState, useEffect } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import React, { startTransition, useActionState } from "react";
 import { Plus } from "lucide-react";
 import { CircularProgress } from "@mui/material";
 import { Category } from "@/src/schemas";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function BtnNewProductText({ category }: { category: Category }) {
   const createProductWithCategory = createProduct.bind(null, category.id);
-  const router = useRouter();
   const [state, dispatch, isPending] = useActionState(
     createProductWithCategory,
     {
@@ -18,18 +15,7 @@ export default function BtnNewProductText({ category }: { category: Category }) 
     }
   );
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh(); // refrescar la página para obtener los datos actualizados
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   const handleProduct = () => {
     startTransition(() => {

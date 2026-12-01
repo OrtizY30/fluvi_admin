@@ -3,12 +3,10 @@
 import { MenuItem } from "@headlessui/react";
 import { arrayMove } from "@dnd-kit/sortable";
 import { startTransition, useActionState, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
-import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { updateCategoryOrder } from "@/actions/category/order-categories-action";
 import { useCategoriesStore } from "@/store/useCategoriesStore";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 
 type Props = {
@@ -16,7 +14,6 @@ type Props = {
 };
 
 export default function MoveCategoryButtons({ id }: Props) {
-  const router = useRouter();
   const categories = useCategoriesStore((state) => state.categories);
   //   if (!category) return null;
 
@@ -33,18 +30,7 @@ export default function MoveCategoryButtons({ id }: Props) {
       }
     }, [categories]);
 
-  // toasts
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((msg) =>
-        toast.error(<FluviToast type="error" msg={msg} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh();
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   const handleMove = (direction: "up" | "down", e: React.MouseEvent) => {
     e.stopPropagation();

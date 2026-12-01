@@ -87,7 +87,7 @@ export default function AddStockModal({
       </DialogTitle>
 
       <DialogContent>
-        <Box className="space-y-8 pt-4">
+        <div className="flex flex-col gap-6 pt-4">
           <Box className="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex items-center gap-3">
             <div className="p-2 bg-white rounded-lg shadow-sm text-brand-primary">
               <Package size={20} />
@@ -155,7 +155,7 @@ export default function AddStockModal({
             InputLabelProps={{ shrink: true }}
             sx={{ "& .MuiOutlinedInput-root": { borderRadius: "14px" } }}
           />
-        </Box>
+        </div>
       </DialogContent>
 
       <DialogActions className="p-6 gap-3">

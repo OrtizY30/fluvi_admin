@@ -1,31 +1,24 @@
 "use server";
 
-import getToken from "@/src/auth/token";
-import { ErrorResponSchema, Modifier, SuccessSchema } from "@/src/schemas";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
+import { Modifier, SuccessSchema } from "@/src/schemas";
 
 type ActionStateType = {
   errors: string[];
   success: string;
 };
+
 export async function deleteModifier(
   modifierId: Modifier["id"],
   prevState: ActionStateType
 ): Promise<ActionStateType> {
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/modifiers/${modifierId}`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/modifiers/${modifierId}`, {
     method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
   });
-  const json = await req.json();
+  const json = await readJsonSafe(req);
   if (!req.ok) {
-    const { error } = ErrorResponSchema.parse(json);
     return {
-      errors: [error!],
+      errors: [getApiErrorMessage(json, "Error al eliminar la opción")],
       success: "",
     };
   }
@@ -35,6 +28,6 @@ export async function deleteModifier(
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
   };
 }

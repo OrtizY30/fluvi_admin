@@ -5,13 +5,13 @@ import { useState } from "react";
 
 export default function TabVariants({
   product,
-  setModeSimple
+  setModeSimple,
 }: {
   modeSimple: boolean;
   setModeSimple: (mode: boolean) => void;
   product: Product;
 }) {
- const [openDialog, setOpenDialog] = useState(false);
+  const [openDialog, setOpenDialog] = useState(false);
 
   const handleClickSimple = () => {
     if (product.variantGroup) {
@@ -27,12 +27,12 @@ export default function TabVariants({
 
   return (
     <>
-      <div className="flex items-center justify-between p-1.5 gap-2 border border-gray-300 rounded-2xl bg-gray-200 ">
+      <div className="flex items-center justify-between gap-2 bg-transparent">
         <button
           disabled={!product.variantGroup}
           type="button"
-          onClick={handleClickSimple} 
-          className="disabled:bg-[#E20A33] disabled:text-white disabled:shadow-md disabled:border disabled:border-transparent py-1 rounded-lg w-full cursor-pointer text-neutral-500 hover:bg-neutral-300 transition-all font-black text-xs uppercase"
+          onClick={handleClickSimple}
+          className="disabled:bg-[#E20A33] disabled:text-white disabled:shadow-md disabled:border disabled:border-transparent py-2 rounded-lg w-full cursor-pointer text-neutral-500 hover:bg-neutral-300 transition-all font-black text-xs uppercase"
         >
           Simple
         </button>
@@ -48,10 +48,10 @@ export default function TabVariants({
         open={openDialog}
         variantGroup={product.variantGroup!}
         onDeleted={() => {
-            // 👇 cambiar a modo simple al eliminar
-            setModeSimple(true);
-            handleClose();
-          }}
+          // 👇 cambiar a modo simple al eliminar
+          setModeSimple(true);
+          handleClose();
+        }}
       />
     </>
   );

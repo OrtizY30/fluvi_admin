@@ -1,6 +1,7 @@
 import Branches from '@/components/pedidos/Branches';
 import HeaderPedidos from '@/components/pedidos/HeaderPedidos'
 import PaymentMethod from '@/components/pedidos/PaymentMethod'
+import { verifySession } from '@/src/auth/dal';
 import getToken from '@/src/auth/token';
 import { BranchsAPIResponseSchema, MethodsApiResponse } from '@/src/schemas';
 import React from 'react'
@@ -39,8 +40,14 @@ async function getMethods() {
 
 
 export default async function pedidosPage() {
-     const branches = await getBranch();
-     const methods = await getMethods()
+  const [{ business }, methods] = await Promise.all([
+    verifySession(),
+    getMethods(),
+  ]);
+  const parsedBranches = BranchsAPIResponseSchema.safeParse(business?.branches);
+  const branches = parsedBranches.success
+    ? parsedBranches.data
+    : await getBranch();
   return (
      <div className="flex-1 md:h-screen  bg-surface-base overflow-x-hidden">
       <HeaderPedidos/>

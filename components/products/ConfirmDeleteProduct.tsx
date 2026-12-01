@@ -5,16 +5,14 @@ import React, {
   startTransition,
   useActionState,
   useCallback,
-  useEffect,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { deleteProduct } from "@/actions/product/delete-product-action";
 import {
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
 import { CircularProgress, DialogTitle } from "@mui/material";
 import { Product } from "@/src/schemas";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type ConfirmDeleteProductProps = {
   setOpen: Dispatch<SetStateAction<boolean>>;
@@ -42,19 +40,12 @@ export default function ConfirmDeleteProduct({
     });
   };
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
+  useActionFeedback(state, {
+    onSuccess: () => {
       closeModal();
       router.refresh();
-    }
-  }, [state, closeModal, router]);
+    },
+  });
 
   return (
     <>

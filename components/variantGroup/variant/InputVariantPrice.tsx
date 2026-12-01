@@ -1,8 +1,6 @@
 import { updateVariant } from "@/actions/variant/update-variant-action";
-import { FluviToast } from "@/components/ui/FluviToast";
 import { Variant } from "@/src/schemas";
 import { InputAdornment, inputBaseClasses, TextField } from "@mui/material";
-import { useRouter } from "next/navigation";
 import React, {
   startTransition,
   useActionState,
@@ -11,13 +9,28 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { useCategoriesStore } from "@/store/useCategoriesStore";
 
-export default function InputVariantPrice({ variant }: { variant: Variant }) {
-  const router = useRouter();
+export default function InputVariantPrice({
+  variant,
+  onPriceUpdated,
+}: {
+  variant: Variant;
+  onPriceUpdated?: (price: number) => void;
+}) {
   const [formData, setFormData] = useState({
     price: variant.price,
   });
+  const lastSavedPriceRef = useRef(String(variant.price ?? ""));
+  const pendingPriceRef = useRef<number>(variant.price);
+
+  useEffect(() => {
+    setFormData({ price: variant.price });
+    lastSavedPriceRef.current = String(variant.price ?? "");
+    pendingPriceRef.current = variant.price;
+  }, [variant.price]);
+
   const updateVariantWithId = updateVariant.bind(null, variant.id);
 
   const [state, dispatch] = useActionState(updateVariantWithId, {
@@ -28,17 +41,36 @@ export default function InputVariantPrice({ variant }: { variant: Variant }) {
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    if (state.errors?.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh();
-    }
-  }, [state, router]);
+  useActionFeedback(state, {
+    onSuccess: () => {
+      const savedPrice = pendingPriceRef.current;
+      lastSavedPriceRef.current = String(savedPrice);
+      onPriceUpdated?.(savedPrice);
+      const currentCategories = useCategoriesStore.getState().categories;
+      if (currentCategories) {
+        useCategoriesStore.getState().setCategories(
+          currentCategories.map((category) => ({
+            ...category,
+            products: category.products.map((product) =>
+              product.variantGroup
+                ? {
+                    ...product,
+                    variantGroup: {
+                      ...product.variantGroup,
+                      variants: product.variantGroup.variants.map((item) =>
+                        item.id === variant.id
+                          ? { ...item, price: savedPrice }
+                          : item
+                      ),
+                    },
+                  }
+                : product
+            ),
+          }))
+        );
+      }
+    },
+  });
 
   // 🔥 Manejar cambios con debounce
   const handleChange = useCallback(
@@ -62,8 +94,11 @@ export default function InputVariantPrice({ variant }: { variant: Variant }) {
       debounceRef.current = setTimeout(() => {
         if (
           value.trim() &&
-          value !== String(variant[name as keyof Variant] ?? "")
+          value !== lastSavedPriceRef.current
         ) {
+          if (typeof parsedValue === "number") {
+            pendingPriceRef.current = parsedValue;
+          }
           const fd = new FormData();
           fd.append("field", name);
           fd.append("value", String(parsedValue)); // 👈 lo mandamos como string, backend lo parsea
@@ -74,7 +109,7 @@ export default function InputVariantPrice({ variant }: { variant: Variant }) {
         }
       }, 2000);
     },
-    [variant, dispatch]
+    [dispatch]
   );
 
   return (

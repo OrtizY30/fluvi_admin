@@ -16,8 +16,7 @@ import { Category } from "@/src/schemas";
 import BtnNewCategory from "./BtnNewCategory";
 import { updateCategoryOrder } from "@/actions/category/order-categories-action";
 import dynamic from "next/dynamic";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 // Import dinámico para evitar hydration issues de dnd-kit/MUI
 const SortableCategory = dynamic(
@@ -75,17 +74,7 @@ export default function CategoryList({
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  // toasts
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((msg) =>
-        toast.error(<FluviToast type="error" msg={msg} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-    }
-  }, [state]);
+  useActionFeedback(state);
 
   return items.length ? (
     <DndContext onDragEnd={handleDragEnd}>

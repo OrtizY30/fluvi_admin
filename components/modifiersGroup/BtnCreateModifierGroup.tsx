@@ -1,30 +1,16 @@
-import React, { startTransition, useActionState, useEffect } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import React, { startTransition, useActionState } from "react";
 import { createModifierGroup } from "@/actions/modifiersGroup/create-grupos-action";
 import { CircularProgress } from "@mui/material";
 import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function BtnCreateModifierGroup() {
-  const router = useRouter();
   const [state, dispatch, isPending] = useActionState(createModifierGroup, {
     errors: [],
     success: "",
   });
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh();
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   const handleCreate = () => {
     startTransition(() => {

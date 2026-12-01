@@ -1,5 +1,4 @@
 import { updateVariant } from "@/actions/variant/update-variant-action";
-import { FluviToast } from "@/components/ui/FluviToast";
 import { Variant } from "@/src/schemas";
 import { TextField } from "@mui/material";
 import React, {
@@ -10,12 +9,21 @@ import React, {
   useRef,
   startTransition,
 } from "react";
-import { toast } from "react-toastify";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { useCategoriesStore } from "@/store/useCategoriesStore";
 
 export default function InputVariant({ variant }: { variant: Variant }) {
   const [formData, setFormData] = useState({
     name: variant.name,
   });
+  const lastSavedNameRef = useRef(variant.name);
+  const pendingNameRef = useRef(variant.name);
+
+  useEffect(() => {
+    setFormData({ name: variant.name });
+    lastSavedNameRef.current = variant.name;
+  }, [variant.name]);
+
   const updateVariantWithId = updateVariant.bind(null, variant.id);
 
   const [state, dispatch] = useActionState(updateVariantWithId, {
@@ -26,16 +34,35 @@ export default function InputVariant({ variant }: { variant: Variant }) {
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    if (state.errors?.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-    }
-  }, [state]);
+  useActionFeedback(state, {
+    onSuccess: () => {
+      const savedName = pendingNameRef.current;
+      lastSavedNameRef.current = savedName;
+      const currentCategories = useCategoriesStore.getState().categories;
+      if (currentCategories) {
+        useCategoriesStore.getState().setCategories(
+          currentCategories.map((category) => ({
+            ...category,
+            products: category.products.map((product) =>
+              product.variantGroup
+                ? {
+                    ...product,
+                    variantGroup: {
+                      ...product.variantGroup,
+                      variants: product.variantGroup.variants.map((item) =>
+                        item.id === variant.id
+                          ? { ...item, name: savedName }
+                          : item
+                      ),
+                    },
+                  }
+                : product
+            ),
+          }))
+        );
+      }
+    },
+  });
 
   // 🔥 Manejar cambios con debounce
   const handleChange = useCallback(
@@ -49,7 +76,8 @@ export default function InputVariant({ variant }: { variant: Variant }) {
     }
 
     debounceRef.current = setTimeout(() => {
-      if (value.trim() && value !== String(variant[name as keyof Variant] ?? "")) {
+      if (value.trim() && value !== lastSavedNameRef.current) {
+        pendingNameRef.current = value;
         const fd = new FormData();
         fd.append("field", name);   // 👈 el input decide el campo
         fd.append("value", value);  // 👈 el valor actualizado
@@ -65,7 +93,7 @@ export default function InputVariant({ variant }: { variant: Variant }) {
       }
     }, 2000);
   },
-  [variant, dispatch]
+  [dispatch]
 );
 
   return (

@@ -22,7 +22,7 @@ export default function SettingMenu() {
 
   return (
     <>
-      <div className="absolute right-1 top-1 z-10 rounded-lg bg-surface-base shadow-2xl ">
+      <div className="absolute right-3 top-3 z-30 rounded-xl bg-white/90 backdrop-blur-sm border border-gray-200/50 shadow-lg transition-all hover:scale-105 hover:bg-white">
         <Menu>
           <MenuButton>
             <IconButton aria-label="more" id="long-button" component="span">
@@ -33,7 +33,7 @@ export default function SettingMenu() {
           <MenuItems
             transition
             anchor="bottom end"
-            className="bg-surface-base p-2 mt-2 rounded-xl border w-60 border-gray-200 shadow-md"
+            className="bg-white/95 backdrop-blur-md p-2 mt-2 rounded-2xl border w-60 border-gray-200/60 shadow-xl z-50 focus:outline-none"
           >
             <MenuItem >
               <Link

@@ -1,50 +1,62 @@
 "use server";
-  
+
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import {
-  ErrorResponSchema,
   ModifierGroup,
+  PasswordValidationSchema,
   SuccessSchema,
 } from "@/src/schemas";
-import getToken from "@/src/auth/token";
 import { revalidatePath } from "next/cache";
 
 type ActionStateType = {
   errors: string[];
   success: string;
 };
+
 export async function deleteGroup(
   modifiersGroupsId: ModifierGroup["id"],
   prevState: ActionStateType,
+  formData: FormData
 ): Promise<ActionStateType> {
+  const currentPassword = PasswordValidationSchema.safeParse(
+    formData.get("password") ?? ""
+  );
 
-  
-  const token = await getToken();
+  if (!currentPassword.success) {
+    return {
+      errors: currentPassword.error.issues.map((issue) => issue.message),
+      success: "",
+    };
+  }
 
-  //   Comprobar el password
-
-  const checkPasswordUrl = `${process.env.NEXT_PUBLIC_API_URL}/auth/check-Password`;
-
-  const checkPasswordReq = await fetch(checkPasswordUrl, {
+  // Comprobar el password antes de eliminar
+  const checkPasswordReq = await apiFetch("/auth/check-password", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
-    }
-  });
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/modifiersGroup/${modifiersGroupsId}`;
-
-  const req = await fetch(url, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
     },
+    body: JSON.stringify({
+      password: currentPassword.data,
+    }),
   });
-  const json = await req.json();
-  if (!req.ok) {
-    const { error } = ErrorResponSchema.parse(json);
+  const checkPasswordJson = await readJsonSafe(checkPasswordReq);
+
+  if (!checkPasswordReq.ok) {
     return {
-      errors: [error!],
+      errors: [
+        getApiErrorMessage(checkPasswordJson, "Contraseña incorrecta"),
+      ],
+      success: "",
+    };
+  }
+
+  const req = await apiFetch(`/modifiersGroup/${modifiersGroupsId}`, {
+    method: "DELETE",
+  });
+  const json = await readJsonSafe(req);
+  if (!req.ok) {
+    return {
+      errors: [getApiErrorMessage(json, "Error al eliminar el grupo")],
       success: "",
     };
   }
@@ -55,6 +67,6 @@ export async function deleteGroup(
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
   };
 }

@@ -1,13 +1,23 @@
+"use client";
+
 import { resetPassword } from "@/actions/auth/reset-password-action";
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { toast } from "react-toastify";
 import { FluviToast } from "../ui/FluviToast";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
-export default function ResetPasswordForm({ token }: { token: string }) {
+export default function ResetPasswordForm({
+  email,
+  token,
+}: {
+  email: string;
+  token: string;
+}) {
   const router = useRouter();
-  const resetPasswordWithToken = resetPassword.bind(null, token);
-  const [state, dispatch, isPending] = useActionState(resetPasswordWithToken, {
+  const resetPasswordWithData = resetPassword.bind(null, email, token);
+  const [state, dispatch, isPending] = useActionState(resetPasswordWithData, {
     errors: [],
     success: "",
     data: {
@@ -16,30 +26,41 @@ export default function ResetPasswordForm({ token }: { token: string }) {
     },
   });
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />, {
+  useActionFeedback(state, {
+    successToast: false,
+    onSuccess: (nextState) => {
+      toast.success(<FluviToast type="success" msg={nextState.success} />, {
         onClose: () => {
           router.push("/auth/login");
-          router.refresh();
         },
         onClick: () => {
           router.push("/auth/login");
         },
       });
-    }
-  }, [state, router]);
+    },
+  });
+
+  const expiredError = state.errors.find((err) => /venci[oó]|expir/i.test(err));
 
   return (
-    <form action={dispatch} className=" p-4 space-y-5" noValidate> 
+    <form action={dispatch} className="p-4 space-y-5" noValidate>
+      {expiredError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-900"
+        >
+          <p>{expiredError}</p>
+          <Link
+            href="/auth/forgot-password"
+            className="mt-3 inline-block w-full rounded-lg bg-brand-primary px-4 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-red-800"
+          >
+            Solicitar un nuevo código
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-col gap-5">
-        <label className="font-bold text-lg">Password</label>
+        <label className="font-bold text-lg">Nueva contraseña</label>
 
         <input
           type="password"

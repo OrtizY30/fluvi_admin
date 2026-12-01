@@ -6,13 +6,11 @@ import {
   IconButton,
   TextField,
 } from "@mui/material";
-import React, { useActionState, useEffect } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import React, { useActionState } from "react";
 import { Branch } from "@/src/schemas";
 import { updateBranch } from "@/actions/branch/update-branch";
 import { X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type StoreFormProps = {
   branch?: Branch;
@@ -21,7 +19,6 @@ type StoreFormProps = {
 };
 export default function StoreForm({ open, onClose, branch }: StoreFormProps) {
   const isEditMode = !!branch;
-  const router = useRouter();
   const updateBranchWithId = updateBranch.bind(null, branch?.id || 0);
 
   const [state, dispatch, isPending] = useActionState(
@@ -37,19 +34,11 @@ export default function StoreForm({ open, onClose, branch }: StoreFormProps) {
     }
   );
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />, {});
+  useActionFeedback(state, {
+    onSuccess: () => {
       onClose();
-      router.refresh();
-    }
-  }, [state, router]);
+    },
+  });
   return (
     <Dialog
       open={open}

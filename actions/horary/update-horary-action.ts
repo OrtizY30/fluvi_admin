@@ -1,6 +1,6 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { DraftHorarySchema, SuccessSchema } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
 
@@ -13,12 +13,13 @@ type ActionStateType = {
     closeTime: string;
   };
 };
+
 export async function updateHorary(
   horaryId: number,
   prevState: ActionStateType,
   formData: FormData
 ): Promise<ActionStateType> {
-    const day = formData.get("day")?.toString() || "";
+  const day = formData.get("day")?.toString() || "";
   const openTime = formData.get("openTime")?.toString() || "";
   const closeTime = formData.get("closeTime")?.toString() || "";
 
@@ -28,11 +29,10 @@ export async function updateHorary(
     closeTime,
   });
 
-  // Simulate a server-side action
   if (!horary.success) {
     const errors = horary.error.errors.map((err) => err.message);
     return {
-      errors: errors,
+      errors,
       success: "",
       data: {
         day,
@@ -42,32 +42,40 @@ export async function updateHorary(
     };
   }
 
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/business/horary/${horaryId}`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/business/horary/${horaryId}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
-        day: horary.data.day,
+      day: horary.data.day,
       openTime: horary.data.openTime,
       closeTime: horary.data.closeTime,
     }),
   });
 
-  const json = await req.json();
+  const json = await readJsonSafe(req);
 
-  revalidatePath("/admin/horarios");
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [getApiErrorMessage(json, "Error al actualizar el horario")],
+      success: "",
+      data: {
+        day,
+        openTime,
+        closeTime,
+      },
+    };
+  }
+
+  revalidatePath("/admin", "layout");
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
     data: {
       day: horary.data.day,
       openTime: horary.data.openTime,

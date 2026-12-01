@@ -35,6 +35,8 @@ import { useState } from "react";
 import AddStockModal from "./AddStockModal";
 import WasteReportModal from "./WasteReportModal";
 import IngredientForm from "./IngredientForm";
+import BulkImportModal from "./BulkImportModal";
+import MovementsHistoryModal from "./MovementsHistoryModal";
 import { deleteIngredient } from "@/actions/inventory/ingredients-actions";
 import { toast } from "react-toastify";
 import { FluviToast } from "../ui/FluviToast";
@@ -55,6 +57,8 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
   const [isStockModalOpen, setIsStockModalOpen] = useState(false);
   const [isWasteModalOpen, setIsWasteModalOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -74,6 +78,11 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
   const handleOpenWaste = (item: Ingredient) => {
     setSelectedIngredient(item);
     setIsWasteModalOpen(true);
+  };
+
+  const handleOpenHistory = (item: Ingredient) => {
+    setSelectedIngredient(item);
+    setIsHistoryModalOpen(true);
   };
 
   // Apertura de form para editar
@@ -140,6 +149,21 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
               sx: { borderRadius: "12px", bgcolor: "gray.50" },
             }}
           />
+          <Button
+            variant="outlined"
+            onClick={() => setIsBulkOpen(true)}
+            sx={{
+              borderColor: "gray.200",
+              color: "gray.700",
+              borderRadius: "12px",
+              px: 3,
+              textTransform: "none",
+              fontWeight: "bold",
+              "&:hover": { bgcolor: "gray.50", borderColor: "gray.300" },
+            }}
+          >
+            Importar (JSON)
+          </Button>
           <Button
             variant="contained"
             startIcon={<Plus size={18} />}
@@ -301,6 +325,7 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
                       <Tooltip title="Ver Historial">
                         <IconButton
                           size="small"
+                          onClick={() => handleOpenHistory(item)}
                           className="text-gray-400 hover:text-amber-600 transition-colors"
                         >
                           <History size={18} />
@@ -358,6 +383,11 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
         ingredient={ingredientToEdit}
       />
 
+      <BulkImportModal
+        open={isBulkOpen}
+        onClose={() => setIsBulkOpen(false)}
+      />
+
       {/* Modal de Stock */}
       {selectedIngredient && (
         <AddStockModal
@@ -373,6 +403,16 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
         <WasteReportModal
           open={isWasteModalOpen}
           onClose={() => setIsWasteModalOpen(false)}
+          ingredientId={selectedIngredient.id}
+          ingredientName={selectedIngredient.name}
+        />
+      )}
+
+      {/* Modal de Historial de Movimientos */}
+      {selectedIngredient && (
+        <MovementsHistoryModal
+          open={isHistoryModalOpen}
+          onClose={() => setIsHistoryModalOpen(false)}
           ingredientId={selectedIngredient.id}
           ingredientName={selectedIngredient.name}
         />

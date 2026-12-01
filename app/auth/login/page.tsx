@@ -20,7 +20,35 @@ export const metadata: Metadata = {
     icon: "/logo_fluvi.svg",
   },
 };
-export default function loginPage() {
+export default async function loginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ expired?: string; reason?: string }>;
+}) {
+  const { expired, reason } = await searchParams;
+  const isExpired = expired === "1";
+
+  const banner =
+    reason === "password-updated"
+      ? {
+          text: "Contraseña actualizada, inicia sesión de nuevo",
+          className:
+            "border-emerald-300 bg-emerald-50 text-emerald-800",
+        }
+      : reason === "logout-all"
+        ? {
+            text: "Cerraste sesión en todos los dispositivos, inicia sesión de nuevo",
+            className:
+              "border-emerald-300 bg-emerald-50 text-emerald-800",
+          }
+        : isExpired
+          ? {
+              text: "Tu sesión expiró, vuelve a iniciar sesión",
+              className:
+                "border-amber-300 bg-amber-50 text-amber-800",
+            }
+          : null;
+
   return (
     <div className="flex  flex-col h-screen  items-center justify-between gap-6 mx-auto w-full">
       
@@ -28,6 +56,14 @@ export default function loginPage() {
       
       
       <div className="bg-white h-[70%] p-7 w-full max-w-md rounded-t-4xl">
+        {banner && (
+          <div
+            role="alert"
+            className={`mb-4 rounded-2xl border px-4 py-3 text-center text-sm font-semibold ${banner.className}`}
+          >
+            {banner.text}
+          </div>
+        )}
         <LoginForm />
         <nav className="flex mt-6 flex-col items-center space-y-1">
           <Link

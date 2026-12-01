@@ -1,10 +1,9 @@
 import { VariantGroup } from "@/src/schemas";
-import React, { startTransition, useActionState, useEffect } from "react";
-import { toast } from "react-toastify";
+import React, { startTransition, useActionState } from "react";
 import { CircularProgress } from "@mui/material";
-import { FluviToast } from "@/components/ui/FluviToast";
 import { createVariant } from "@/actions/variant/create-variant-action";
 import { Plus } from "lucide-react";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function BtnCreateVariant({
   variantGroup,
@@ -18,17 +17,7 @@ export default function BtnCreateVariant({
     success: "",
   });
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />, {});
-    }
-  }, [state]);
+  useActionFeedback(state);
 
   const handleCreate = () => {
     startTransition(() => {

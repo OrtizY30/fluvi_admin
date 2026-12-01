@@ -1,11 +1,10 @@
 "use server";
 
-import getToken from "@/src/auth/token";
-import { ErrorResponSchema, ModifierGroup, SuccessSchema } from "@/src/schemas";
-import { revalidatePath } from "next/cache";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
+import { ModifierGroup, SuccessSchema } from "@/src/schemas";
 
 type ActionStateType = {
-  errors: string[]; 
+  errors: string[];
   success: string;
 };
 
@@ -14,34 +13,27 @@ export async function updateModifierGroup(
   prevState: ActionStateType,
   data: Partial<ModifierGroup>
 ): Promise<ActionStateType> {
-
-  const token = await getToken();
-  
-  const req = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/modifiersGroup/${id}/field`, {
+  const req = await apiFetch(`/modifiersGroup/${id}/field`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   });
 
-  const json = await req.json();
-  
+  const json = await readJsonSafe(req);
+
   if (!req.ok) {
-    const { error } = ErrorResponSchema.parse(json);
     return {
-      errors: [error!],
+      errors: [getApiErrorMessage(json, "Error al actualizar el grupo")],
       success: "",
     };
   }
-  
 
   const success = SuccessSchema.parse(json);
-  revalidatePath("/admin/productos");
 
   return {
     errors: [],
-    success: success,
+    success,
   };
 }

@@ -7,31 +7,30 @@ import {
   startTransition,
   useActionState,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import ImageUpload from "./ImageUpload";
 import OpcionesAvanzadas from "./OpcionesAvanzadas";
 import ModeSimple from "./ModeSimple";
-import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { useCategoriesStore } from "@/store/useCategoriesStore";
 
 type ProductFormProps = {
   product: Product;
   open: boolean;
   setOpen: () => void;
+  onProductUpdated?: (patch: Partial<Product>) => void;
 };
 
 export default function ProductForm({
   open,
   setOpen,
   product,
+  onProductUpdated,
 }: ProductFormProps) {
   const [imageUrl, setImageUrl] = useState("");
-  const router = useRouter();
   const [formData, setFormData] = useState({
     name: product?.name || "",
     price: product?.price || 0,
@@ -43,6 +42,7 @@ export default function ProductForm({
     modifiersGroup: product?.modifiers?.map((m) => m.modifierGroup) || [],
   });
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const pendingPatchRef = useRef<Partial<Product> | null>(null);
 
   const updateProductWithId = updateProduct.bind(null, product!.id!);
   const [state, dispatch] = useActionState(updateProductWithId, {
@@ -51,18 +51,24 @@ export default function ProductForm({
     data: formData,
   });
 
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />),
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      // onClose();
-      router.refresh(); // refrescar la página para obtener los datos actualizados
-    }
-  }, [state, router]);
+  useActionFeedback(state, {
+    onSuccess: () => {
+      const patch = pendingPatchRef.current;
+      if (!patch) return;
+      onProductUpdated?.(patch);
+      const currentCategories = useCategoriesStore.getState().categories;
+      if (currentCategories) {
+        useCategoriesStore.getState().setCategories(
+          currentCategories.map((category) => ({
+            ...category,
+            products: category.products.map((item) =>
+              item.id === product.id ? { ...item, ...patch } : item
+            ),
+          }))
+        );
+      }
+    },
+  });
 
   const onClose = () => {
     setOpen();
@@ -104,6 +110,16 @@ export default function ProductForm({
             return;
           }
 
+          if (name === "name" || name === "description") {
+            pendingPatchRef.current = { [name]: value };
+          } else if (name === "price" || name === "discount") {
+            pendingPatchRef.current = { [name]: value === "" ? 0 : Number(value) };
+          } else if (name === "isOnSale") {
+            pendingPatchRef.current = { isOnSale: Boolean(checked) };
+          } else if (name === "image") {
+            pendingPatchRef.current = { image: value || null };
+          }
+
           // Para todo lo demás, sí la disparamos
           dispatch(fd);
         });
@@ -116,6 +132,11 @@ export default function ProductForm({
     const fd = new FormData();
     fd.append("field", field);
     fd.append("value", value);
+
+    if (field === "image") {
+      pendingPatchRef.current = { image: value || null };
+      setFormData((prev) => ({ ...prev, image: value }));
+    }
 
     startTransition(() => {
       dispatch(fd);
@@ -130,6 +151,9 @@ export default function ProductForm({
         sx: (theme) => ({
           borderTopLeftRadius: 0,
           overflow: "hidden",
+          boxShadow: "none",
+          borderLeft: "1px solid",
+          borderColor: "divider",
           [theme.breakpoints.up("md")]: {
             borderTopLeftRadius: "50px",
             width: "1000px",
@@ -142,10 +166,10 @@ export default function ProductForm({
     >
       <div className="w-full overflow-hidden bg-slate-50 relative h-full flex flex-col">
         {/* Header Superior - Editorial Style */}
-        <div className="p-6 md:p-8 flex items-center justify-between bg-white border-b border-gray-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07)] z-[100]">
+        <div className="p-6 md:p-8 flex items-center justify-between bg-white border-b border-gray-100 z-[100]">
           <div className="flex items-center gap-5">
             <div
-              className="bg-rose-50 p-3 rounded-2xl group cursor-pointer hover:bg-rose-100 transition-all shadow-sm"
+              className="bg-rose-50 p-3 rounded-2xl group cursor-pointer hover:bg-rose-100 transition-all"
               onClick={onClose}
             >
               <X className="size-6 text-[#E20A33] group-hover:rotate-90 transition-transform" />
@@ -153,10 +177,10 @@ export default function ProductForm({
             <div>
               <Typography
                 sx={{
-                  fontSize: "1.1rem",
-                  fontWeight: 600,
+                  fontSize: "1.25rem",
+                  fontWeight: 400,
                   color: "grey.800",
-                  tracking: "-0.025em",
+                  tracking: "-0.01em",
                   lineHeight: 1,
                   mb: 0.5,
                 }}
@@ -165,11 +189,11 @@ export default function ProductForm({
               </Typography>
               <Typography
                 sx={{
-                  fontSize: "8px",
+                  fontSize: "9px",
                   color: "grey.400",
-                  fontWeight: 700,
+                  fontWeight: 400,
                   textTransform: "uppercase",
-                  letterSpacing: "0.1em",
+                  letterSpacing: "0.05em",
                   lineHeight: 1,
                 }}
               >
@@ -222,7 +246,7 @@ export default function ProductForm({
               {/* Columna Izquierda: Identidad y Datos Básicos */}
               <div className="space-y-10">
                 {/* Imagen del Producto - Estilo Stitch Card */}
-                <div className="relative aspect-video w-full overflow-hidden rounded-[25px] bg-white group transition-all hover:scale-[1.01]">
+                <div className="relative aspect-video w-full overflow-hidden rounded-[14px] bg-white group transition-all hover:scale-[1.01]">
                   <ImageUpload
                     setImageUrl={setImageUrl}
                     image={formData.image}
@@ -230,7 +254,7 @@ export default function ProductForm({
                     onChangeField={handleChangeField}
                   />
                   <div className="absolute top-8 left-8">
-                    <span className="bg-[#E20A33] text-white text-[10px] px-3.5 py-1.5 font-semibold rounded-lg shadow-xl border border-white/20">
+                    <span className="bg-[#E20A33] text-white text-[10px] px-3.5 py-1.5 font-semibold rounded-lg border border-white/20">
                       CULINARY MASTER
                     </span>
                   </div>
@@ -239,16 +263,10 @@ export default function ProductForm({
                 <div className="space-y-8 px-2">
                   <div>
                     <Typography
-                      variant="overline"
                       sx={{
-                        fontSize: "10px",
-                        fontWeight: 900,
-                        color: "grey.400",
-                        ml: 1,
-                        mb: 1,
-                        display: "block",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.1em",
+                        fontSize: "14px",
+                        fontWeight: 600,
+                        color: "grey.800",
                       }}
                     >
                       Nombre del Item
@@ -257,14 +275,13 @@ export default function ProductForm({
                       fullWidth
                       variant="outlined"
                       name="name"
-                      label="Product Name"
                       placeholder="Ej: Hamburguesa con Queso"
                       value={formData.name}
                       onChange={handleChange}
                       size="small"
                       sx={{
                         "& .MuiOutlinedInput-root": {
-                          borderRadius: "20px",
+                          borderRadius: "14px",
                           bgcolor: "white",
                           p: 0.5,
                           "&:hover": { bgcolor: "#f8fafc" },
@@ -275,23 +292,16 @@ export default function ProductForm({
 
                   <div>
                     <Typography
-                      variant="overline"
                       sx={{
-                        fontSize: "10px",
-                        fontWeight: 900,
-                        color: "grey.400",
-                        ml: 1,
-                        mb: 1,
-                        display: "block",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.1em",
+                        fontSize: "14px",
+                        fontWeight: 600,
+                        color: "grey.800",
                       }}
                     >
                       Descripción Editorial
                     </Typography>
                     <TextField
                       name="description"
-                      label="Product Description"
                       placeholder="Cuentales qué hace especial a este producto..."
                       value={formData.description}
                       onChange={handleChange}
@@ -299,12 +309,9 @@ export default function ProductForm({
                       multiline
                       rows={6}
                       variant="outlined"
-                      size="small"
                       sx={{
                         "& .MuiOutlinedInput-root": {
-                          borderRadius: "24px",
-                          bgcolor: "white",
-                          p: 0.5,
+                          borderRadius: "14px",
                         },
                       }}
                     />
@@ -368,10 +375,11 @@ export default function ProductForm({
                 fontWeight: 900,
                 textTransform: "none",
                 fontSize: "1rem",
-                boxShadow: "0 20px 45px -12px rgba(226, 10, 51, 0.6)",
+                boxShadow: "none",
                 "&:hover": {
                   bgcolor: "#c2082b",
                   transform: "translateY(-2px)",
+                  boxShadow: "none",
                 },
                 transition: "all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
               }}

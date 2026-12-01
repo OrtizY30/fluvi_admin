@@ -1,59 +1,62 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { revalidatePath } from "next/cache";
 
 export async function addIngredientToRecipe(data: {
-    ingredientId: number;
-    quantity: number;
-    productId?: number;
-    variantId?: number;
-    modifierId?: number;
+  ingredientId: number;
+  quantity: number;
+  productId?: number;
+  variantId?: number;
+  modifierId?: number;
 }) {
-    const token = await getToken();
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/recipes`;
+  const req = await apiFetch("/recipes", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
 
-    const req = await fetch(url, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-    });
+  const json = await readJsonSafe(req);
+  if (!req.ok) {
+    return {
+      error: getApiErrorMessage(
+        json,
+        "Error al añadir el ingrediente a la receta"
+      ),
+    };
+  }
 
-    const json = await req.json();
-    revalidatePath("/admin/productos");
-    return json;
+  revalidatePath("/admin/productos");
+  return json as any;
 }
 
 export async function deleteRecipeItem(id: number) {
-    const token = await getToken();
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/recipes/${id}`;
+  const req = await apiFetch(`/recipes/${id}`, {
+    method: "DELETE",
+  });
 
-    const req = await fetch(url, {
-        method: "DELETE",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+  const json = await readJsonSafe(req);
+  if (!req.ok) {
+    return {
+      error: getApiErrorMessage(
+        json,
+        "Error al eliminar el ingrediente de la receta"
+      ),
+    };
+  }
 
-    const json = await req.json();
-    revalidatePath("/admin/productos");
-    return json;
+  revalidatePath("/admin/productos");
+  return json as any;
 }
 
 export async function getRecipeByProduct(productId: number) {
-    const token = await getToken();
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/recipes/product/${productId}`;
+  const req = await apiFetch(`/recipes/product/${productId}`, {
+    cache: "no-store",
+  });
 
-    const req = await fetch(url, {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-        cache: "no-store",
-    });
-
-    if (!req.ok) return [];
-    return await req.json();
+  if (!req.ok) return [];
+  const json = await readJsonSafe(req);
+  return Array.isArray(json) ? json : [];
 }

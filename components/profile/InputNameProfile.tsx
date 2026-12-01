@@ -9,12 +9,9 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function InputNameProfile({ name }: { name: Business["name"] }) {
-  const router = useRouter();
   const [formData, setFormData] = useState({
     name: "",
   });
@@ -30,17 +27,7 @@ export default function InputNameProfile({ name }: { name: Business["name"] }) {
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    if (state.errors?.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh(); // 👈 refrescar la página para ver los cambios
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   // 🔥 Manejar cambios con debounce
   const handleChange = useCallback(
@@ -72,31 +59,44 @@ export default function InputNameProfile({ name }: { name: Business["name"] }) {
   );
 
   return (
-    <div className="w-full">
+    <div className="w-full max-w-sm sm:max-w-md">
       <TextField
         name="name"
         onChange={handleChange}
         id="standard-basic"
-        label="Nombre de la tienda"
+        label="Nombre del restaurante"
         variant="standard"
         value={formData.name ?? ""}
-        className="w-full font-bold text-white rounded-sm"
+        className="w-full"
         sx={{
-          mb: 1,
-          background: "#ffffff5b",
-          padding: { xs: 0.5, md: 1 }, // padding más pequeño en mobile
+          mb: 0,
+          background: "transparent",
+          "& .MuiInputBase-root": {
+            color: "#1e293b",
+            "&:before": {
+              borderBottomColor: "#cbd5e1",
+            },
+            "&:hover:not(.Mui-disabled):before": {
+              borderBottomColor: "#94a3b8",
+            },
+            "&:after": {
+              borderBottomColor: "#E20A33",
+            }
+          },
           "& .MuiInputBase-input": {
-            fontWeight: 900,
-            fontSize: { xs: "0.9rem", md: "1.2rem" }, // tamaño pequeño en mobile
-            padding: "2px",
-            mt: "-5px",
+            fontWeight: 800,
+            fontSize: { xs: "1.1rem", md: "1.35rem" },
+            color: "#1e293b",
+            padding: "4px 0",
+            letterSpacing: "-0.015em",
           },
           "& .MuiInputLabel-root": {
-            fontWeight: 500,
-            color: "#000000",
-            fontSize: { xs: "0.8rem", md: "1rem" }, // label más pequeño
-            mt: 0.5,
-            paddingLeft: "8px",
+            fontWeight: 600,
+            color: "#94a3b8",
+            fontSize: { xs: "0.75rem", md: "0.85rem" },
+            "&.Mui-focused": {
+              color: "#E20A33",
+            }
           },
         }}
       />

@@ -14,18 +14,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { Business } from "@/src/schemas";
 import ModalChangeLogo from "./ModalChangeLogo";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function LogoProfileUpload({
   image,
 }: {
   image: Business["logo"];
 }) {
-  const router = useRouter();
   const [imageUrl, setImageUrl] = useState("");
   const [openDialog, setOpenDialog] = useState(false);
 
@@ -48,17 +45,7 @@ export default function LogoProfileUpload({
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    if (state.errors?.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh(); // 👈 refrescar la página para ver los cambios
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   // 🔥 Manejar cambios con debounce
   const handleChange = useCallback(
@@ -103,24 +90,23 @@ export default function LogoProfileUpload({
         <>
           <div
             className={`${
-              isPending && "opacity-50"
-            } relative rounded-full bg-surface-base-secundary flex flex-col justify-center items-center mb-1 p-2`}
+              isPending ? "opacity-50" : ""
+            } relative rounded-full bg-white shadow-xl border-4 border-white transition-all hover:scale-[1.02] duration-300 flex items-center justify-center`}
           >
-            <div className="md:size-26 size-20 rounded-full">
+            <div className="md:w-28 md:h-28 w-24 h-24 relative rounded-full overflow-hidden">
               {/** Imagen nueva local (si existe, tiene prioridad sobre la del backend) */}
               {image && !imageUrl ? (
                 <>
                   <div
                     onClick={handleClickOpen}
-                    // onClick={() => open()}
                     title="Cambiar imagen"
-                    className=" cursor-pointer absolute hover:bg-blue-500 transition -bottom-1 -right-2 bg-btn-secondary p-1.5 rounded-full text-gray-100 z-10"
+                    className="cursor-pointer absolute hover:scale-105 transition -bottom-1 -right-1 bg-[#E20A33] border-2 border-white p-2 rounded-full text-white shadow-md z-20"
                   >
-                    <Camera className="size-6" strokeWidth={2} />
+                    <Camera className="size-4" strokeWidth={2.5} />
                   </div>
                   <Image
                     fill
-                    className="rounded-full p-1  "
+                    className="rounded-full"
                     src={getImagetPath(image)}
                     alt="Imagen del logo"
                     style={{ objectFit: "cover" }}
@@ -131,13 +117,13 @@ export default function LogoProfileUpload({
                   <div
                     onClick={handleClickOpen}
                     title="Cambiar imagen"
-                    className=" cursor-pointer absolute hover:bg-blue-500 transition -bottom-1 -right-2 bg-btn-secondary p-1.5 rounded-full text-gray-100 z-10"
+                    className="cursor-pointer absolute hover:scale-105 transition -bottom-1 -right-1 bg-[#E20A33] border-2 border-white p-2 rounded-full text-white shadow-md z-20"
                   >
-                    <Camera className="size-6" strokeWidth={2.5} />
+                    <Camera className="size-4" strokeWidth={2.5} />
                   </div>
                   <Image
                     fill
-                    className="rounded-full p-1"
+                    className="rounded-full"
                     src={imageUrl}
                     alt="Imagen del logo"
                     style={{ objectFit: "cover" }}
@@ -150,13 +136,13 @@ export default function LogoProfileUpload({
                 >
                   <div
                     title="Subir imagen"
-                    className="flex flex-col items-center justify-center font-bold  "
+                    className="flex flex-col items-center justify-center font-bold"
                   >
-                    <div className="cursor-pointer  hover:bg-blue-500 transition  bg-btn-secondary p-1.5 rounded-full text-gray-100 ">
-                      <Camera className="size-6" strokeWidth={2.5} />
+                    <div className="cursor-pointer hover:scale-105 transition bg-[#E20A33] border-2 border-white p-2 rounded-full text-white shadow-md">
+                      <Camera className="size-4" strokeWidth={2.5} />
                     </div>
-                    <p className="text-xs font-semibold text-btn-secondary">
-                      Subir Imagen
+                    <p className="text-[10px] font-bold text-neutral-500 mt-1">
+                      Subir Logo
                     </p>
                   </div>
                 </div>

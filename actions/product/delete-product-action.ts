@@ -1,38 +1,24 @@
 "use server";
 
-import {
-  ErrorResponSchema,
-  Product,
-  SuccessSchema,
-} from "@/src/schemas";
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
+import { Product, SuccessSchema } from "@/src/schemas";
 
 type ActionStateType = {
   errors: string[];
   success: string;
 };
+
 export async function deleteProduct(
   ProductId: Product["id"],
-  prevState: ActionStateType,
+  prevState: ActionStateType
 ): Promise<ActionStateType> {
-
-  const token = await getToken();
-
-
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/products/${ProductId}`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/products/${ProductId}`, {
     method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
   });
-  const json = await req.json();
+  const json = await readJsonSafe(req);
   if (!req.ok) {
-    const { error } = ErrorResponSchema.parse(json);
     return {
-      errors: [error!],
+      errors: [getApiErrorMessage(json, "Error al eliminar el producto")],
       success: "",
     };
   }
@@ -42,6 +28,6 @@ export async function deleteProduct(
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
   };
 }

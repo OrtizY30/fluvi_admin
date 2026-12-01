@@ -4,11 +4,9 @@ import { updateProductOrder } from "@/actions/product/order-products";
 import { MenuItem } from "@headlessui/react";
 import { arrayMove } from "@dnd-kit/sortable";
 import { startTransition, useActionState, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
-import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Category } from "@/src/schemas";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 // import { updateProductOrder } from "@/app/admin/productos/actions"; // ajusta esta ruta a donde tengas tu server action
 
 type Props = {
@@ -17,7 +15,6 @@ type Props = {
 };
 
 export default function MoveProductButtons({ id, category }: Props) {
-  const router = useRouter();
   //   if (!category) return null;
   const [products, setProducts] = useState(category?.products ?? []);
 
@@ -33,18 +30,7 @@ export default function MoveProductButtons({ id, category }: Props) {
     }
   }, [category]);
 
-  // toasts
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((msg) =>
-        toast.error(<FluviToast type="error" msg={msg} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh();
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   const handleMove = (direction: "up" | "down", e: React.MouseEvent) => {
     e.stopPropagation();

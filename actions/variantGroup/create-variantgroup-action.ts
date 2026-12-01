@@ -1,6 +1,6 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { SuccessSchema } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
 
@@ -8,31 +8,36 @@ type ActionStateType = {
   errors: string[];
   success: string;
 };
+
 export async function createVariantGroup(
-    productId: number,
-  prevState: ActionStateType,
+  productId: number,
+  prevState: ActionStateType
 ): Promise<ActionStateType> {
-
-
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/variantsGroup/${productId}/variantsGroup`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/variantsGroup/${productId}/variantsGroup`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    }
+    },
   });
 
-  const json = await req.json();
+  const json = await readJsonSafe(req);
+
+  if (!req.ok) {
+    return {
+      ...prevState,
+      errors: [
+        getApiErrorMessage(json, "Error al crear el grupo de variantes"),
+      ],
+      success: "",
+    };
+  }
+
   revalidatePath("/admin/productos");
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success
+    success,
   };
 }

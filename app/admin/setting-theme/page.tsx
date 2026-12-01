@@ -1,6 +1,7 @@
 import HeaderTheme from "@/components/theme/HeaderTheme";
 import ThemeContainer from "@/components/theme/ThemeContainer";
 import ContainerPhone from "@/components/ui/ContainerPhone";
+import { verifySession } from "@/src/auth/dal";
 import getToken from "@/src/auth/token";
 import { ThemeApiResponseSchema } from "@/src/schemas";
 import React from "react";
@@ -19,7 +20,9 @@ async function getTheme() {
   return theme;
 }
 export default async function ThemePage() {
-  const theme = await getTheme();
+  const { business } = await verifySession();
+  const parsedTheme = ThemeApiResponseSchema.safeParse(business?.theme);
+  const theme = parsedTheme.success ? parsedTheme.data : await getTheme();
 
   return (
     <div className="flex-1 space-y-4 flex md:h-screen flex-col bg-surface-base md:overflow-x-hidden md:overflow-y-auto">

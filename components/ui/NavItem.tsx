@@ -18,6 +18,7 @@ import {
   ShoppingCart,
   TvMinimal,
   UserRound,
+  TrendingUp,
 } from "lucide-react";
 
 type NavItemProps = {
@@ -66,6 +67,8 @@ export default function NavItem({ link, label }: NavItemProps) {
 
       case "inventario":
         return <Package className="size-5" strokeWidth={2} />;
+      case "finanzas":
+        return <TrendingUp className="size-5" strokeWidth={2} />;
       case "settings":
         return <Cog6ToothIcon className="size-5" />;
       default:

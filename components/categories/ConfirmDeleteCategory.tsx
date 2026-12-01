@@ -6,15 +6,12 @@ import {
   SetStateAction,
   useActionState,
   useCallback,
-  useEffect,
   useState,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { deleteCategory } from "@/actions/category/delete-category-action";
 import { Category } from "@/src/schemas";
 import { Eye, EyeClosed, TriangleAlert } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type ConfirmDeleteCategoryProps = {
   setOpen: Dispatch<SetStateAction<boolean>>;
@@ -26,7 +23,6 @@ export default function ConfirmDeleteCategory({
   setOpen,
 }: ConfirmDeleteCategoryProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const router = useRouter()
 
   const handleClickShowPassword = () => setShowPassword((show) => !show);
 
@@ -40,20 +36,11 @@ const closeModal = useCallback(() => {
     success: "",
   });
 
-  useEffect(() => {
-    console.log("STATE DESDE COMPONENTE:", state);
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh()
+  useActionFeedback(state, {
+    onSuccess: () => {
       closeModal();
-    }
-  }, [state, router, closeModal]);
+    },
+  });
 
   return (
     <>

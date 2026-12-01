@@ -67,7 +67,7 @@ export default function OpcionesAvanzadas({
       <section className="space-y-6">
         <div className="flex items-center gap-4 border-l-[6px] border-[#E20A33] pl-6 py-1">
           <div className="flex flex-col">
-            <h2 className="text-lg font-semibold text-gray-800 mb-1">
+            <h2 className="text-lg font-semibold text-gray-800">
               Estado de Venta
             </h2>
             <span className="text-[10px] text-gray-400 font-inter font-semibold uppercase tracking-widest">
@@ -76,10 +76,10 @@ export default function OpcionesAvanzadas({
           </div>
         </div>
 
-        <div className="bg-white p-8 rounded-[35px] border border-gray-100 shadow-sm space-y-6">
+        <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest block mb-1">
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest block">
                 Producto en oferta
               </label>
               <p className="text-[10px] text-gray-400 font-medium">
@@ -129,14 +129,7 @@ export default function OpcionesAvanzadas({
                 placeholder="0.00"
                 value={formData.discount}
                 onChange={onChange}
-                size="small"
-                sx={{
-                  mb: 2,
-                  "& .MuiOutlinedInput-root": {
-                    borderRadius: "16px",
-                    bgcolor: "white",
-                  },
-                }}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "14px" } }}
                 slotProps={{
                   input: {
                     startAdornment: (
@@ -157,10 +150,10 @@ export default function OpcionesAvanzadas({
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-4 border-l-[6px] border-gray-300 pl-6 py-1">
             <div className="flex flex-col">
-              <h2 className="text-sm font-black text-gray-800 uppercase tracking-[0.2em] leading-none mb-1">
+              <h2 className="text-lg font-semibold text-gray-800">
                 Modificadores
               </h2>
-              <span className="text-[10px] text-gray-400 font-inter font-bold uppercase tracking-widest">
+              <span className="text-[10px] text-gray-400 font-inter font-semibold uppercase tracking-widest">
                 Extras & Accompaniments
               </span>
             </div>
@@ -189,10 +182,10 @@ export default function OpcionesAvanzadas({
       <section className="space-y-6">
         <div className="flex items-center gap-4 border-l-[6px] border-gray-300 pl-6 py-1">
           <div className="flex flex-col">
-            <h2 className="text-sm font-black text-gray-800 uppercase tracking-[0.2em] leading-none mb-1">
+            <h2 className="text-lg font-semibold text-gray-800">
               Gestor de Receta
             </h2>
-            <span className="text-[10px] text-gray-400 font-inter font-bold uppercase tracking-widest">
+            <span className="text-[10px] text-gray-400 font-inter font-semibold uppercase tracking-widest">
               Inventory & Cost Control
             </span>
           </div>

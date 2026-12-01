@@ -24,6 +24,7 @@ export default function Sidebar() {
           <MenuProduct />
           <MenuPedidos />
           <MenuInventory />
+          <NavItem link="finanzas" label="Finanzas" />
           <MenuSetting />
         </nav>
       </div>

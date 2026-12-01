@@ -1,15 +1,16 @@
 "use client";
 
 import { toggleModifierGroup } from "@/actions/product/toggle-modifiers-product";
-import { FluviToast } from "@/components/ui/FluviToast";
 import { ModifierGroup, Product } from "@/src/schemas";
 import React, {
   useActionState,
   useEffect,
+  useRef,
   startTransition,
   useState,
 } from "react";
-import { toast } from "react-toastify";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { useCategoriesStore } from "@/store/useCategoriesStore";
 
 type Props = {
   modifiersGroup: ModifierGroup;
@@ -22,11 +23,18 @@ type ActionStateType = {
 };
 
 export default function ModifiersDetail({ modifiersGroup, product }: Props) {
-  const [isChecked, setIsChecked] = useState(false);
-
   const relation = product.modifiers.some(
     (group) => group.modifierGroup.id === modifiersGroup.id
   );
+  const [isChecked, setIsChecked] = useState(relation);
+  const previousCheckedRef = useRef(relation);
+  const nextCheckedRef = useRef(relation);
+
+  useEffect(() => {
+    setIsChecked(relation);
+    previousCheckedRef.current = relation;
+    nextCheckedRef.current = relation;
+  }, [relation]);
 
   // bindear la acción con productId
   const addModifiersProductWrapper = async (
@@ -45,24 +53,66 @@ export default function ModifiersDetail({ modifiersGroup, product }: Props) {
   );
 
   const handleChange = (checked: boolean) => {
+    if (isPending) return;
+    previousCheckedRef.current = isChecked;
+    nextCheckedRef.current = checked;
+    setIsChecked(checked);
     startTransition(() => {
       dispatch(modifiersGroup.id); // ejecuta server action con el id del grupo
     });
-    setIsChecked(checked);
   };
 
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-    }
-  }, [state]);
+  useActionFeedback(state, {
+    onError: () => {
+      setIsChecked(previousCheckedRef.current);
+    },
+    onSuccess: () => {
+      const checked = nextCheckedRef.current;
+      const currentCategories = useCategoriesStore.getState().categories;
+      if (!currentCategories) return;
 
-  
+      useCategoriesStore.getState().setCategories(
+        currentCategories.map((category) => ({
+          ...category,
+          products: category.products.map((item) => {
+            if (item.id !== product.id) return item;
+            const exists = item.modifiers.some(
+              (m) => m.modifierGroup.id === modifiersGroup.id
+            );
+            if (checked && !exists) {
+              return {
+                ...item,
+                modifiers: [
+                  ...item.modifiers,
+                  {
+                    modifierGroup: {
+                      id: modifiersGroup.id,
+                      name: modifiersGroup.name,
+                      required: modifiersGroup.required,
+                      position: 0,
+                      maxSelections: Number.isFinite(modifiersGroup.maxSelections)
+                        ? modifiersGroup.maxSelections
+                        : 1,
+                      modifiers: modifiersGroup.modifiers,
+                    },
+                  },
+                ],
+              };
+            }
+            if (!checked && exists) {
+              return {
+                ...item,
+                modifiers: item.modifiers.filter(
+                  (m) => m.modifierGroup.id !== modifiersGroup.id
+                ),
+              };
+            }
+            return item;
+          }),
+        }))
+      );
+    },
+  });
 
   return (
     <div
@@ -81,7 +131,7 @@ export default function ModifiersDetail({ modifiersGroup, product }: Props) {
           type="checkbox"
           name="modifiers"
           value={modifiersGroup.id}
-          checked={relation || isChecked}
+          checked={isChecked}
           disabled={isPending}
           onChange={(e) => handleChange(e.target.checked)}
         />

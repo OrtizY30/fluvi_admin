@@ -1,5 +1,4 @@
 import { updateModifier } from "@/actions/modifier/update-modifier-action";
-import { FluviToast } from "@/components/ui/FluviToast";
 import { Modifier } from "@/src/schemas";
 import {
   IconButton,
@@ -11,22 +10,20 @@ import React, {
   startTransition,
   useActionState,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
 import BtnDeleteModifier from "./BtnDeleteModifier";
-import { useRouter } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import RecipeManager from "../../inventory/RecipeManager";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { useModifiersStore } from "@/store/useModifiersStore";
 
 export default function ModifierDetailsDrawer({
   modifier,
 }: {
   modifier: Modifier;
 }) {
-  const router = useRouter();
   const [formData, setFormData] = useState({
     name: modifier.name || "",
     price: modifier.price ?? "",
@@ -35,24 +32,29 @@ export default function ModifierDetailsDrawer({
   const [expanded, setExpanded] = useState(false);
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const pendingPatchRef = useRef<Partial<Modifier> | null>(null);
 
   const [state, dispatch] = useActionState(
     updateModifier.bind(null, modifier.id),
     { errors: [], success: "" }, // 👈 estado inicial
   );
 
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />),
+  useActionFeedback(state, {
+    onSuccess: () => {
+      const patch = pendingPatchRef.current;
+      if (!patch) return;
+      const { modifierGroups, setModifiersGroups } =
+        useModifiersStore.getState();
+      setModifiersGroups(
+        modifierGroups.map((group) => ({
+          ...group,
+          modifiers: group.modifiers.map((item) =>
+            item.id === modifier.id ? { ...item, ...patch } : item
+          ),
+        }))
       );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh();
-      // onClose();
-    }
-  }, [state, router]);
+    },
+  });
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -76,10 +78,14 @@ export default function ModifierDetailsDrawer({
       // disparar el update al backend con el campo cambiado
       debounceRef.current = setTimeout(() => {
         startTransition(() => {
-           if (name === "name" && value.trim() === "") {
+          if (name === "name" && value.trim() === "") {
             return;
           }
-          dispatch({ [name]: parsedValue === "" ? null : parsedValue });
+          const patch = {
+            [name]: parsedValue === "" ? null : parsedValue,
+          } as Partial<Modifier>;
+          pendingPatchRef.current = patch;
+          dispatch(patch);
         });
       }, 2000);
     },

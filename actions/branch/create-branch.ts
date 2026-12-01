@@ -1,6 +1,6 @@
 "use server";
 
-import getToken from "@/src/auth/token";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { DraftBranchSchema, SuccessSchema } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
 
@@ -13,6 +13,7 @@ type ActionStateType = {
     phone: string;
   };
 };
+
 export async function createBranch(
   prevState: ActionStateType,
   formData: FormData
@@ -27,11 +28,10 @@ export async function createBranch(
     phone,
   });
 
-  // Simulate a server-side action
   if (!branch.success) {
     const errors = branch.error.errors.map((err) => err.message);
     return {
-      errors: errors,
+      errors,
       success: "",
       data: {
         name,
@@ -41,15 +41,10 @@ export async function createBranch(
     };
   }
 
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/business/branch`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch("/business/branch", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
       name: branch.data.name,
@@ -58,18 +53,14 @@ export async function createBranch(
     }),
   });
 
-  const json = await req.json();
+  const json = await readJsonSafe(req);
 
   if (!req.ok) {
-    // Si el backend manda { error: "mensaje" }
-    const message =
-      typeof json === "object" && json?.error
-        ? json.error
-        : "Error inesperado al crear la sucursal.";
-
     return {
       ...prevState,
-      errors: [message],
+      errors: [
+        getApiErrorMessage(json, "Error inesperado al crear la sucursal."),
+      ],
       success: "",
       data: {
         name,
@@ -79,13 +70,14 @@ export async function createBranch(
     };
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/admin/pedidos");
+  revalidatePath("/admin/setting-business");
   const success = SuccessSchema.parse(json);
 
   return {
     ...prevState,
     errors: [],
-    success: success,
+    success,
     data: {
       name: "",
       address: "",

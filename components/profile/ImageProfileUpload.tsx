@@ -13,18 +13,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { Business } from "@/src/schemas";
 import ModalChangeImage from "./ModalChangeImage";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function ImageProfileUpload({
   image,
 }: {
   image: Business["image"];
 }) {
-  const router = useRouter();
   const [imageUrl, setImageUrl] = useState("");
   const [openDialog, setOpenDialog] = useState(false);
 
@@ -47,17 +44,7 @@ export default function ImageProfileUpload({
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    if (state.errors?.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh(); // 👈 refrescar la página para ver los cambios
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   // 🔥 Manejar cambios con debounce
   const handleChange = useCallback(
@@ -108,13 +95,6 @@ export default function ImageProfileUpload({
             {/** Imagen nueva local (si existe, tiene prioridad sobre la del backend) */}
             {image && !imageUrl ? (
               <>
-                <div
-                  onClick={handleClickOpen}
-                  title="Cambiar imagen"
-                  className=" cursor-pointer z-1 absolute hover:bg-blue-500 transition bg-btn-secondary p-2 rounded-full text-gray-100 "
-                >
-                  <Camera className="size-7" strokeWidth={2.5} />
-                </div>
                 <Image
                   fill
                   className="z-0"
@@ -122,16 +102,17 @@ export default function ImageProfileUpload({
                   alt="Imagen del portada"
                   style={{ objectFit: "cover" }}
                 />
-              </>
-            ) : imageUrl ? (
-              <>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent z-[1]"></div>
                 <div
                   onClick={handleClickOpen}
                   title="Cambiar imagen"
-                  className="cursor-pointer z-1 absolute hover:bg-blue-500 transition bg-btn-secondary p-2 rounded-full text-gray-100 "
+                  className="cursor-pointer z-10 absolute bottom-3 right-3 hover:scale-105 transition bg-[#E20A33] border-2 border-white hover:bg-[#c2082b] p-2 rounded-full text-white shadow-md"
                 >
-                  <Camera className="size-7" strokeWidth={2.5} />
+                  <Camera className="size-5" strokeWidth={2.5} />
                 </div>
+              </>
+            ) : imageUrl ? (
+              <>
                 <Image
                   fill
                   className="z-0"
@@ -139,6 +120,14 @@ export default function ImageProfileUpload({
                   alt="Imagen de portada"
                   style={{ objectFit: "cover" }}
                 />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent z-[1]"></div>
+                <div
+                  onClick={handleClickOpen}
+                  title="Cambiar imagen"
+                  className="cursor-pointer z-10 absolute bottom-3 right-3 hover:scale-105 transition bg-[#E20A33] border-2 border-white hover:bg-[#c2082b] p-2 rounded-full text-white shadow-md"
+                >
+                  <Camera className="size-5" strokeWidth={2.5} />
+                </div>
               </>
             ) : (
               <div
@@ -147,12 +136,12 @@ export default function ImageProfileUpload({
               >
                 <div
                   title="Subir imagen"
-                  className="flex flex-col items-center justify-center  font-bold  "
+                  className="flex flex-col items-center justify-center font-bold"
                 >
-                  <div className=" cursor-pointer  hover:bg-blue-500 transition  bg-btn-secondary p-1.5 rounded-full text-gray-100 ">
+                  <div className="cursor-pointer hover:scale-105 transition bg-[#E20A33] border-2 border-white p-2.5 rounded-full text-white shadow-md">
                     <Camera className="size-6" strokeWidth={2.5} />
                   </div>
-                  <p className="text-[8px] font-bold text-btn-secondary">
+                  <p className="text-[10px] font-bold text-neutral-600 mt-2">
                     Subir Imagen
                   </p>
                 </div>

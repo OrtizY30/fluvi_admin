@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import {
   ActionStateType,
   register,
@@ -13,6 +13,7 @@ import "react-phone-number-input/style.css";
 import CountrySelect from "../ui/CountrySelect";
 import { EyeSlashIcon } from "@heroicons/react/24/outline";
 import { EyeIcon } from "lucide-react";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 const initialState: ActionStateType = {
   errors: [],
@@ -35,22 +36,18 @@ export default function RegisterForm() {
 
   const handleClickShowPassword = () => setShowPassword((show) => !show);
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-    if (state.success) {
-      toast.success(<FluviToast type={"success"} msg={state.success} />, {
+  useActionFeedback(state, {
+    successToast: false,
+    onSuccess: (nextState) => {
+      toast.success(<FluviToast type="success" msg={nextState.success} />, {
         autoClose: 3000,
-        onClose: () => {
-          router.push("/auth/login");
-          router.refresh();
-        },
       });
-    }
-  }, [state, router]);
+      const emailParam = nextState.registeredEmail
+        ? `?email=${encodeURIComponent(nextState.registeredEmail)}`
+        : "";
+      router.push(`/auth/confirm-account${emailParam}`);
+    },
+  });
 
   return (
     <div className=" w-full flex items-center justify-center">

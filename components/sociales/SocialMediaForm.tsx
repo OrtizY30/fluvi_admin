@@ -1,7 +1,5 @@
 import { CircularProgress, TextField } from "@mui/material";
 import React, { useActionState, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { useSocialStore } from "@/store/useSocialStore";
 import { updateSocial } from "@/actions/socials/update-socialMedia";
 import { Facebook, Instagram } from "lucide-react";
@@ -9,13 +7,12 @@ import { PiTiktokLogo, PiWhatsappLogo } from "react-icons/pi";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { CountryCode, E164Number } from "libphonenumber-js/core";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type SocialMediaFormProps = {
   setOpen: () => void;
 };
 export default function SocialMediaForm({ setOpen }: SocialMediaFormProps) {
-  const router = useRouter();
   const [country, setCountry] = useState<CountryCode | undefined>();
   const socialMedia = useSocialStore((state) => state.socialMedia);
   const [phone, setPhone] = useState<E164Number | undefined>(undefined);
@@ -55,19 +52,11 @@ export default function SocialMediaForm({ setOpen }: SocialMediaFormProps) {
     data: formData,
   });
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />, {});
+  useActionFeedback(state, {
+    onSuccess: () => {
       setOpen();
-      router.refresh();
-    }
-  }, [state, setOpen, router]);
+    },
+  });
   return (
     <form action={dispatch} className="p-3 w-full space-y-6">
       <div className="flex gap-2 items-center">

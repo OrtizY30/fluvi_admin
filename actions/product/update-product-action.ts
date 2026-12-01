@@ -1,8 +1,7 @@
 "use server";
 
-import getToken from "@/src/auth/token";
-import {  SuccessSchema } from "@/src/schemas";
-import { revalidatePath } from "next/cache";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
+import { SuccessSchema } from "@/src/schemas";
 
 type ActionStateType = {
   errors: string[];
@@ -30,24 +29,25 @@ export async function updateProduct(
     return { errors: ["Campo requerido"], success: "", data: prevState.data };
   }
 
-  const token = await getToken();
-  const req = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/products/${productId}/field`,
-    {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ field, value }),
-    }
-  );
+  const req = await apiFetch(`/products/${productId}/field`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ field, value }),
+  });
 
-  const json = await req.json();
-  
+  const json = await readJsonSafe(req);
+
+  if (!req.ok) {
+    return {
+      errors: [getApiErrorMessage(json, "Error al actualizar el producto")],
+      success: "",
+      data: prevState.data,
+    };
+  }
+
   const success = SuccessSchema.parse(json);
-
-  revalidatePath("/admin/productos");
 
   return {
     errors: [],

@@ -1,10 +1,9 @@
 "use client";
 
 import { forgotPassword } from "@/actions/auth/forgot-password-action";
-import { useActionState, useEffect } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type ActionStateType = {
   errors: string[];
@@ -26,21 +25,16 @@ export default function ForgotPasswordForm() {
     initialState
   );
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
+  useActionFeedback(state, {
+    onSuccess: (nextState) => {
       const form = document.querySelector("form");
       form?.reset();
-      router.push("/auth/new-password");
-      router.refresh();
-    }
-  }, [state, router]);
+      const emailParam = nextState.data?.email
+        ? `?email=${encodeURIComponent(nextState.data.email)}`
+        : "";
+      router.push(`/auth/new-password${emailParam}`);
+    },
+  });
 
   return (
     <form

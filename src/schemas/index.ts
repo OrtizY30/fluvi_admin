@@ -178,6 +178,7 @@ export const businessSchema = z.object({
 
   // ✅ Permite que el backend envíe null, sino z.boolean() falla
   isOpen: z.boolean().nullable().optional().default(true),
+  timezone: z.string().optional(),
 
   // ✅ Si el backend devuelve "1" como string, no fallará
   userId: z.union([z.number().int(), z.string()]),
@@ -319,23 +320,91 @@ export const IngredientMovementSchema = z.object({
 
 // --- Esquemas de Pedidos ---
 
+export const OrderItemModifierSchema = z.object({
+  id: z.number().optional(),
+  modifierId: z.number().nullable().optional(),
+  orderItemId: z.number().optional(),
+  modifierName: z.string().optional(),
+  modifierPrice: z.number().optional(),
+  modifier: z
+    .object({
+      id: z.number().optional(),
+      name: z.string(),
+      price: z.number().nullable().optional(),
+      recipeItems: z.array(z.any()).optional(),
+    })
+    .nullable()
+    .optional(),
+});
+
 export const OrderItemSchema = z.object({
-  productId: z.number(),
+  id: z.number().optional(),
+  productId: z.number().nullable().optional(),
   variantId: z.number().nullable().optional(),
+  productName: z.string().optional(),
+  variantName: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
   quantity: z.number(),
   unitPrice: z.number(),
+  costAtSale: z.number().optional().default(0),
   subtotal: z.number(),
-  modifiers: z.array(z.number()).optional(),
+  modifiers: z.array(OrderItemModifierSchema).optional(),
+  product: z
+    .object({
+      id: z.number().optional(),
+      name: z.string(),
+      recipeItems: z.array(z.any()).optional(),
+    })
+    .nullable()
+    .optional(),
+  variant: z
+    .object({
+      id: z.number().optional(),
+      name: z.string(),
+      recipeItems: z.array(z.any()).optional(),
+    })
+    .nullable()
+    .optional(),
+});
+
+export const OrderStockMovementSchema = z.object({
+  id: z.number().optional(),
+  ingredientName: z.string(),
+  quantity: z.number(),
+  unitCost: z.number().nullable().optional(),
+  unit: z.string().nullable().optional(),
+  type: z.string(),
 });
 
 export const OrderSchema = z.object({
   id: z.number(),
+  ticketNumber: z.number().default(1),
   businessId: z.number(),
+  branchId: z.number().nullable().optional(),
+  branch: z
+    .object({
+      id: z.number(),
+      name: z.string(),
+    })
+    .nullable()
+    .optional(),
+  publicToken: z.string().optional(),
   total: z.number(),
-  customerName: z.string(),
+  customerName: z.string().nullable().optional(),
+  customerPhone: z.string().nullable().optional(),
+  customerEmail: z.string().nullable().optional(),
+  address: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  paymentMethod: z.string().nullable().optional(),
+  cancelReason: z.string().nullable().optional(),
+  confirmedAt: z.string().nullable().optional(),
+  deliveredAt: z.string().nullable().optional(),
+  cancelledAt: z.string().nullable().optional(),
   status: z.enum(["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"]),
   items: z.array(OrderItemSchema),
+  stockMovements: z.array(OrderStockMovementSchema).optional(),
   createdAt: z.string(),
+  updatedAt: z.string().optional(),
 });
 
 // Enum correspondiente a SubscriptionType
@@ -462,6 +531,9 @@ export type Theme = z.infer<typeof ThemeApiResponseSchema>;
 export type Ingredient = z.infer<typeof IngredientSchema>;
 export type RecipeItem = z.infer<typeof RecipeItemSchema>;
 export type Order = z.infer<typeof OrderSchema>;
+export type OrderItem = z.infer<typeof OrderItemSchema>;
+export type OrderItemModifier = z.infer<typeof OrderItemModifierSchema>;
+export type OrderStockMovement = z.infer<typeof OrderStockMovementSchema>;
 export type IngredientMovement = z.infer<typeof IngredientMovementSchema>;
 export type IngredientUnit = z.infer<typeof IngredientUnitEnum>;
 

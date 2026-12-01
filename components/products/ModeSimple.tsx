@@ -18,7 +18,7 @@ export default function ModeSimple({
 }: ModeSimpleProps) {
   // arranca simple si NO tiene variantes
   const [modeSimple, setModeSimple] = useState(
-    !Boolean(product?.variantGroup?.variants?.length)
+    !Boolean(product?.variantGroup?.variants?.length),
   );
 
   // 👇 si el servidor revalida y el product cambia, reflejamos el modo
@@ -47,15 +47,13 @@ export default function ModeSimple({
             label="Precio"
             value={price}
             onChange={onChange}
-            size="small"
             sx={{
               "& .MuiOutlinedInput-root": {
-                borderRadius: "20px",
+                borderRadius: "14px",
                 bgcolor: "white",
               },
             }}
             slotProps={{
-              
               input: {
                 // 👈 aquí lo cambiamos
                 startAdornment: (
@@ -82,8 +80,9 @@ export default function ModeSimple({
             <InputVariantGroup variantGroup={product.variantGroup} />
           )}
           <VariantGroupDetails product={product!} />
-          {product.variantGroup?.id && <BtnCreateVariant variantGroup={product.variantGroup}/>}
-          
+          {product.variantGroup?.id && (
+            <BtnCreateVariant variantGroup={product.variantGroup} />
+          )}
         </>
       )}
 

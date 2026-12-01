@@ -28,11 +28,9 @@ import {
 } from "react";
 import { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { updateProductOrder } from "@/actions/product/order-products";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import BtnNewProductText from "../products/BtnNewProductText";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 // Import dinámico para evitar hydration issues de dnd-kit/MUI
 const SortableProduct = dynamic(() => import("../products/SortableProduct"), {
@@ -48,7 +46,6 @@ export function SortableCategory({
   expanded: boolean;
   toggleCategory: (id: number) => void;
 }) {
-  const router = useRouter();
   const [items, setItems] = useState<Product[]>(category.products);
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: category.id });
@@ -63,18 +60,7 @@ export function SortableCategory({
     success: "",
   });
 
-  // toasts
-  useEffect(() => {
-    if (state.errors.length) {
-      state.errors.forEach((msg) =>
-        toast.error(<FluviToast type="error" msg={msg} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh();
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   const style = {
     transform: CSS.Transform.toString(transform),

@@ -1,14 +1,13 @@
 "use client";
 
 import { Product } from "@/src/schemas";
-import React, { startTransition, useEffect, useState } from "react";
+import React, { startTransition, useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { toogleAvailabilityProduct } from "@/actions/product/toogle-availability-product-action";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { Eye, EyeOff } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { MenuItem } from "@headlessui/react";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { useCategoriesStore } from "@/store/useCategoriesStore";
 
 type ToggleAvailabilityButtonProps = {
   product: Product;
@@ -17,9 +16,15 @@ type ToggleAvailabilityButtonProps = {
 export default function ToggleAvailabilityMobile({
   product,
 }: ToggleAvailabilityButtonProps) {
-  const router = useRouter();
-  // 🔧 Agregamos estado local para manejar el switch
   const [isChecked, setIsChecked] = useState(product.isAvailable);
+  const previousCheckedRef = useRef(product.isAvailable);
+  const nextCheckedRef = useRef(product.isAvailable);
+
+  useEffect(() => {
+    setIsChecked(product.isAvailable);
+    previousCheckedRef.current = product.isAvailable;
+    nextCheckedRef.current = product.isAvailable;
+  }, [product.isAvailable]);
 
   // 🔧 Atamos la acción al ID del producto
   const toggleWithId = toogleAvailabilityProduct.bind(null, product.id);
@@ -30,24 +35,37 @@ export default function ToggleAvailabilityMobile({
     success: "",
   });
 
-  // 🔧 revertimos si falla el cambio
-  useEffect(() => {
-    if (state.errors.length > 0) {
-      toast.error(<FluviToast type="error" msg={state.errors[0]} />);
-      setIsChecked(product.isAvailable); // 🔧 revertir si error
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh();
-    }
-  }, [state, router]);
+  useActionFeedback(state, {
+    onError: () => {
+      setIsChecked(previousCheckedRef.current);
+    },
+    onSuccess: () => {
+      const updatedValue = nextCheckedRef.current;
+      const currentCategories = useCategoriesStore.getState().categories;
+      if (currentCategories) {
+        useCategoriesStore.getState().setCategories(
+          currentCategories.map((category) => ({
+            ...category,
+            products: category.products.map((item) =>
+              item.id === product.id
+                ? { ...item, isAvailable: updatedValue }
+                : item
+            ),
+          }))
+        );
+      }
+    },
+  });
 
   // 🔧 Optimistic UI con cambio inmediato y luego dispatch
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation(); // 👈 evita que el menú se cierre
     e.preventDefault();
-    setIsChecked((prev) => !prev);
+    if (isPending) return;
+    const next = !isChecked;
+    previousCheckedRef.current = isChecked;
+    nextCheckedRef.current = next;
+    setIsChecked(next);
     startTransition(() => {
       dispatch(); // 🔧 hace el request al backend
     });

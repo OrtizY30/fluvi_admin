@@ -23,14 +23,22 @@ export default function ProductContainer({
       <div className="w-full mx-auto grid   md:h-screen md:overflow-y-auto grid-cols-1 lg:grid-cols-3 ">
         {/* SECCIÓN SCROLLEABLE */}
         <div className="lg:col-span-2 pb-16 md:min-h-screen md:overflow-y-auto bg-surface-base-secundary relative">
-          {/* Encabezado */}
-          <div className="h-46 w-full relative">
-            <div className="absolute w-full h-full bg-blue-400">
-              <SettingMenu />
-              <ImageProfileUpload image={business?.image} />
+          {/* Encabezado del Banner */}
+          <div className="relative">
+            <SettingMenu />
+            <div className="h-44 md:h-52 w-full relative overflow-hidden">
+              <div className="absolute w-full h-full bg-slate-900">
+                <ImageProfileUpload image={business?.image} />
+              </div>
             </div>
-            <div className="flex gap-4 items-end h-full px-6">
+          </div>
+
+          {/* Detalles del Perfil (Debajo del Banner) */}
+          <div className="bg-white px-8 pb-4 pt-2 border-b border-gray-200/60 flex flex-row gap-5 items-center relative z-10">
+            <div className="-mt-14 md:-mt-16 relative z-20">
               <LogoProfileUpload image={business?.logo} />
+            </div>
+            <div className="flex-1 min-w-0 pt-1">
               <InputNameProfile name={business?.name} />
             </div>
           </div>

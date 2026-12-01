@@ -1,7 +1,7 @@
 "use server";
 
-import getToken from "@/src/auth/token";
-import { ErrorResponSchema, SuccessSchema } from "@/src/schemas";
+import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
+import { SuccessSchema } from "@/src/schemas";
 
 type ActionStateType = {
   errors: string[];
@@ -12,23 +12,17 @@ export async function toogleAvailabilityProduct(
   productId: number,
   prevState: ActionStateType
 ) {
-  const token = await getToken();
-
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/products/${productId}/toggle-availability`;
-
-  const req = await fetch(url, {
+  const req = await apiFetch(`/products/${productId}/toggle-availability`, {
     method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
   });
 
-  const json = await req.json();
- 
+  const json = await readJsonSafe(req);
+
   if (!req.ok) {
-    const { error } = ErrorResponSchema.parse(json);
     return {
-      errors: [error!],
+      errors: [
+        getApiErrorMessage(json, "Error al cambiar la disponibilidad del producto"),
+      ],
       success: "",
     };
   }

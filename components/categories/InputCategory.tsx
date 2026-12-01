@@ -9,14 +9,19 @@ import React, {
   useRef,
   startTransition,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
-import { useRouter } from "next/navigation";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { useCategoriesStore } from "@/store/useCategoriesStore";
 
 export default function InputCategory({ category }: { category: Category }) {
-  const router = useRouter();
   const [formData, setFormData] = useState({ name: category.name });
+  const lastSavedNameRef = useRef(category.name);
+  const pendingNameRef = useRef(category.name);
   const updateCategoryWithId = updateCategory.bind(null, category.id);
+
+  useEffect(() => {
+    setFormData({ name: category.name });
+    lastSavedNameRef.current = category.name;
+  }, [category.name]);
 
   const [state, dispatch] = useActionState(updateCategoryWithId, {
     errors: [],
@@ -26,19 +31,22 @@ export default function InputCategory({ category }: { category: Category }) {
     },
   });
 
-  const debounceRef = useRef<NodeJS.Timeout | null>(null); 
+  const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    if (state.errors?.length) {
-      state.errors.forEach((error) =>
-        toast.error(<FluviToast type="error" msg={error} />)
-      );
-    }
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />);
-      router.refresh();
-    }
-  }, [state, router]);
+  useActionFeedback(state, {
+    onSuccess: () => {
+      const savedName = pendingNameRef.current;
+      lastSavedNameRef.current = savedName;
+      const currentCategories = useCategoriesStore.getState().categories;
+      if (currentCategories) {
+        useCategoriesStore.getState().setCategories(
+          currentCategories.map((cat) =>
+            cat.id === category.id ? { ...cat, name: savedName } : cat
+          )
+        );
+      }
+    },
+  });
 
   // 🔥 Manejar cambios con debounce
   const handleChange = useCallback(
@@ -52,9 +60,11 @@ export default function InputCategory({ category }: { category: Category }) {
       }
 
       debounceRef.current = setTimeout(() => {
-        if (value.trim() && value !== category.name) {
+        const trimmed = value.trim();
+        if (trimmed && trimmed !== lastSavedNameRef.current) {
+          pendingNameRef.current = trimmed;
           const fd = new FormData();
-          fd.append("name", value.trim());
+          fd.append("name", trimmed);
 
           startTransition(() => {
             dispatch(fd);
@@ -62,7 +72,7 @@ export default function InputCategory({ category }: { category: Category }) {
         }
       }, 2000); // ⏳ espera 600ms desde la última tecla
     },
-    [category.name, dispatch]
+    [dispatch]
   );
 
   return (

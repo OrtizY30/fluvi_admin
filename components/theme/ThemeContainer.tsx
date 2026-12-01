@@ -5,18 +5,15 @@ import React, {
   startTransition,
   useActionState,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
-import { FluviToast } from "../ui/FluviToast";
 import { Theme } from "@/src/schemas";
 import { CircularProgress } from "@mui/material";
-import { useRouter } from "next/navigation";
 import { Menu, Transition } from "@headlessui/react";
 import { HexColorPicker } from "react-colorful";
 import { Fragment } from "react";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type ThemeProfileProps = {
   theme: Theme;
@@ -88,7 +85,6 @@ function ColorField({
 
 export default function ThemeContainer({ theme }: ThemeProfileProps) {
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
-  const router = useRouter();
   const [formData, setFormData] = useState({
     fontColor: theme.fontColor || "",
     otherColors: theme.otherColors || "",
@@ -105,18 +101,7 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
     success: "",
   });
 
-  useEffect(() => {
-    if (state.errors) {
-      state.errors.forEach((error) => {
-        toast.error(<FluviToast type={"error"} msg={error} />);
-      });
-    }
-
-    if (state.success) {
-      toast.success(<FluviToast type="success" msg={state.success} />, {});
-      router.refresh();
-    }
-  }, [state, router]);
+  useActionFeedback(state);
 
   const handleChange = useCallback(
     (e: { target: { name: string; value: string } }) => {

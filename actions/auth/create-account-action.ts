@@ -1,10 +1,12 @@
 "use server";
 
-import { RegisterShcema, ErrorResponSchema, SuccessSchema } from "@/src/schemas";
+import { getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
+import { RegisterShcema, SuccessSchema } from "@/src/schemas";
 
 export type ActionStateType = {
   errors: string[];
   success: string;
+  registeredEmail?: string;
   data: {
     name: string;
     email: string;
@@ -16,53 +18,77 @@ export type ActionStateType = {
   };
 };
 
-export async function register(prevState: ActionStateType, formData: FormData): Promise<ActionStateType> {
-  const registerForm = { 
+export async function register(
+  prevState: ActionStateType,
+  formData: FormData
+): Promise<ActionStateType> {
+  const rawEmail = (formData.get("email") as string) ?? "";
+  const normalizedEmail = rawEmail.trim().toLowerCase();
+
+  const registerForm = {
     name: (formData.get("name") as string) ?? "",
-    email: (formData.get("email") as string) ?? "",
+    email: normalizedEmail,
     password: (formData.get("password") as string) ?? "",
-    password_confirmation: (formData.get("password_confirmation") as string) ?? "",
+    password_confirmation:
+      (formData.get("password_confirmation") as string) ?? "",
     subscriptionType: (formData.get("subscriptionType") as string) ?? "",
     phone: (formData.get("phone") as string) ?? "",
     country: (formData.get("country") as string) ?? "",
   };
 
-  // ✅ Validación con Zod
+  const safeData = {
+    ...registerForm,
+    password: "",
+    password_confirmation: "",
+  };
+
   const parsed = RegisterShcema.safeParse(registerForm);
   if (!parsed.success) {
     return {
       ...prevState,
       errors: parsed.error.errors.map((err) => err.message),
       success: "",
-      data: registerForm,
+      registeredEmail: undefined,
+      data: safeData,
     };
   }
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/create-account`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(parsed.data),
-    });
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/auth/create-account`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...parsed.data,
+          email: normalizedEmail,
+        }),
+      }
+    );
 
-    const json = await res.json();
+    const json = await readJsonSafe(res);
 
     if (!res.ok) {
-      const { error } = ErrorResponSchema.parse(json);
       return {
         ...prevState,
-        errors: [error!],
+        errors: [
+          getApiErrorMessage(json, "No se pudo crear la cuenta. Intenta más tarde."),
+        ],
         success: "",
-        data: registerForm,
+        registeredEmail: undefined,
+        data: safeData,
       };
     }
 
     const parsedSuccess = SuccessSchema.safeParse(json);
-    const successMessage = parsedSuccess.success ? parsedSuccess.data : "Cuenta creada correctamente";
+    const successMessage = parsedSuccess.success
+      ? parsedSuccess.data
+      : "Cuenta creada correctamente. Revisa tu correo para confirmarla.";
 
     return {
       errors: [],
       success: successMessage,
+      registeredEmail: normalizedEmail,
       data: {
         name: "",
         email: "",
@@ -73,12 +99,13 @@ export async function register(prevState: ActionStateType, formData: FormData): 
         country: "",
       },
     };
-  } catch (error) {
+  } catch {
     return {
       ...prevState,
       errors: ["Error de conexión con el servidor"],
       success: "",
-      data: registerForm,
+      registeredEmail: undefined,
+      data: safeData,
     };
   }
 }
