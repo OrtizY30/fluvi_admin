@@ -1,4 +1,3 @@
-import { CircularProgress, TextField } from "@mui/material";
 import React, { useActionState, useEffect, useState } from "react";
 import { useSocialStore } from "@/store/useSocialStore";
 import { updateSocial } from "@/actions/socials/update-socialMedia";
@@ -8,20 +7,27 @@ import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { CountryCode, E164Number } from "libphonenumber-js/core";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Button, TextField } from "@/components/ui/fluvi";
 
 type SocialMediaFormProps = {
-  setOpen: () => void;
+  setOpen?: () => void;
 };
+
+/**
+ * Formulario de redes sociales. Los valores se guardan como enlace completo
+ * (el menú los usa directamente como href), por eso el "prefijo" es el ícono de la red.
+ */
 export default function SocialMediaForm({ setOpen }: SocialMediaFormProps) {
   const [country, setCountry] = useState<CountryCode | undefined>();
   const socialMedia = useSocialStore((state) => state.socialMedia);
   const [phone, setPhone] = useState<E164Number | undefined>(undefined);
-  const [formData, setFormData] = useState({
-    instagram: "",
-    facebook: "",
-    tiktok: "",
-    whatsapp: "",
-  });
+  // Se inicializa con el store para que los defaultValue de los inputs tengan el valor real.
+  const [formData, setFormData] = useState(() => ({
+    instagram: socialMedia?.instagram || "",
+    facebook: socialMedia?.facebook || "",
+    tiktok: socialMedia?.tiktok || "",
+    whatsapp: socialMedia?.whatsapp || "",
+  }));
 
   useEffect(() => {
     if (socialMedia) {
@@ -54,118 +60,51 @@ export default function SocialMediaForm({ setOpen }: SocialMediaFormProps) {
 
   useActionFeedback(state, {
     onSuccess: () => {
-      setOpen();
+      setOpen?.();
     },
   });
+
   return (
-    <form action={dispatch} className="p-3 w-full space-y-6">
-      <div className="flex gap-2 items-center">
-        <PiWhatsappLogo className="size-7 md:size-9 text-gray-600" />
-        <PhoneInput
-          name="whatsapp" // Muy importante para server action
-          defaultCountry={country}
-          international
-          value={phone?.replace(/\s+/g, "") || ""} // aquí en lugar de defaultValue
-          onChange={setPhone}
-          className="w-full border border-gray-300 p-2 rounded-2xl"
-        />
+    <form action={dispatch} className="flex w-full flex-col gap-4">
+      <div className="flex w-full flex-col gap-1.5">
+        <label className="text-[13px] font-bold text-ink">WhatsApp</label>
+        <div className="flex h-11 items-center gap-2 rounded-sm border border-line-strong bg-surface-card px-3 shadow-soft focus-within:border-brand-primary focus-within:shadow-focus">
+          <PiWhatsappLogo className="size-4 shrink-0 text-ink-disabled" />
+          <PhoneInput
+            name="whatsapp" // Muy importante para server action
+            defaultCountry={country}
+            international
+            value={phone?.replace(/\s+/g, "") || ""}
+            onChange={setPhone}
+            className="w-full text-sm text-ink [&_input]:bg-transparent [&_input]:outline-none"
+          />
+        </div>
       </div>
-      <div className="flex gap-2 items-center">
-        <Instagram className="size-7 md:size-9 text-gray-600" strokeWidth={1.5} />
+      <TextField
+        name="instagram"
+        label="Instagram"
+        defaultValue={formData.instagram}
+        placeholder="https://instagram.com/tu-negocio"
+        prefix={<Instagram className="size-4" />}
+      />
+      <TextField
+        name="facebook"
+        label="Facebook"
+        defaultValue={formData.facebook}
+        placeholder="https://facebook.com/tu-negocio"
+        prefix={<Facebook className="size-4" />}
+      />
+      <TextField
+        name="tiktok"
+        label="TikTok"
+        defaultValue={formData.tiktok}
+        placeholder="https://tiktok.com/@tu-negocio"
+        prefix={<PiTiktokLogo className="size-4" />}
+      />
 
-        <TextField
-          className="w-full"
-          id="outlined-basic"
-          variant="outlined"
-          name="instagram"
-          label="Instagram"
-          defaultValue={formData.instagram}
-          // onChange={handleChange}
-          size="small"
-          sx={{
-            width: '100%',
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 4, // aquí se aplica el borderRadius al input
-            },
-            "& .MuiInputBase-input": {
-              // fontWeight: 900,
-              fontSize: "1rem",
-            },
-            "& .MuiInputLabel-root": {
-              // fontWeight: 500,
-              color: "#4a5565",
-            },
-          }}
-        />
-      </div>
-
-      <div className="flex gap-2 items-center">
-        <Facebook className="size-7 md:size-9 text-gray-600" strokeWidth={1.5} />
-
-        <TextField
-          className="w-full"
-          id="outlined-basic"
-          variant="outlined"
-          name="facebook"
-          label="Facebook"
-          defaultValue={formData.facebook}
-          // onChange={handleChange}
-          size="small"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 4, // aquí se aplica el borderRadius al input
-            },
-            "& .MuiInputBase-input": {
-              // fontWeight: 900,
-              fontSize: "1rem",
-            },
-            "& .MuiInputLabel-root": {
-              // fontWeight: 500,
-              color: "#4a5565",
-            },
-          }}
-        />
-      </div>
-
-      <div className="flex gap-2 items-center">
-        <PiTiktokLogo className="size-7 md:size-9 text-gray-600" />
-
-        <TextField
-          className="w-full"
-          id="outlined-basic"
-          variant="outlined"
-          name="tiktok"
-          label="Tiktok"
-          defaultValue={formData.tiktok}
-          // onChange={handleChange}
-          size="small"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 4, // aquí se aplica el borderRadius al input
-            },
-            "& .MuiInputBase-input": {
-              // fontWeight: 900,
-              fontSize: "1rem",
-            },
-            "& .MuiInputLabel-root": {
-              // fontWeight: 500,
-              color: "#4a5565",
-            },
-          }}
-        />
-      </div>
-
-      <button
-        disabled={isPending}
-        type="submit"
-        className="bg-brand-primary flex items-center justify-center disabled:bg-brand-primary/70 cursor-pointer p-2 text-white font-bold shadow-md rounded-xl w-full"
-      >
-        {isPending ? (
-          <CircularProgress size="20px" sx={{ color: "white" }} />
-        ) : (
-          " Guardar"
-        )}
-      </button>
+      <Button type="submit" loading={isPending} fullWidth>
+        Guardar redes
+      </Button>
     </form>
   );
 }

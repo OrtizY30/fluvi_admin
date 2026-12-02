@@ -43,103 +43,71 @@ const closeModal = useCallback(() => {
   });
 
   return (
-    <>
-      {/* Modal Header */}
+    <div className="bg-surface-card">
       <DialogTitle sx={{ padding: 0 }} id="alert-dialog-title">
-        <div className=" border-b border-gray-100">
-          <div className="flex items-center justify-between p-6">
-            <div className="flex items-center gap-3">
-              <div className="icon-header">
-                <TriangleAlert
-                  className="size-7 text-brand-primary"
-                  strokeWidth={1.5}
-                />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Eliminar Categoría
-                </h3>
-                <p className="text-xs font-normal text-gray-600 mt-1">
-                  Esta acción no se puede deshacer
-                </p>
-              </div>
-            </div>
+        <div className="flex items-start gap-3 px-6 pb-4 pt-6">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-danger-soft">
+            <TriangleAlert className="size-5 text-danger" strokeWidth={2} />
+          </span>
+          <div>
+            <h3 className="text-lg font-extrabold text-ink">
+              ¿Eliminar «{category.name}»?
+            </h3>
+            <p className="mt-0.5 text-[13px] font-normal text-ink-secondary">
+              Esta acción no se puede deshacer.
+            </p>
           </div>
         </div>
       </DialogTitle>
 
-      {/* Modal Content */}
-      <div className="">
-        <div className="p-2 md:p-6">
-          <div className="flex items-center gap-3 p-4 bg-brand-primary/10 border border-brand-primary rounded-md mb-4">
-            <TriangleAlert
-              className="size-7 text-brand-primary flex-shrink-0"
-              strokeWidth={1.5}
-            />
-            <div>
-              
-              <p className="text-xs text-brand-primary mt-1">
-                Esta categoría contiene productos que también serán eliminados.
-              </p>
-            </div>
-          </div>
-
-          <div className=" text-sm text-gray-600">
-          
-            <p>
-              <strong>Ingresa tu contraseña</strong> para confirmar la
-              eliminación de esta categoría.
-            </p>
-          </div>
+      <div className="px-6">
+        <div className="flex items-start gap-2.5 rounded-md bg-danger-soft p-3 text-[13px] font-semibold text-danger">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
+          Esta categoría contiene productos que también se eliminarán.
         </div>
+      </div>
 
-        <form action={dispatch} className="" noValidate>
-          <div className="flex flex-col gap-2 p-6">
-            <label
-              htmlFor="password"
-              className="text-sm font-bold text-gray-700"
-            >
-              Contraseña de confirmación
-            </label>
-
-            <div className="border flex items-center rounded-lg w-full border-gray-300 focus:outline-none shadow-xs">
-              <input
-                id="password"
-                className="border-none text-gray-600 p-3 w-full focus:outline-none"
-                type={showPassword ? "text" : "password"}
-                name="password"
-                placeholder="*********"
-              />
-              <div
-                onClick={handleClickShowPassword}
-                className="pr-2 cursor-pointer"
-              >
-                {showPassword ? (
-                  <Eye className="text-gray-500 size-5" />
-                ) : (
-                  <EyeClosed className="text-gray-500 size-5" />
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-5 p-6 border-t border-gray-100 bg-gray-50 rounded-b-xl">
+      <form action={dispatch} noValidate>
+        <div className="flex flex-col gap-1.5 px-6 py-5">
+          <label htmlFor="password" className="text-[13px] font-bold text-ink">
+            Escribe tu contraseña para confirmar
+          </label>
+          <div className="flex h-11 w-full items-center rounded-sm border border-line-strong bg-surface-card shadow-soft focus-within:border-brand-primary focus-within:shadow-focus">
+            <input
+              id="password"
+              className="h-full w-full bg-transparent px-3 text-sm text-ink outline-none"
+              type={showPassword ? "text" : "password"}
+              name="password"
+              placeholder="Tu contraseña"
+              autoComplete="current-password"
+            />
             <button
               type="button"
-              className="flex-1 hover:bg-neutral-700 hover:text-white cursor-pointer rounded-lg p-2 border border-gray-300 bg-transparent transition-all"
-              onClick={closeModal}
+              onClick={handleClickShowPassword}
+              aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+              className="cursor-pointer pr-3 text-ink-secondary"
             >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="flex justify-center items-center bg-brand-primary hover:bg-red-900 text-white disabled:opacity-50 disabled:cursor-not-allowed  rounded-lg p-2 cursor-pointer transition-all"
-            >
-              {isPending ? <CircularProgress size="20px" /> : <>Eliminar </>}
+              {showPassword ? <Eye className="size-5" /> : <EyeClosed className="size-5" />}
             </button>
           </div>
-        </form>
-      </div>
-    </>
+        </div>
+        <div className="flex gap-3 border-t border-line px-6 py-4">
+          <button
+            type="button"
+            className="h-11 flex-1 cursor-pointer rounded-md border border-line-strong bg-surface-card text-sm font-bold text-ink transition-colors hover:bg-surface-muted"
+            onClick={closeModal}
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-md bg-danger text-sm font-bold text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isPending ? <CircularProgress size="20px" sx={{ color: "white" }} /> : "Eliminar categoría"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

@@ -43,8 +43,8 @@ export default function CountrySelect({
   const defaultOption = options.find((o) => o.value === defaultValue);
 
   return (
-    <div>
-      <label className="font-bold rounded-3xl text-sm sm:text-base " htmlFor={name}>
+    <div className="flex flex-col gap-1.5">
+      <label className="text-[13px] font-bold text-ink" htmlFor={name}>
         País
       </label>
       <Select
@@ -57,12 +57,10 @@ export default function CountrySelect({
         defaultValue={defaultOption}
         options={options}
         required
-        className={
-          "w-full  bg-white rounded-3xl text-[16px]"
-        }
+        className="w-full text-base"
         getOptionValue={(option) => option.value} // opcional
         formatOptionLabel={(option) => (
-          <div className="flex rounded-3xl  items-center gap-2 relative">
+          <div className="relative flex items-center gap-2 text-ink">
             <div className="relative h-3 size-5">
               <Image
                 src={option.flag}
@@ -76,19 +74,32 @@ export default function CountrySelect({
         )}
 
         styles={{
-    control: (base, state) => ({
-      ...base,
-      borderRadius: '1.5rem', // equivale a rounded-3xl
-      borderColor: state.isFocused ? '#d1d5dc' : '#d1d5dc',
-      padding: 7
-      
-    }),
-    menu: (base) => ({
-      ...base,
-      borderRadius: '1.5rem', // bordes redondeados también en el menú
-      overflow: 'hidden',
-    }),
-  }}
+          control: (base, state) => ({
+            ...base,
+            minHeight: 44,
+            borderRadius: 8,
+            borderColor: state.isFocused ? "var(--color-brand-primary)" : "var(--color-line-strong)",
+            boxShadow: state.isFocused ? "var(--shadow-focus)" : "var(--shadow-soft)",
+            "&:hover": { borderColor: state.isFocused ? "var(--color-brand-primary)" : "var(--color-line-strong)" },
+          }),
+          placeholder: (base) => ({ ...base, color: "var(--color-ink-disabled)", fontSize: 14 }),
+          menu: (base) => ({
+            ...base,
+            borderRadius: 12,
+            overflow: "hidden",
+            boxShadow: "var(--shadow-overlay)",
+          }),
+          option: (base, state) => ({
+            ...base,
+            fontSize: 14,
+            color: "var(--color-ink)",
+            backgroundColor: state.isSelected
+              ? "var(--color-brand-soft)"
+              : state.isFocused
+                ? "var(--color-surface-muted)"
+                : "transparent",
+          }),
+        }}
       />
     </div>
   );

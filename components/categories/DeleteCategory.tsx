@@ -1,13 +1,25 @@
 import * as React from "react";
-import IconButton from "@mui/material/IconButton";
-import { EllipsisVertical, Trash2 } from "lucide-react";
+import { EllipsisVertical, PencilLine, Trash2 } from "lucide-react";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import ConfirmDeleteCategory from "./ConfirmDeleteCategory";
 import { Dialog, DialogContent } from "@mui/material";
 import { Category } from "@/src/schemas";
 import MoveCategoryButtons from "./MoveCategoryButton";
+import {
+  iconBtnCls,
+  menuItemCls,
+  menuItemDangerCls,
+  menuItemsCls,
+} from "../products/menuStyles";
 
-export default function DeleteCategory({ category }: { category: Category }) {
+/** Menú de 3 puntos de la categoría: renombrar, mover (móvil) y eliminar. */
+export default function DeleteCategory({
+  category,
+  onRename,
+}: {
+  category: Category;
+  onRename?: () => void;
+}) {
   const [openDialog, setOpenDialog] = React.useState(false);
 
   const handleClickOpen = () => {
@@ -20,30 +32,30 @@ export default function DeleteCategory({ category }: { category: Category }) {
 
   return (
     <>
-      <Menu >
-        <MenuButton>
-          <IconButton aria-label="more" id="long-button" component="span">
-            <EllipsisVertical className="size-6" strokeWidth={2} />
-          </IconButton>
+      <Menu>
+        <MenuButton
+          aria-label={`Más acciones de ${category.name}`}
+          className={iconBtnCls}
+          onClick={(e: React.MouseEvent) => e.stopPropagation()}
+        >
+          <EllipsisVertical className="size-5" strokeWidth={2} />
         </MenuButton>
 
-
-        <MenuItems
-          transition
-          anchor="top end"
-          className="bg-surface-base   border border-gray-200 shadow-md rounded-md"
-        >
-        <MoveCategoryButtons id={category.id}  />
+        <MenuItems transition anchor="bottom end" className={menuItemsCls}>
+          {onRename && (
+            <MenuItem>
+              <button type="button" className={menuItemCls} onClick={onRename}>
+                <PencilLine className="size-4" strokeWidth={2} />
+                Cambiar nombre
+              </button>
+            </MenuItem>
+          )}
+          <MoveCategoryButtons id={category.id} />
           <MenuItem>
-            <div
-              className="flex items-center w-full gap-1 p-4 cursor-pointer"
-              onClick={handleClickOpen} // abrir diálogo al hacer click
-            >
-              <Trash2 className="text-red-600 size-4" />
-              <span className="text-red-500 text-xs font-semibold">
-                Eliminar
-              </span>
-            </div>
+            <button type="button" className={menuItemDangerCls} onClick={handleClickOpen}>
+              <Trash2 className="size-4" strokeWidth={2} />
+              Eliminar categoría
+            </button>
           </MenuItem>
         </MenuItems>
       </Menu>
@@ -53,12 +65,9 @@ export default function DeleteCategory({ category }: { category: Category }) {
         onClose={handleClose}
         aria-labelledby="alert-dialog-title"
         aria-describedby="alert-dialog-description"
+        slotProps={{ paper: { sx: { borderRadius: "24px", boxShadow: "var(--shadow-overlay)" } } }}
       >
-        <DialogContent
-          dividers={false}
-          sx={{ padding: 0 }}
-          className=" rounded-xl shadow-xl max-w-md w-full"
-        >
+        <DialogContent dividers={false} sx={{ padding: 0 }} className="w-full max-w-md">
           <ConfirmDeleteCategory category={category} setOpen={setOpenDialog} />
         </DialogContent>
       </Dialog>

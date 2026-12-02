@@ -1,0 +1,155 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  ConciergeBell,
+  LayoutGrid,
+  Package,
+  Settings,
+  ShoppingCart,
+  TrendingUp,
+} from "lucide-react";
+
+/** Badge dinámico que puede mostrar un item (hoy solo el conteo de pedidos pendientes). */
+export type NavBadge = "pendingOrders";
+
+export type NavLeaf = {
+  label: string;
+  href: string;
+  badge?: NavBadge;
+};
+
+export type NavLink = {
+  type: "link";
+  id: string;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  badge?: NavBadge;
+};
+
+export type NavGroup = {
+  type: "group";
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  /** Badge que se muestra en el padre cuando el grupo está cerrado. */
+  badge?: NavBadge;
+  children: NavLeaf[];
+};
+
+export type NavEntry = NavLink | NavGroup;
+
+export type NavSection = {
+  title: string;
+  entries: NavEntry[];
+};
+
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    title: "General",
+    entries: [{ type: "link", id: "inicio", label: "Inicio", href: "/admin", icon: LayoutGrid }],
+  },
+  {
+    title: "Menú",
+    entries: [
+      {
+        type: "group",
+        id: "menu",
+        label: "Menú",
+        icon: ConciergeBell,
+        children: [
+          { label: "Productos y categorías", href: "/admin/productos" },
+          { label: "Apariencia del menú", href: "/admin/setting-theme" },
+          { label: "Banner promocional", href: "/admin/banner" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Operación",
+    entries: [
+      {
+        type: "group",
+        id: "pedidos",
+        label: "Pedidos",
+        icon: ShoppingCart,
+        badge: "pendingOrders",
+        children: [
+          { label: "Listado de pedidos", href: "/admin/lista-pedidos", badge: "pendingOrders" },
+          { label: "Métodos de pago", href: "/admin/pedidos" },
+          { label: "Tiendas", href: "/admin/tiendas" },
+        ],
+      },
+      {
+        type: "group",
+        id: "inventario",
+        label: "Inventario",
+        icon: Package,
+        children: [
+          { label: "Control de insumos", href: "/admin/inventario" },
+          { label: "Movimientos", href: "/admin/inventario/movimientos" },
+        ],
+      },
+      { type: "link", id: "finanzas", label: "Finanzas", href: "/admin/finanzas", icon: TrendingUp },
+    ],
+  },
+  {
+    title: "Negocio",
+    entries: [
+      {
+        type: "group",
+        id: "configuracion",
+        label: "Configuración",
+        icon: Settings,
+        children: [
+          { label: "Información del negocio", href: "/admin/setting-business" },
+          { label: "Código QR", href: "/admin/qr-code" },
+          { label: "Cuenta y plan", href: "/admin/configuracion" },
+        ],
+      },
+    ],
+  },
+];
+
+/** Coincidencia exacta de ruta (evita que /admin/inventario marque Movimientos y viceversa). */
+export function isPathActive(pathname: string, href: string): boolean {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  return clean === href;
+}
+
+/** Coincidencia por prefijo para rutas con subpáginas (p. ej. /admin/productos/123). */
+export function isPathWithin(pathname: string, href: string): boolean {
+  if (href === "/admin") return isPathActive(pathname, href);
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
+/** Devuelve la hoja activa de un grupo: exacta primero, luego la de prefijo más largo. */
+export function activeLeafHref(pathname: string, children: NavLeaf[]): string | null {
+  const exact = children.find((c) => isPathActive(pathname, c.href));
+  if (exact) return exact.href;
+  const within = children
+    .filter((c) => isPathWithin(pathname, c.href))
+    .sort((a, b) => b.href.length - a.href.length);
+  return within[0]?.href ?? null;
+}
+
+export function groupForPath(pathname: string): string | null {
+  for (const section of NAV_SECTIONS) {
+    for (const entry of section.entries) {
+      if (entry.type === "group" && activeLeafHref(pathname, entry.children)) return entry.id;
+    }
+  }
+  return null;
+}
+
+export const PLAN_LABEL: Record<string, string> = {
+  FREE: "Plan gratuito",
+  BASIC: "Plan básico",
+  PREMIUM: "Plan Premium",
+};
+
+export function getInitials(name?: string | null): string {
+  if (!name) return "F";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = (parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "");
+  return (letters || "F").toUpperCase();
+}

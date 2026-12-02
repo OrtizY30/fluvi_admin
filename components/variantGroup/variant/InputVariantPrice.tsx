@@ -1,6 +1,6 @@
 import { updateVariant } from "@/actions/variant/update-variant-action";
 import { Variant } from "@/src/schemas";
-import { InputAdornment, inputBaseClasses, TextField } from "@mui/material";
+import { TextField } from "@/components/ui/fluvi";
 import React, {
   startTransition,
   useActionState,
@@ -113,41 +113,15 @@ export default function InputVariantPrice({
   );
 
   return (
-    <div>
-      <TextField
-        type="number"
-        id="outlined-basic"
-        variant="outlined"
-        name="price"
-        label="Precio"
-        value={formData.price}
-        onChange={handleChange}
-        size="small"
-        sx={{
-             "& .MuiOutlinedInput-root": {
-              borderRadius: 4, // aquí se aplica el borderRadius al input
-            },
-        }}
-        slotProps={{
-          input: {
-            // 👈 aquí lo cambiamos
-            startAdornment: (
-              <InputAdornment
-                position="start"
-                sx={{
-                  opacity: 0,
-                  pointerEvents: "none",
-                  [`[data-shrink=true] ~ .${inputBaseClasses.root} > &`]: {
-                    opacity: 1,
-                  },
-                }}
-              >
-                <span className=" text-gray-500 text-lg">$</span>
-              </InputAdornment>
-            ),
-          },
-        }}
-      />
-    </div>
+    <TextField
+      type="number"
+      inputMode="decimal"
+      name="price"
+      label="Precio"
+      prefix="$"
+      min={0}
+      value={formData.price}
+      onChange={handleChange}
+    />
   );
 }

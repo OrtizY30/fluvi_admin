@@ -7,6 +7,8 @@ import { FluviToast } from "../ui/FluviToast";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Button } from "@/components/ui/fluvi";
+import PasswordField from "./PasswordField";
 
 export default function ResetPasswordForm({
   email,
@@ -43,64 +45,39 @@ export default function ResetPasswordForm({
   const expiredError = state.errors.find((err) => /venci[oó]|expir/i.test(err));
 
   return (
-    <form action={dispatch} className="p-4 space-y-5" noValidate>
+    <form action={dispatch} className="flex flex-col gap-4" noValidate>
       {expiredError && (
-        <div
-          role="alert"
-          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-900"
-        >
+        <div role="alert" className="rounded-md bg-warning-soft px-4 py-3 text-center text-sm font-semibold text-warning">
           <p>{expiredError}</p>
           <Link
             href="/auth/forgot-password"
-            className="mt-3 inline-block w-full rounded-lg bg-brand-primary px-4 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-red-800"
+            className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-md bg-brand-primary px-4 text-sm font-bold text-white shadow-card transition-colors hover:bg-brand-hover"
           >
             Solicitar un nuevo código
           </Link>
         </div>
       )}
 
-      <div className="flex flex-col gap-5">
-        <label className="font-bold text-lg">Nueva contraseña</label>
-
-        <input
-          type="password"
-          placeholder="Contraseña"
-          className="w-full border border-gray-300 p-3 rounded-lg"
-          name="password"
-          defaultValue={state.data.password}
-        />
-      </div>
-
-      <div className="flex flex-col gap-5">
-        <label className="font-bold text-lg">Repetir contraseña</label>
-
-        <input
-          id="password_confirmation"
-          type="password"
-          placeholder="Repite contraseña"
-          className="w-full border border-gray-300 p-3 rounded-lg"
-          name="password_confirmation"
-          defaultValue={state.data.password_confirmation}
-        />
-      </div>
-
-      <input
-        disabled={isPending}
-        type="submit"
-        value={isPending ? "Cargando..." : "Cambiar Contraseña"}
-        className={`
-            bg-brand-primary
-            ${isPending ? "opacity-50 cursor-not-allowed" : ""}
-            hover:bg-red-800
-            w-full
-            p-2
-            rounded-lg
-            text-white
-            font-semibold
-            text-sm sm:text-base
-            cursor-pointer
-          `}
+      <PasswordField
+        label="Nueva contraseña"
+        placeholder="Contraseña"
+        name="password"
+        autoComplete="new-password"
+        defaultValue={state.data.password}
       />
+
+      <PasswordField
+        label="Repetir contraseña"
+        id="password_confirmation"
+        placeholder="Repite la contraseña"
+        name="password_confirmation"
+        autoComplete="new-password"
+        defaultValue={state.data.password_confirmation}
+      />
+
+      <Button type="submit" size="lg" fullWidth loading={isPending}>
+        {isPending ? "Cargando..." : "Cambiar contraseña"}
+      </Button>
     </form>
   );
 }

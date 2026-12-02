@@ -1,22 +1,23 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google"; 
+import { Nunito } from "next/font/google";
 import "./globals.css";
+import { BRAND_ICON, BRAND_NAME, SITE_URL } from "@/src/config/site";
 
-// ✅ Importa Poppins en lugar de Roboto
+// Tipografía única de la marca Fluvi
 const nunito = Nunito({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "900"], // los pesos que quieras usar
+  weight: ["400", "600", "700", "800", "900"],
+  variable: "--font-nunito",
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://fluvi.shop"),
-  title: "Fluvi - Tu Menú Digital",
+  metadataBase: new URL(SITE_URL),
+  title: `${BRAND_NAME} - Tu Menú Digital`,
   description: "Crea tu menú digital fácil y rápido 🚀",
   icons: {
-    icon: "/fluvi.png",
+    icon: BRAND_ICON,
   },
 };
-
 
 export default function RootLayout({
   children,
@@ -24,10 +25,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html  lang="es">
-      <body className={`${nunito.className} antialiased`}>
-       
-       {children}
+    <html lang="es" suppressHydrationWarning>
+      <body className={`${nunito.className} ${nunito.variable} antialiased`}>
+        {children}
       </body>
     </html>
   );

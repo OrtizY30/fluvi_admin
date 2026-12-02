@@ -114,28 +114,30 @@ export default function ModifiersDetail({ modifiersGroup, product }: Props) {
     },
   });
 
+  const optionsCount = modifiersGroup.modifiers.length;
   return (
-    <div
-      className={`${isPending && "opacity-50"} border-b pb-1 border-slate-200`}
+    <label
+      className={`flex cursor-pointer items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 hover:bg-surface-page ${
+        isPending ? "opacity-50" : ""
+      }`}
     >
-      <div className="flex items-center justify-between">
-        <div>
-          <legend className=" text-sm font-semibold text-gray-700">
-            {modifiersGroup.name}{" "}
-            {modifiersGroup.required && <span className="text-red-500 font-bold text-xl">*</span>}
-          </legend>
-        </div>
-        <input
-          className="w-4 h-4 cursor-pointer accent-brand-primary"
-          title={`Elige ${modifiersGroup.name}`}
-          type="checkbox"
-          name="modifiers"
-          value={modifiersGroup.id}
-          checked={isChecked}
-          disabled={isPending}
-          onChange={(e) => handleChange(e.target.checked)}
-        />
-      </div>
-    </div>
+      <input
+        className="size-4 shrink-0 cursor-pointer accent-brand-primary"
+        title={`Elige ${modifiersGroup.name}`}
+        type="checkbox"
+        name="modifiers"
+        value={modifiersGroup.id}
+        checked={isChecked}
+        disabled={isPending}
+        onChange={(e) => handleChange(e.target.checked)}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-bold text-ink">{modifiersGroup.name}</span>
+        <span className="block truncate text-xs text-ink-secondary">
+          {optionsCount} {optionsCount === 1 ? "opción" : "opciones"} ·{" "}
+          {modifiersGroup.required ? "Obligatorio" : "Opcional"}
+        </span>
+      </span>
+    </label>
   );
 }

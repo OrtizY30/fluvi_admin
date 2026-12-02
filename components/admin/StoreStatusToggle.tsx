@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Switch } from "@mui/material";
 import { Clock } from "lucide-react";
 import { toast } from "react-toastify";
 import { setStoreStatus } from "@/actions/horary/set-store-status-action";
@@ -9,6 +8,7 @@ import { useBusinessStore } from "@/store/useBusinessStore";
 import { useHorariesStore } from "@/store/useHorariesStore";
 import { useUserStore } from "@/store/useUserStore";
 import { FluviToast } from "@/components/ui/FluviToast";
+import { Switch, cn } from "@/components/ui/fluvi";
 
 const DEFAULT_TIMEZONE = "America/Bogota";
 const WEEKDAY_ENUM = [
@@ -103,10 +103,16 @@ function nextOpeningToday(
 
 type StoreStatusToggleProps = {
   initialIsOpen: boolean;
+  /**
+   * `pill` (por defecto): pastilla con texto + switch (barra superior móvil).
+   * `row`: fila a todo el ancho para la tarjeta del negocio del sidebar.
+   */
+  variant?: "pill" | "row";
 };
 
 export default function StoreStatusToggle({
   initialIsOpen,
+  variant = "pill",
 }: StoreStatusToggleProps) {
   const business = useBusinessStore((state) => state.business);
   const setIsOpen = useBusinessStore((state) => state.setIsOpen);
@@ -263,59 +269,69 @@ export default function StoreStatusToggle({
     });
   };
 
-  return (
-    <div className="flex items-center gap-2 flex-wrap justify-end">
-      {isOpen && outsideHorary.outside && (
-        <span
-          role="status"
-          title={
-            outsideHorary.nextOpening
-              ? `Tienda marcada abierta, pero fuera de horario. Abre a las ${outsideHorary.nextOpening}.`
-              : "Tienda marcada abierta, pero fuera del horario de atención."
-          }
-          className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 whitespace-nowrap"
-        >
-          <Clock className="size-3 shrink-0" aria-hidden="true" />
-          <span>
-            Fuera de horario
-            {outsideHorary.nextOpening
-              ? ` · Abre ${outsideHorary.nextOpening}`
-              : ""}
+  const switchLabel = isOpen
+    ? "Tienda abierta, cambiar a cerrada"
+    : "Tienda cerrada, cambiar a abierta";
+  const outsideTitle = outsideHorary.nextOpening
+    ? `Tienda marcada abierta, pero fuera de horario. Abre a las ${outsideHorary.nextOpening}.`
+    : "Tienda marcada abierta, pero fuera del horario de atención.";
+  const outsideBadge = isOpen && outsideHorary.outside && (
+    <span
+      role="status"
+      title={outsideTitle}
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-bold text-warning"
+    >
+      <Clock className="size-3 shrink-0" aria-hidden="true" />
+      <span>
+        Fuera de horario
+        {outsideHorary.nextOpening ? ` · Abre ${outsideHorary.nextOpening}` : ""}
+      </span>
+    </span>
+  );
+
+  if (variant === "row") {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <span
+              className={cn("size-2 rounded-full", isOpen ? "bg-success" : "bg-danger")}
+              aria-hidden="true"
+            />
+            <span className={cn("text-xs font-bold", isOpen ? "text-success" : "text-danger")}>
+              {isOpen ? "Tienda abierta" : "Tienda cerrada"}
+            </span>
           </span>
-        </span>
-      )}
-      <div className="flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1">
+          <Switch
+            tone="success"
+            checked={isOpen}
+            disabled={isPending}
+            onChange={handleToggle}
+            aria-label={switchLabel}
+          />
+        </div>
+        {outsideBadge}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {outsideBadge}
+      <div className="flex items-center gap-2 rounded-full border border-line bg-surface-card py-1 pl-3 pr-1.5">
         <span
-          className={`h-2.5 w-2.5 rounded-full ${
-            isOpen ? "bg-emerald-500" : "bg-red-500"
-          }`}
+          className={cn("size-2 rounded-full", isOpen ? "bg-success" : "bg-danger")}
           aria-hidden="true"
         />
-        <span
-          className={`text-xs font-bold ${
-            isOpen ? "text-emerald-700" : "text-red-700"
-          }`}
-        >
-          {isOpen ? "Tienda abierta" : "Tienda cerrada"}
+        <span className={cn("text-xs font-bold", isOpen ? "text-success" : "text-danger")}>
+          {isOpen ? "Abierta" : "Cerrada"}
         </span>
         <Switch
-          size="small"
+          tone="success"
           checked={isOpen}
           disabled={isPending}
           onChange={handleToggle}
-          inputProps={{
-            "aria-label": isOpen
-              ? "Tienda abierta, cambiar a cerrada"
-              : "Tienda cerrada, cambiar a abierta",
-          }}
-          sx={{
-            "& .MuiSwitch-switchBase.Mui-checked": {
-              color: "#10b981",
-            },
-            "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
-              backgroundColor: "#10b981",
-            },
-          }}
+          aria-label={switchLabel}
         />
       </div>
     </div>

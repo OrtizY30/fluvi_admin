@@ -1,7 +1,7 @@
-
-
-export default function ErrorMessage({children } : {children: React.ReactNode}) {
+export default function ErrorMessage({ children }: { children: React.ReactNode }) {
   return (
-   <p className="text-center my-4 bg-red-50 border-3 border-red-400 text-slate-700 font-bold p-3 uppercase text-sm">{children}</p>
-  )
+    <p role="alert" className="my-4 rounded-md bg-danger-soft px-4 py-3 text-center text-sm font-semibold text-danger">
+      {children}
+    </p>
+  );
 }

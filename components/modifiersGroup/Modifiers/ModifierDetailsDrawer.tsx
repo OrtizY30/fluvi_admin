@@ -1,11 +1,5 @@
 import { updateModifier } from "@/actions/modifier/update-modifier-action";
 import { Modifier } from "@/src/schemas";
-import {
-  IconButton,
-  InputAdornment,
-  inputBaseClasses,
-  TextField,
-} from "@mui/material";
 import React, {
   startTransition,
   useActionState,
@@ -14,7 +8,10 @@ import React, {
   useState,
 } from "react";
 import BtnDeleteModifier from "./BtnDeleteModifier";
-import { ClipboardList } from "lucide-react";
+import { TextField } from "@/components/ui/fluvi";
+import { OptionRow } from "../OptionGroupCard";
+import { formatCurrency } from "@/src/utils";
+import { useUserStore } from "@/store/useUserStore";
 import RecipeManager from "../../inventory/RecipeManager";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 import { useModifiersStore } from "@/store/useModifiersStore";
@@ -30,6 +27,8 @@ export default function ModifierDetailsDrawer({
   });
 
   const [expanded, setExpanded] = useState(false);
+  const price = typeof formData.price === "number" ? formData.price : null;
+  const country = useUserStore((state) => state.user?.country) || "";
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const pendingPatchRef = useRef<Partial<Modifier> | null>(null);
@@ -93,101 +92,33 @@ export default function ModifierDetailsDrawer({
   );
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-y-2">
-      <div className="w-full flex gap-2">
+    <OptionRow
+      name={formData.name || "Opción sin nombre"}
+      price={price ? `+${formatCurrency(price, country)}` : "Sin costo"}
+      editing={expanded}
+      onEdit={() => setExpanded(!expanded)}
+      deleteSlot={<BtnDeleteModifier modifier={modifier} />}
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
         <TextField
-          className=""
-          id="outlined-basic"
-          variant="outlined"
           name="name"
-          label="Modificador"
+          label="Nombre de la opción"
+          placeholder="Ej: Queso extra"
           value={formData.name}
           onChange={handleChange}
-          size="small"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 4,
-            },
-            "& .MuiInputBase-input": {
-              fontSize: "16px", // 👈 tamaño del texto que escribes
-            },
-            "& .MuiInputLabel-root": {
-              fontSize: "16px", // 👈 tamaño del label cuando está normal
-            },
-            "& .MuiInputLabel-shrink": {
-              fontSize: "14px", // 👈 tamaño del label cuando se eleva (opcional)
-            },
-          }}
         />
-
         <TextField
           type="number"
-          className="w-32"
-          id="outlined-basic"
-          variant="outlined"
+          inputMode="decimal"
+          step="0.01"
           name="price"
-          label="Precio"
+          label="Precio adicional"
+          prefix="$"
           value={formData.price ?? ""}
           onChange={handleChange}
-          size="small"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 4,
-            },
-            "& .MuiInputBase-input": {
-              fontSize: "16px", // 👈 tamaño del texto que escribes
-            },
-            "& .MuiInputLabel-root": {
-              fontSize: "16px", // 👈 tamaño del label cuando está normal
-            },
-            "& .MuiInputLabel-shrink": {
-              fontSize: "14px", // 👈 tamaño del label cuando se eleva (opcional)
-            },
-          }}
-          inputProps={{
-            step: "0.01", // 👈 Aquí va el step
-          }}
-          slotProps={{
-            input: {
-              // 👈 aquí lo cambiamos
-              startAdornment: (
-                <InputAdornment
-                  position="start"
-                  sx={{
-                    opacity: 0,
-                    pointerEvents: "none",
-                    [`[data-shrink=true] ~ .${inputBaseClasses.root} > &`]: {
-                      opacity: 1,
-                    },
-                  }}
-                >
-                  <span className=" text-gray-500 text-lg">$</span>
-                </InputAdornment>
-              ),
-            },
-          }}
         />
       </div>
-
-      <div className="flex items-center gap-2">
-        <IconButton
-          size="small"
-          onClick={() => setExpanded(!expanded)}
-          className={expanded ? "text-brand-primary" : "text-gray-400"}
-        >
-          <ClipboardList size={20} />
-        </IconButton>
-        <BtnDeleteModifier modifier={modifier} />
-      </div>
-
-      {expanded && (
-        <div className="w-full mt-4 animate-in fade-in slide-in-from-top-2 duration-300">
-          <RecipeManager
-            modifierId={modifier.id}
-            initialRecipe={modifier.recipeItems}
-          />
-        </div>
-      )}
-    </div>
+      <RecipeManager modifierId={modifier.id} initialRecipe={modifier.recipeItems} compact />
+    </OptionRow>
   );
 }

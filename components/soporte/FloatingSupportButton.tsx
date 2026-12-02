@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { supportWhatsappLink } from "@/src/config/site";
 
 export default function FloatingSupportButton() {
-  const message =
-    "https://wa.me/573022670516?text=Hola%2C%20deseo%20hablar%20con%20soporte!";
+  const message = supportWhatsappLink("Hola, deseo hablar con soporte!");
 
   return (
     <Link

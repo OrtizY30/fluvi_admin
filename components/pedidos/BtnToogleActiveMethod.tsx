@@ -1,3 +1,5 @@
+"use client";
+
 import { Methods } from "@/src/schemas";
 import React, {
   startTransition,
@@ -6,8 +8,10 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { Wallet } from "lucide-react";
 import { toogleActiveMethod } from "@/actions/paymentMethod/toogle-active-method-action";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Badge, Switch } from "@/components/ui/fluvi";
 
 export default function BtnToogleActiveMethod({ method }: { method: Methods }) {
   const [isChecked, setIsChecked] = useState(method.active);
@@ -18,10 +22,9 @@ export default function BtnToogleActiveMethod({ method }: { method: Methods }) {
     previousCheckedRef.current = method.active;
   }, [method.active]);
 
-  // 🔧 Atamos la acción al ID del método
+  // Atamos la acción al ID del método
   const toggleWithId = toogleActiveMethod.bind(null, method.id);
 
-  // 🔧 useActionState para controlar estado del action
   const [state, dispatch, isPending] = useActionState(toggleWithId, {
     errors: [],
     success: "",
@@ -33,34 +36,32 @@ export default function BtnToogleActiveMethod({ method }: { method: Methods }) {
     },
   });
 
-  // 🔧 Optimistic UI con cambio inmediato y luego dispatch
+  // UI optimista con cambio inmediato y luego dispatch
   const handleChange = () => {
     if (isPending) return;
     previousCheckedRef.current = isChecked;
     setIsChecked((prev) => !prev);
     startTransition(() => {
-      dispatch(); // 🔧 hace el request al backend
+      dispatch();
     });
   };
+
   return (
-  
-
-    <label key={method.id} className="flex cursor-pointe w-full justify-between items-center">
-      <span className="capitalize font-bold text-gray-700 text-md">
-        {method.name}
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-brand-soft text-brand-primary">
+        <Wallet className="size-5" />
       </span>
-      <div>
-
-      <input
-      disabled={isPending}
-        type="checkbox"
-        value={method.name}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <span className="truncate text-sm font-bold capitalize text-ink">{method.name}</span>
+        <Badge tone={isChecked ? "success" : "neutral"}>{isChecked ? "Activo" : "Inactivo"}</Badge>
+      </div>
+      <Switch
         checked={isChecked}
         onChange={handleChange}
-        className="peer w-5 h-5 r accent-blue-700"
-        />
-        </div>
-    </label>
-        
+        disabled={isPending}
+        tone="success"
+        aria-label={`${isChecked ? "Desactivar" : "Activar"} ${method.name}`}
+      />
+    </div>
   );
 }

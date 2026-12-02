@@ -2,18 +2,15 @@
 
 import { updatePassword } from "@/actions/auth/update-password-action";
 import { logoutAll } from "@/actions/auth/logout-all-action";
-import { Eye, EyeOff, Lock, LogOut } from "lucide-react";
+import { Lock, LogOut } from "lucide-react";
 import React, { useActionState, useState, useTransition } from "react";
+import PasswordField from "../auth/PasswordField";
+import { Button, Card } from "@/components/ui/fluvi";
 import { toast } from "react-toastify";
 import { FluviToast } from "../ui/FluviToast";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function ConfigurationPassword() {
-  const [showPasswords, setShowPasswords] = useState({
-    current: false,
-    new: false,
-    confirm: false,
-  });
   const [logoutAllError, setLogoutAllError] = useState("");
   const [isLoggingOutAll, startLogoutAllTransition] = useTransition();
 
@@ -52,189 +49,81 @@ export default function ConfigurationPassword() {
   };
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
-      <div className="bg-white shadow-md rounded-md p-6 border border-gray-100">
-        <div>
-          <div className="flex items-center gap-2">
-            <Lock className="h-5 w-5 text-brand-primary" />
-            <h1 className="text-xl font-semibold">Cambiar Contraseña</h1>
-          </div>
-          <p className="text-xs text-gray-600 mt-1">
-            Actualiza tu contraseña para mantener tu cuenta segura. Al guardarla
-            se cerrará tu sesión actual para que vuelvas a ingresar.
-          </p>
-        </div>
-
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <Card
+        title="Cambiar contraseña"
+        description="Al guardarla se cerrará tu sesión actual para que vuelvas a ingresar."
+        className="lg:col-span-2"
+      >
         {state.errors.length > 0 && (
-          <div
-            role="alert"
-            className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 space-y-1"
-          >
+          <div role="alert" className="mb-4 flex flex-col gap-1 rounded-md bg-danger-soft px-4 py-3 text-xs text-danger">
             {state.errors.map((error, index) => (
-              <p key={index} className="font-medium">
+              <p key={index} className="font-semibold">
                 {error}
               </p>
             ))}
           </div>
         )}
 
-        <form action={dispatch} className="space-y-4 mt-4" noValidate>
-          <div>
-            <label htmlFor="currentPassword" className="label-input">
-              Contraseña Actual
-            </label>
-            <div className="mt-2 relative">
-              <input
-                id="currentPassword"
-                name="current_password"
-                type={showPasswords.current ? "text" : "password"}
-                autoComplete="current-password"
-                required
-                className="input pr-10"
-              />
-              <button
-                type="button"
-                aria-label={
-                  showPasswords.current
-                    ? "Ocultar contraseña actual"
-                    : "Mostrar contraseña actual"
-                }
-                className="absolute right-0 top-0 h-full px-3 cursor-pointer"
-                onClick={() =>
-                  setShowPasswords({
-                    ...showPasswords,
-                    current: !showPasswords.current,
-                  })
-                }
-              >
-                {showPasswords.current ? (
-                  <EyeOff className="size-5 text-gray-600" />
-                ) : (
-                  <Eye className="size-5 text-gray-600" />
-                )}
-              </button>
-            </div>
+        <form action={dispatch} className="flex flex-col gap-4" noValidate>
+          <PasswordField
+            label="Contraseña actual"
+            id="currentPassword"
+            name="current_password"
+            autoComplete="current-password"
+            required
+          />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <PasswordField
+              label="Nueva contraseña"
+              id="newPassword"
+              name="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              help="Mínimo 8 caracteres."
+            />
+            <PasswordField
+              label="Confirmar nueva contraseña"
+              id="confirmPassword"
+              name="password_confirmation"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
           </div>
 
-          <div>
-            <label htmlFor="newPassword" className="label-input">
-              Nueva Contraseña
-            </label>
-            <div className="mt-2 relative">
-              <input
-                name="password"
-                id="newPassword"
-                type={showPasswords.new ? "text" : "password"}
-                autoComplete="new-password"
-                minLength={8}
-                required
-                className="input pr-10"
-              />
-              <button
-                type="button"
-                aria-label={
-                  showPasswords.new
-                    ? "Ocultar nueva contraseña"
-                    : "Mostrar nueva contraseña"
-                }
-                className="absolute right-0 top-0 h-full px-3 cursor-pointer"
-                onClick={() =>
-                  setShowPasswords({ ...showPasswords, new: !showPasswords.new })
-                }
-              >
-                {showPasswords.new ? (
-                  <EyeOff className="size-5 text-gray-600" />
-                ) : (
-                  <Eye className="size-5 text-gray-600" />
-                )}
-              </button>
-            </div>
-            <p className="text-xs text-gray-500 mt-1">
-              Mínimo 8 caracteres.
-            </p>
+          <div className="flex justify-end">
+            <Button type="submit" loading={isPending} disabled={isLoggingOutAll} icon={<Lock className="size-4" />}>
+              {isPending ? "Actualizando..." : "Actualizar contraseña"}
+            </Button>
           </div>
-
-          <div>
-            <label htmlFor="confirmPassword" className="label-input">
-              Confirmar Nueva Contraseña
-            </label>
-            <div className="mt-2 relative">
-              <input
-                id="confirmPassword"
-                name="password_confirmation"
-                type={showPasswords.confirm ? "text" : "password"}
-                autoComplete="new-password"
-                minLength={8}
-                required
-                className="input pr-10"
-              />
-              <button
-                type="button"
-                aria-label={
-                  showPasswords.confirm
-                    ? "Ocultar confirmación de contraseña"
-                    : "Mostrar confirmación de contraseña"
-                }
-                className="absolute right-0 top-0 h-full px-3 cursor-pointer"
-                onClick={() =>
-                  setShowPasswords({
-                    ...showPasswords,
-                    confirm: !showPasswords.confirm,
-                  })
-                }
-              >
-                {showPasswords.confirm ? (
-                  <EyeOff className="size-5 text-gray-600" />
-                ) : (
-                  <Eye className="size-5 text-gray-600" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isPending || isLoggingOutAll}
-            className="w-full bg-brand-primary p-2.5 rounded-md hover:bg-red-700 text-white font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {isPending ? "Actualizando..." : "Actualizar Contraseña"}
-          </button>
         </form>
-      </div>
+      </Card>
 
-      <div className="bg-white shadow-md rounded-md p-6 border border-gray-100 space-y-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <LogOut className="h-5 w-5 text-brand-primary" />
-            <h2 className="text-lg font-semibold">Sesiones activas</h2>
-          </div>
-          <p className="text-xs text-gray-600 mt-1">
-            Cierra la sesión en todos los dispositivos y navegadores donde tu
-            cuenta esté iniciada. Tendrás que volver a iniciar sesión.
-          </p>
-        </div>
-
+      <Card
+        title="Sesiones activas"
+        description="Cierra tu sesión en todos los dispositivos y navegadores donde tu cuenta esté abierta. Tendrás que volver a iniciar sesión."
+        className="lg:self-start"
+      >
         {logoutAllError && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700"
-          >
+          <div role="alert" className="mb-4 rounded-md bg-danger-soft px-4 py-3 text-xs font-semibold text-danger">
             {logoutAllError}
           </div>
         )}
 
-        <button
+        <Button
           type="button"
+          variant="secondary"
           onClick={handleLogoutAll}
           disabled={isLoggingOutAll || isPending}
-          className="w-full border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 font-semibold p-2.5 rounded-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 text-sm"
+          icon={<LogOut className="size-4" />}
+          fullWidth
+          className="text-danger"
         >
-          <LogOut className="size-4" />
-          {isLoggingOutAll
-            ? "Cerrando sesiones..."
-            : "Cerrar sesión en todos los dispositivos"}
-        </button>
-      </div>
+          {isLoggingOutAll ? "Cerrando sesiones..." : "Cerrar sesión en todos los dispositivos"}
+        </Button>
+      </Card>
     </div>
   );
 }

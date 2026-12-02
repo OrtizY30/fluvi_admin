@@ -1,71 +1,56 @@
-import * as React from "react";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import Fade from "@mui/material/Fade";
-import { LinkIcon } from "@heroicons/react/24/outline";
-import { FluviToast } from "../ui/FluviToast";
+"use client";
+
 import { toast } from "react-toastify";
-import { Share2 } from "lucide-react";
-import { WhatsApp } from "@mui/icons-material";
+import { Copy, Link2 } from "lucide-react";
+import { PiWhatsappLogo } from "react-icons/pi";
+import { FluviToast } from "../ui/FluviToast";
+import { Button } from "@/components/ui/fluvi";
 
-export default function QrShare({ qrUrl }: { qrUrl: string }) {
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const open = Boolean(anchorEl);
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
-
+/** Enlace del menú con botón de copiar. */
+export function QrLinkField({ qrUrl }: { qrUrl: string }) {
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(qrUrl);
       toast.success(<FluviToast type="success" msg={"Enlace copiado"} />);
-      handleClose();
-    } catch (error) {
-      console.log(error)
-      toast.success(
-        <FluviToast type="error" msg={"Error al copiar el enlace"} /> 
-      );
-    } 
+    } catch {
+      toast.error(<FluviToast type="error" msg={"Error al copiar el enlace"} />);
+    }
   };
 
+  return (
+    <div className="flex h-11 w-full items-center gap-2 rounded-sm border border-line-strong bg-surface-page pl-3 pr-1">
+      <Link2 className="size-4 shrink-0 text-ink-disabled" />
+      <a
+        href={qrUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="min-w-0 flex-1 truncate text-sm font-semibold text-ink hover:underline"
+      >
+        {qrUrl.replace(/^https?:\/\//, "")}
+      </a>
+      <button
+        type="button"
+        onClick={handleCopyLink}
+        aria-label="Copiar enlace"
+        title="Copiar enlace"
+        className="inline-flex size-9 cursor-pointer items-center justify-center rounded-sm text-ink-secondary hover:bg-surface-muted hover:text-ink"
+      >
+        <Copy className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+/** Comparte el enlace del menú por WhatsApp. */
+export default function QrShare({ qrUrl }: { qrUrl: string }) {
   const handleShareWhatsApp = () => {
     const message = encodeURIComponent(`¡Mira nuestro menú digital! ${qrUrl}`);
     window.open(`https://wa.me/?text=${message}`, "_blank");
-    handleClose();
   };
+
   return (
-    <div>
-      <button
-        className="bg-blue-700 flex gap-2 p-2 px-3 text-white rounded-md text-xs md:text-sm cursor-pointer hover:bg-blue-400 transition-all"
-        id="fade-button"
-        onClick={handleClick}
-      >
-        <Share2 className="size-4 md:size-5" strokeWidth={1.5} /> Compartir
-      </button>
-      <Menu
-        id="fade-menu"
-        slotProps={{
-          list: {
-            "aria-labelledby": "fade-button",
-          },
-        }}
-        anchorEl={anchorEl}
-        open={open}
-        onClose={handleClose}
-        TransitionComponent={Fade}
-      >
-        <MenuItem onClick={handleShareWhatsApp} className="space-x-2 ">
-          <WhatsApp className="text-green-700" />
-          <p className="text-xs">WhatsApp</p>
-        </MenuItem>
-        <MenuItem onClick={handleCopyLink} className="space-x-2 ">
-          <LinkIcon className="size-4 text-blue-800" />
-          <p className="text-xs">Copiar Enlace</p>{" "}
-        </MenuItem>
-      </Menu>
-    </div>
+    <Button variant="secondary" onClick={handleShareWhatsApp} icon={<PiWhatsappLogo className="size-4" />} fullWidth>
+      Compartir por WhatsApp
+    </Button>
   );
 }

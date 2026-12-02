@@ -13,7 +13,9 @@ import {
 } from "@dnd-kit/sortable";
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { Category } from "@/src/schemas";
+import { UtensilsCrossed } from "lucide-react";
 import BtnNewCategory from "./BtnNewCategory";
+import type { CategoryStats } from "./SortableCategory";
 import { updateCategoryOrder } from "@/actions/category/order-categories-action";
 import dynamic from "next/dynamic";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
@@ -26,8 +28,14 @@ const SortableCategory = dynamic(
 
 export default function CategoryList({
   categories,
+  stats,
+  dragDisabled = false,
 }: {
   categories: Category[];
+  /** Conteos en vivo por categoría (total / ocultos), calculados en cliente. */
+  stats?: Record<number, CategoryStats>;
+  /** Con filtros o búsqueda activos no se puede reordenar (el orden se calcula sobre la lista completa). */
+  dragDisabled?: boolean;
 }) {
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [items, setItems] = useState<Category[]>(categories);
@@ -70,8 +78,9 @@ export default function CategoryList({
     [items, dispatch]
   );
 
+  // Las categorías arrancan abiertas (Figma: pantalla 02).
   const toggleCategory = (id: number) => {
-    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+    setExpanded((prev) => ({ ...prev, [id]: prev[id] === false }));
   };
 
   useActionFeedback(state);
@@ -82,20 +91,32 @@ export default function CategoryList({
         items={items.map((c) => c.id)}
         strategy={verticalListSortingStrategy}
       >
-        {items.map((category) => (
-          <SortableCategory
-            key={category.id}
-            category={category}
-            expanded={expanded[category.id]}
-            toggleCategory={toggleCategory}
-          />
-        ))}
+        <div className="flex flex-col gap-3">
+          {items.map((category) => (
+            <SortableCategory
+              key={category.id}
+              category={category}
+              expanded={expanded[category.id] !== false}
+              toggleCategory={toggleCategory}
+              stats={stats?.[category.id]}
+              dragDisabled={dragDisabled}
+            />
+          ))}
+        </div>
       </SortableContext>
     </DndContext>
   ) : (
-    <div className="flex flex-col gap-6 items-center justify-center h-full">
-      <p className="text-md">No tienes categorías creadas</p>
-      <BtnNewCategory />
+    <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-line bg-surface-card px-6 py-14 text-center">
+      <span className="flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand-primary">
+        <UtensilsCrossed className="size-6" strokeWidth={2} />
+      </span>
+      <div>
+        <p className="text-lg font-extrabold text-ink">Agrega tu primera categoría para empezar tu menú</p>
+        <p className="mt-1 text-sm text-ink-secondary">
+          Por ejemplo: Entradas, Hamburguesas o Bebidas. Luego le sumas productos.
+        </p>
+      </div>
+      <BtnNewCategory variant="primary" />
     </div>
   );
 }

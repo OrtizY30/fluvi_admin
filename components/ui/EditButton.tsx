@@ -1,19 +1,21 @@
-import { PencilSquareIcon } from "@heroicons/react/24/outline";
+import { Pencil } from "lucide-react";
 import React from "react";
 
 type EditButtonProps<T> = {
   item: T;
   onEdit: (item: T) => void;
+  label?: string;
 };
-export default function EditButton<T>({ item, onEdit }: EditButtonProps<T>) {
+export default function EditButton<T>({ item, onEdit, label = "Editar" }: EditButtonProps<T>) {
   return (
     <button
-     onClick={() => onEdit(item)}
+      onClick={() => onEdit(item)}
       type="button"
-      title="Editar"
-      className="p-1.5 cursor-pointer text-slate-500 hover:text-gray-700 hover:bg-gray-300 rounded-lg transition-colors"
+      title={label}
+      aria-label={label}
+      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
     >
-      <PencilSquareIcon className="size-5" />
+      <Pencil className="size-4" strokeWidth={2} />
     </button>
   );
 }

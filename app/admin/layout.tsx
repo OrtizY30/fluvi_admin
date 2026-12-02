@@ -5,11 +5,12 @@ import { Metadata } from "next";
 import ToastNotification from "@/components/ui/ToastNotification";
 import BottomBar from "@/components/admin/BottomBar";
 import SocketNotifier from "@/components/admin/SocketNotifier";
-import StoreStatusToggle from "@/components/admin/StoreStatusToggle";
+import Header from "@/components/admin/Header";
 import Link from "next/link";
+import { BRAND_ICON, OG_IMAGE, SITE_URL, siteUrl } from "@/src/config/site";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://fluvi.shop/admin"),
+  metadataBase: new URL(SITE_URL),
   title: "Fluvi - Panel de Administración",
   description:
     "Gestiona productos, categorías y más desde tu panel de administración.",
@@ -17,11 +18,11 @@ export const metadata: Metadata = {
     title: "Panel de Administración de Fluvi",
     description:
       "Accede al panel para gestionar tu menú digital, pedidos por WhatsApp, productos, horarios y más.",
-    url: "https://fluvi.shop/admin/productos",
+    url: siteUrl("/admin"),
     siteName: "Fluvi Admin",
     images: [
       {
-        url: "/fluvi.png",
+        url: OG_IMAGE,
         width: 800,
         height: 600,
         alt: "Fluvi Admin Logo",
@@ -31,14 +32,14 @@ export const metadata: Metadata = {
     type: "website",
   },
   icons: {
-    icon: "/fluvi.png",
+    icon: BRAND_ICON,
   },
   twitter: {
     card: "summary_large_image",
     title: "Panel de Administración de Fluvi",
     description:
       "Gestiona tu restaurante en minutos desde cualquier lugar con Fluvi.",
-    images: ["/fluvi.png"],
+    images: [OG_IMAGE],
   },
 };
 
@@ -52,19 +53,19 @@ export default async function RootLayout({
 
   if (!business) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-surface-base p-6">
-        <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-xl font-bold text-gray-900">
+      <div className="flex min-h-screen w-full items-center justify-center bg-surface-page p-6">
+        <div className="w-full max-w-md rounded-lg border border-line bg-surface-card p-8 text-center shadow-card">
+          <h1 className="text-xl font-extrabold text-ink">
             No pudimos cargar tu negocio
           </h1>
-          <p className="mt-2 text-sm text-gray-600">
+          <p className="mt-2 text-sm text-ink-secondary">
             No encontramos la información de tu comercio. Intenta recargar la
             página o inicia sesión nuevamente.
           </p>
           <div className="mt-6 flex justify-center">
             <Link
               href="/auth/login"
-              className="rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-800"
+              className="rounded-md bg-brand-primary px-5 py-2.5 text-sm font-bold text-white shadow-card transition-colors hover:bg-brand-hover"
             >
               Volver a iniciar sesión
             </Link>
@@ -74,8 +75,10 @@ export default async function RootLayout({
     );
   }
 
+  const initialIsOpen = Boolean(business.isOpen ?? true);
+
   return (
-    <div className="relative bg-surface-base-secundary overflow-hidden flex-col max-h-screen flex h-screen">
+    <div className="relative flex h-dvh max-h-dvh flex-col overflow-hidden bg-surface-page">
       <SetUserClient
         categories={categories}
         business={business}
@@ -85,18 +88,15 @@ export default async function RootLayout({
         user={user}
       />
 
-      <div className="w-full flex-1 flex overflow-hidden">
-        <Sidebar />
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between gap-2 bg-white border-b border-gray-200 px-4 py-1.5 flex-shrink-0">
-            <span className="text-sm font-bold text-gray-700 truncate">
-              {business.name || user.name}
-            </span>
-            <StoreStatusToggle initialIsOpen={Boolean(business.isOpen ?? true)} />
-          </div>
-          <div className="flex-1 overflow-auto pb-16 md:pb-0">{children}</div>
+      <div className="flex w-full flex-1 overflow-hidden">
+        <Sidebar initialIsOpen={initialIsOpen} />
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <Header initialIsOpen={initialIsOpen} />
+          <main className="custom-scroll flex-1 overflow-auto pb-16 md:pb-0">
+            {children}
+          </main>
         </div>
-        <BottomBar />
+        <BottomBar initialIsOpen={initialIsOpen} />
       </div>
 
       <ToastNotification />

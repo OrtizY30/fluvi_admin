@@ -1,64 +1,103 @@
 @import "tailwindcss";
 
-:root {
-}
-
+/*
+ * Sistema de diseño Fluvi — fuente de verdad: Figma "Fluvi"
+ * (colecciones "Fluvi · Color" y "Fluvi · Medidas", estilos Sombra/* y Fluvi/*).
+ * Usa SIEMPRE estos tokens (bg-brand-primary, text-ink, rounded-md, shadow-card…)
+ * en lugar de colores sueltos de Tailwind (red-600, slate-300, gray-100…).
+ */
 @theme inline {
-  /* --color-brand-primary: #E20F32; */
-  --color-brand-primary: #e20a33;
-  --color-brand-secondary: #de8796;
-  /* --color-brand-primary: #1e2248; */
-  /* --color-brand-primary: #DF316E; */
-  --color-brand-primary-light: #ff7043;
-  --color-brand-hover: #cc2f0c;
-  --color-surface-base: #f8f9fb;
-  --color-surface-base-secundary: #fdfdfd;
-  /* --color-surface-base: #FFFFFD; */
-  --color-surface-text: #f8f9fb;
-  --color-btn-primary: #2f2f2f;
-  /* --color-btn-secondary: #1FB2A6; */
-  --color-btn-secondary: #005eeb;
-  --color-btn-hover: #179085;
-}
+  /* Marca */
+  --color-brand-primary: #e20a33; /* Rojo Fluvi */
+  --color-brand-hover: #b30828; /* hover / pressed */
+  --color-brand-soft: #fde6ea; /* fondos suaves, selección, item activo */
+  --color-brand-accent: #ffb21e; /* mostaza: descuentos y destacados (texto en tinta) */
 
-/* .btn {
-  @apply  disabled:bg-btn-secondary/50 text-xs font-semibold rounded-lg flex items-center justify-center text-white bg-btn-secondary  p-2 cursor-pointer shadow-md hover:bg-btn-hover  min-w-32 text-center ;
-} */
-.btn {
-  @apply font-semibold  rounded-lg flex items-center justify-center text-white bg-brand-primary gap-1 p-2.5 cursor-pointer shadow-md hover:bg-red-800  text-center transition-all;
-}
-.btn-product {
-  @apply font-semibold  rounded-lg items-center justify-center border border-brand-primary gap-1 p-2.5 cursor-pointer shadow-md hover:bg-brand-primary text-brand-primary hover:text-white   text-center  transition-all;
-}
-.btn-form {
-  @apply flex-1 rounded-md p-2 gap-2 max-h-10 cursor-pointer bg-btn-secondary hover:bg-neutral-200 text-white transition-colors;
-}
-.label-input {
-  @apply text-sm font-bold;
-}
-.input {
-  @apply mt-2 flex items-center pl-8 text-sm border border-slate-300 focus:outline-none p-2 w-full rounded-md;
-}
-.icon-header {
-  @apply rounded-full bg-gray-100 p-2 text-gray-600;
-}
+  /* Texto */
+  --color-ink: #1e1b1a; /* text/primary */
+  --color-ink-secondary: #6b6461; /* text/secondary */
+  --color-ink-disabled: #a69e99; /* text/disabled */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-  }
+  /* Superficies y bordes */
+  --color-surface-page: #faf7f5; /* fondo de página */
+  --color-surface-card: #ffffff; /* cards, drawers */
+  --color-surface-muted: #f6f2ef; /* secundarias, hover, chips */
+  --color-line: #efe9e5; /* border/default */
+  --color-line-strong: #d9d1cc; /* border/strong (inputs) */
+
+  /* Estados (solo interfaz; el error NO es el rojo de marca) */
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-danger: #b42318;
+  --color-danger-soft: #fee4e2;
+  --color-info: #1d4ed8;
+  --color-info-soft: #dbeafe;
+
+  /* Gráficas (paleta validada: ingresos vs egresos) */
+  --color-chart-income: #2f6fdb;
+  --color-chart-expense: #e20a33;
+
+  /* Radios */
+  --radius-xs: 6px; /* badges, checkbox */
+  --radius-sm: 8px; /* inputs, items de sidebar */
+  --radius-md: 12px; /* botones, acordeones */
+  --radius-lg: 16px; /* cards */
+  --radius-xl: 24px; /* drawers, modales */
+
+  /* Sombras */
+  --shadow-soft: 0 1px 2px rgb(30 27 26 / 0.06); /* inputs, chips */
+  --shadow-card: 0 4px 12px rgb(30 27 26 / 0.08); /* cards, botón primario */
+  --shadow-overlay: 0 16px 40px rgb(30 27 26 / 0.14); /* drawers, modales, menús */
+  --shadow-focus: 0 0 0 4px rgb(226 10 51 / 0.22); /* anillo de foco */
+
+  /* Tipografía (la variable la define next/font en app/layout.tsx) */
+  --font-sans: var(--font-nunito), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* ---- Alias heredados (no usar en código nuevo) ---- */
+  --color-brand-secondary: #fde6ea;
+  --color-brand-primary-light: #fde6ea;
+  --color-surface-base: #faf7f5;
+  --color-surface-base-secundary: #ffffff;
+  --color-surface-text: #faf7f5;
+  --color-btn-primary: #1e1b1a;
+  --color-btn-secondary: #e20a33;
+  --color-btn-hover: #b30828;
 }
 
 body {
-  /* font-family: Arial, Helvetica, sans-serif; */
+  background: var(--color-surface-page);
+  color: var(--color-ink);
+}
+
+/* ---- Clases heredadas, re-estilizadas con los tokens ---- */
+.btn {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-brand-primary px-5 text-sm font-bold text-white shadow-card transition-colors hover:bg-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45;
+}
+.btn-product {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border-[1.5px] border-brand-primary bg-surface-card px-5 text-sm font-bold text-brand-primary transition-colors hover:bg-brand-soft focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45;
+}
+.btn-form {
+  @apply inline-flex max-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-brand-primary p-2 text-sm font-bold text-white transition-colors hover:bg-brand-hover disabled:opacity-45;
+}
+.label-input {
+  @apply text-sm font-bold text-ink;
+}
+.input {
+  @apply mt-2 flex h-11 w-full items-center rounded-sm border border-line-strong bg-surface-card p-2 pl-8 text-sm text-ink shadow-soft placeholder:text-ink-disabled focus:border-brand-primary focus:shadow-focus focus:outline-none;
+}
+.icon-header {
+  @apply rounded-full bg-surface-muted p-2 text-ink-secondary;
 }
 
 /* Ocultar scrollbars */
 .scrollbar-hide::-webkit-scrollbar {
-  display: none; /* Chrome, Safari y Opera */
+  display: none;
 }
 .scrollbar-hide {
-  -ms-overflow-style: none; /* IE y Edge */
-  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @keyframes fade-in {
@@ -75,44 +114,23 @@ body {
   animation: fade-in 0.2s ease-out;
 }
 
-.menu-container {
-  position: relative;
-  background-color: rgb(199, 38, 38);
-  padding-top: 60px;
-  text-align: center;
-}
-
-.logo {
-  position: absolute;
-  top: -40px; /* mitad del pseudo-elemento */
-  left: 10%;
-  transform: translateX(-50%);
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  /* border: 8px solid white; borde si quieres */
-}
-
 .PhoneInputInput {
   outline: none !important;
   border: none !important;
   box-shadow: none !important;
 }
 
-/* Custom Scrollbar */
+/* Scrollbar fino (sidebar y listas sobre fondos claros) */
 .custom-scroll::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
-
 .custom-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
-
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--color-line-strong);
   border-radius: 10px;
 }
-
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--color-ink-disabled);
 }

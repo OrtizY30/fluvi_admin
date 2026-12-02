@@ -72,6 +72,7 @@ export async function updateBranch(
   }
 
   revalidatePath("/admin/pedidos");
+  revalidatePath("/admin/tiendas");
   revalidatePath("/admin/setting-business");
   const success = SuccessSchema.parse(json);
 

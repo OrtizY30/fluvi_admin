@@ -1,5 +1,5 @@
 import PasswordRestHandler from "@/components/auth/PasswordResetHandler";
-import Logotipo from "@/components/ui/Logotipo";
+import AuthCard from "@/components/auth/AuthCard";
 import React from "react";
 
 export default async function newPasswordPage({
@@ -12,14 +12,8 @@ export default async function newPasswordPage({
     typeof email === "string" ? email.trim().toLowerCase() : "";
 
   return (
-    <div className="flex flex-col pt-10 px-2 items-center justify-center gap-6 mx-auto w-full">
-      <Logotipo />
-
-      <h1 className="text-2xl font-black text-white">
-        Reestablece tu contraseña
-      </h1>
-
+    <AuthCard title="Restablece tu contraseña" subtitle="Ingresa el código que te enviamos y elige una nueva contraseña.">
       <PasswordRestHandler initialEmail={initialEmail} />
-    </div>
+    </AuthCard>
   );
 }

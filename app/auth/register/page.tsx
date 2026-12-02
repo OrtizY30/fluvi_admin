@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import RegisterForm from "@/components/auth/RegisterForm";
 import Link from "next/link";
-import Logotipo from "@/components/ui/Logotipo";
+import AuthCard from "@/components/auth/AuthCard";
 
 export const metadata: Metadata = {
   title: "Fluvi | Crear Cuenta – Empieza a Vender con tu Menú Digital",
@@ -23,26 +23,19 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <div className="flex  flex-col  items-center justify-between gap-6 mx-auto w-full">
-      {/* Logo */}
-      <div className=" pt-6 flex items-center justify-end flex-col">
-        <Logotipo/>
-      </div>
-
-      {/* Formulario */}
-      <div className="bg-white p-7 w-full max-w-md rounded-t-4xl">
-        <RegisterForm />
-
-        {/* Link de login */}
-        <nav className=" w-full flex pb-4 justify-center">
-          <Link
-            href="/auth/login"
-            className="text-xs text-right mt-3 font-bold text-gray-600 hover:underline" >
-            ¿Ya tienes una cuenta?{" "}
-            <span className="text-brand-primary font-black">Inicia Sesión</span>
+    <AuthCard
+      title="Crea tu cuenta"
+      subtitle="Empieza a recibir pedidos por WhatsApp con tu menú digital."
+      footer={
+        <>
+          ¿Ya tienes una cuenta?{" "}
+          <Link href="/auth/login" className="font-bold text-brand-primary hover:text-brand-hover">
+            Inicia sesión
           </Link>
-        </nav>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <RegisterForm />
+    </AuthCard>
   );
 }

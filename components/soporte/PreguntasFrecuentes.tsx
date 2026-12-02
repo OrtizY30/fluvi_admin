@@ -1,13 +1,17 @@
 "use client";
 
-import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-} from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { useState } from "react";
+import { ChevronDown, Search } from "lucide-react";
+import { Card, TextField, cn } from "@/components/ui/fluvi";
+
+/** Normaliza para buscar sin tildes ni mayúsculas. */
+function normalize(text: string) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
 
 export default function PreguntasFrecuentes() {
+  const [query, setQuery] = useState("");
+  const [openId, setOpenId] = useState<number | null>(1);
  const faqData = [
   {
     id: 1,
@@ -107,41 +111,69 @@ export default function PreguntasFrecuentes() {
   },
 ];
 
+  const q = normalize(query.trim());
+  const filtered = q
+    ? faqData.filter((item) => normalize([item.question, item.answer, ...item.tags].join(" ")).includes(q))
+    : faqData;
+
   return (
-    <div className="shadow-md max-w-7xl mx-auto rounded-md border border-gray-100">
-      <div className="p-6">
-        <p className="text-xl font-bold">Preguntas Frecuentes</p>
-        <p className="text-xs text-gray-500 ">
-          Respondemos tus dudas más comunes
+    <Card
+      title="Preguntas frecuentes"
+      description="Respondemos tus dudas más comunes"
+    >
+      <TextField
+        placeholder="Busca tu duda, p. ej. “producto” o “suscripción”"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        icon={<Search className="size-4" />}
+        aria-label="Buscar en preguntas frecuentes"
+        className="mb-4"
+      />
+
+      {filtered.length === 0 ? (
+        <p className="rounded-md bg-surface-page p-6 text-center text-sm text-ink-secondary">
+          No encontramos preguntas con “{query}”. Escríbenos y te ayudamos.
         </p>
-      </div>
-
-      {faqData.map((item, index) => (
-        <Accordion key={index} sx={{}}>
-          <AccordionSummary  expandIcon={<ExpandMoreIcon />}>
-          <div>
-
-            <p className="md:text-xl text-lg font-semibold">{item.question}</p>
-
-            <div className="flex gap-1 mt-1">
-              {item.tags.map((tag, index) => (
-                <span
-                key={index}
-                  className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded"
+      ) : (
+        <div className="flex flex-col gap-2">
+          {filtered.map((item) => {
+            const open = openId === item.id;
+            const panelId = `faq-panel-${item.id}`;
+            return (
+              <div
+                key={item.id}
+                className={cn(
+                  "rounded-md border transition-colors",
+                  open ? "border-transparent bg-brand-soft" : "border-line bg-surface-card",
+                )}
+              >
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={panelId}
+                  onClick={() => setOpenId(open ? null : item.id)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left"
                 >
-                  {tag}
-                </span>
-              ))}
-                  </div>
-            </div>
-          </AccordionSummary>
-          <AccordionDetails>
-            <p className="text-xs md:text-sm text-gray-500">
-              {item.answer}
-            </p>
-          </AccordionDetails>
-        </Accordion>
-      ))}
-    </div>
+                  <span className={cn("text-sm font-bold", open ? "text-brand-primary" : "text-ink")}>
+                    {item.question}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "size-4 shrink-0 transition-transform",
+                      open ? "rotate-180 text-brand-primary" : "text-ink-secondary",
+                    )}
+                  />
+                </button>
+                {open && (
+                  <p id={panelId} className="px-4 pb-4 text-sm leading-relaxed text-ink-secondary">
+                    {item.answer}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
   );
 }

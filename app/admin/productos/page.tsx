@@ -5,7 +5,7 @@ export default async function ProductsPage() {
   const { categories } = await verifySession();
 
   return (
-    <div className="flex-1   flex  flex-col ">
+    <div className="min-h-full flex-1 bg-surface-page">
       <ProductContainer categories={categories} />
     </div>
   );

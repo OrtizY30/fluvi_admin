@@ -1,5 +1,5 @@
 import ConfirmAccountForm from "@/components/auth/ConfirmAccountForm";
-import Logotipo from "@/components/ui/Logotipo";
+import AuthCard from "@/components/auth/AuthCard";
 
 export default async function confirmAccountPage({
   searchParams,
@@ -11,13 +11,8 @@ export default async function confirmAccountPage({
     typeof email === "string" ? email.trim().toLowerCase() : "";
 
   return (
-    <>
-      <div className="flex flex-col pt-10 px-2 items-center justify-center gap-6 mx-auto w-full">
-        <Logotipo />
-
-        <h1 className="text-2xl font-black text-white">Confirma tu cuenta</h1>
-        <ConfirmAccountForm initialEmail={initialEmail} />
-      </div>
-    </>
+    <AuthCard title="Confirma tu cuenta" subtitle="Te enviamos un código a tu correo para activar tu cuenta.">
+      <ConfirmAccountForm initialEmail={initialEmail} />
+    </AuthCard>
   );
 }

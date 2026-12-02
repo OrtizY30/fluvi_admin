@@ -4,6 +4,8 @@ import { forgotPassword } from "@/actions/auth/forgot-password-action";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Mail } from "lucide-react";
+import { Button, TextField } from "@/components/ui/fluvi";
 
 type ActionStateType = {
   errors: string[];
@@ -37,40 +39,20 @@ export default function ForgotPasswordForm() {
   });
 
   return (
-    <form
-      action={dispatch}
-      className="bg-surface-base border-gray-100 p-8 rounded-lg shadow-xs shadow-black/50 w-full max-w-md mx-4 space-y-5 "
-      noValidate
-    >
-      <div className="flex flex-col gap-2 mb-6">
-        <label className="font-bold text-lg">Email</label>
-
-        <input
-          type="email"
-          placeholder="tucorreo@gmail.com"
-          className="w-full border border-gray-300 p-2 rounded-lg"
-          name="email"
-          defaultValue={state.data?.email || ""}
-        />
-      </div>
-
-      <input
-        disabled={isPending}
-        type="submit"
-        value={isPending ? "Cargando..." : "Cambiar Contraseña"}
-        className={`
-            bg-brand-primary
-            ${isPending ? "opacity-50 cursor-not-allowed" : ""}
-            hover:bg-red-800
-            w-full
-            p-2
-            rounded-lg
-            text-white
-            font-semibold
-            text-sm sm:text-base
-            cursor-pointer
-          `}
+    <form action={dispatch} className="flex w-full flex-col gap-5" noValidate>
+      <TextField
+        label="Correo"
+        type="email"
+        placeholder="tucorreo@ejemplo.com"
+        name="email"
+        autoComplete="email"
+        icon={<Mail className="size-4" />}
+        defaultValue={state.data?.email || ""}
       />
+
+      <Button type="submit" size="lg" fullWidth loading={isPending}>
+        {isPending ? "Cargando..." : "Enviar código"}
+      </Button>
     </form>
   );
 }

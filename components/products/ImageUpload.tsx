@@ -1,7 +1,7 @@
 "use client";
 
 import { getImagetPath } from "@/src/utils";
-import { Camera, Share } from "lucide-react";
+import { Camera, Upload } from "lucide-react";
 import { CldUploadWidget } from "next-cloudinary";
 import Image from "next/image";
 import { Dispatch, SetStateAction } from "react";
@@ -43,52 +43,35 @@ export default function ImageUpload({
         }
       }}
     >
-      {({ open }) => (
-        <div className="relative p-10 flex flex-col justify-center items-center gap-3 h-64 text-neutral-600 shadow-md bg-slate-100 hover:bg-slate-200 w-full">
-          {/** Imagen nueva local (si existe, tiene prioridad sobre la del backend) */}
-          {image && !imageUrl ? (
-            <>
-              <div
-                title="Subir imagen"
-                onClick={() => open()}
-                className=" absolute cursor-pointer bg-btn-secondary  hover:opacity-70 p-2 rounded-full text-gray-100 z-10"
-              >
-                <Camera className="size-8" strokeWidth={1.5} />
-              </div>
-              <Image
-                fill
-                src={getImagetPath(image)}
-                alt="Imagen del producto"
-                style={{ objectFit: "cover" }}
-              />
-            </>
-          ) : imageUrl ? (
-            <>
-              <div
-                title="Subir imagen"
-                onClick={() => open()}
-                className=" absolute bg-btn-secondary  hover:opacity-70 cursor-pointer p-2 rounded-full text-gray-100 z-10"
-              >
-                <Camera className="size-8" strokeWidth={1.5} />
-              </div>
-              <Image
-                fill
-                src={imageUrl}
-                alt="Imagen del producto"
-                style={{ objectFit: "cover" }}
-              />
-            </>
-          ) : (
-            <div
+      {({ open }) => {
+        // Imagen nueva local (si existe) tiene prioridad sobre la del backend
+        const src = imageUrl || (image ? getImagetPath(image) : "");
+        return src ? (
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-line bg-surface-muted">
+            <Image fill src={src} alt="Imagen del producto" style={{ objectFit: "cover" }} sizes="640px" />
+            <button
+              type="button"
               onClick={() => open()}
-              className="flex flex-col  hover:opacity-70 cursor-pointer items-center justify-center"
+              className="absolute bottom-3 right-3 z-10 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-surface-card px-3 text-[13px] font-bold text-ink shadow-card hover:bg-surface-muted"
             >
-              <p className="text-lg font-semibold">Subir imagen</p>
-              <Share className="size-10" strokeWidth={1.5} />
-            </div>
-          )}
-        </div>
-      )}
+              <Camera className="size-4" strokeWidth={2} />
+              Cambiar foto
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => open()}
+            className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-strong bg-surface-card px-6 py-8 text-center transition-colors hover:border-brand-primary hover:bg-brand-soft/40"
+          >
+            <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand-primary">
+              <Upload className="size-5" strokeWidth={2} />
+            </span>
+            <span className="text-sm font-bold text-ink">Sube una foto del producto</span>
+            <span className="text-xs text-ink-secondary">JPG o PNG · formato cuadrado, mínimo 800×800 px</span>
+          </button>
+        );
+      }}
     </CldUploadWidget>
   );
 }

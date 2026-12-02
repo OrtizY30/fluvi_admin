@@ -1,30 +1,19 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { Order } from "@/src/schemas";
 import {
-  Paper,
-  Button,
-  Chip,
-  Typography,
-  Box,
-  Divider,
-  IconButton,
-} from "@mui/material";
-import {
-  CheckCircle,
-  Clock,
-  User,
-  Eye,
+  Check,
   AlertTriangle,
   CheckSquare,
   XCircle,
   RefreshCw,
   StickyNote,
   X,
-  Store,
   History,
-  Loader2,
+  Search,
+  ClipboardList,
+  Eye,
 } from "lucide-react";
 import {
   confirmOrder,
@@ -40,14 +29,25 @@ import OrderDetailsDrawer from "./OrderDetailsDrawer";
 import CancelOrderDialog from "./CancelOrderDialog";
 import { getSocketConnected } from "../admin/SocketNotifier";
 import {
-  formatDateTimeInTimezone,
+  Badge,
+  Button,
+  PageHeader,
+  SelectField,
+  Tabs,
+  TextField,
+  cn,
+} from "@/components/ui/fluvi";
+import {
+  formatTimeInTimezone,
   getDateKeyInTimezone,
   getGroupDateLabel,
   getOrderItemModifiers,
   getOrderItemProductName,
   getOrderItemVariantName,
+  getOrderTicketLabel,
   getSafeTimezone,
 } from "./order-utils";
+import { ORDER_STATUS_META } from "./order-status";
 
 type OrderTab =
   | "ACTIVE"
@@ -79,6 +79,18 @@ function formatElapsedText(diffMinutes: number): string {
   return `Hace ${hours}h${mins > 0 ? ` ${mins}m` : ""}`;
 }
 
+function getInitials(name?: string | null): string {
+  const clean = (name ?? "").trim();
+  if (!clean) return "C";
+  const parts = clean.split(/\s+/).filter(Boolean);
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+const money = (value: number) => `$${value.toLocaleString()}`;
+
 // Tarjeta individual de Pedido alimentada por el reloj compartido de OrderList
 function OrderCard({
   order,
@@ -105,6 +117,7 @@ function OrderCard({
 }) {
   const isActiveStatus =
     order.status === "PENDING" || order.status === "CONFIRMED";
+  const status = ORDER_STATUS_META[order.status];
 
   // SLA de CONFIRMED medido desde confirmedAt (fallback createdAt)
   const slaReferenceDate =
@@ -118,220 +131,168 @@ function OrderCard({
       : 0;
   const elapsedText = now !== null ? formatElapsedText(diffMinutes) : "";
 
-  let slaClass = "border border-gray-100";
-  if (isActiveStatus) {
-    if (now !== null && diffMinutes >= 15) {
-      slaClass =
-        "border-2 border-rose-500 shadow-lg shadow-rose-100/50 animate-[pulse_1.5s_infinite]";
-    } else if (now !== null && diffMinutes >= 10) {
-      slaClass =
-        "border-2 border-amber-500 shadow-md shadow-amber-100/40 animate-[pulse_2.5s_infinite]";
-    } else {
-      slaClass = "border border-gray-200/80";
-    }
-  }
+  const slaLevel: "ok" | "warning" | "critical" =
+    diffMinutes >= 15 ? "critical" : diffMinutes >= 10 ? "warning" : "ok";
+  const isCritical = isActiveStatus && now !== null && slaLevel === "critical";
+
+  const slaText =
+    slaLevel === "ok"
+      ? order.status === "PENDING"
+        ? `Recibido recientemente (${elapsedText})`
+        : `En preparación (${elapsedText})`
+      : slaLevel === "warning"
+        ? order.status === "PENDING"
+          ? `Demorado: Sin confirmar (${elapsedText})`
+          : `Demorado: En cocina (${elapsedText})`
+        : order.status === "PENDING"
+          ? `¡Crítico: Espera excedida! (${elapsedText})`
+          : `¡Crítico: Tiempo en cocina excedido! (${elapsedText})`;
+
+  const slaTone = {
+    ok: { text: "text-success", bar: "bg-success" },
+    warning: { text: "text-warning", bar: "bg-warning" },
+    critical: { text: "text-danger", bar: "bg-danger" },
+  }[slaLevel];
+  // Barra llena a los 20 min (el umbral crítico es 15)
+  const slaPercent = Math.min(100, Math.max(6, (diffMinutes / 20) * 100));
+
+  const itemsCount = order.items.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
-    <Paper
-      elevation={0}
-      className={`rounded-2xl overflow-hidden p-5 md:p-6 hover:shadow-lg transition-all bg-white ${slaClass}`}
+    <article
+      className={cn(
+        "flex flex-col gap-4 rounded-lg bg-surface-card p-5 transition-shadow hover:shadow-card",
+        isCritical ? "border-[1.5px] border-danger" : "border border-line",
+      )}
     >
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="space-y-2 flex-1 min-w-0">
-          <Box className="flex items-center flex-wrap gap-2">
-            <Typography
-              variant="h6"
-              className="font-bold text-gray-800 flex items-baseline gap-2"
-            >
-              <span>
-                {order.ticketNumber
-                  ? `Ticket #${String(order.ticketNumber).padStart(2, "0")}`
-                  : `Pedido #${order.id}`}
-              </span>
-              {order.ticketNumber && (
-                <span className="text-xs font-semibold text-gray-400">
-                  (Ref: #{order.id})
-                </span>
-              )}
-            </Typography>
-            <Chip
-              label={
-                order.status === "PENDING"
-                  ? "Pendiente"
-                  : order.status === "CONFIRMED"
-                    ? "Confirmado"
-                    : order.status === "DELIVERED"
-                      ? "Entregado"
-                      : "Cancelado"
-              }
-              color={
-                order.status === "PENDING"
-                  ? "warning"
-                  : order.status === "CONFIRMED"
-                    ? "success"
-                    : order.status === "DELIVERED"
-                      ? "info"
-                      : "error"
-              }
-              size="small"
-              variant="outlined"
-              sx={{ fontWeight: "bold" }}
+      {/* Encabezado */}
+      <header className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h3 className="text-base font-extrabold text-ink">
+            {getOrderTicketLabel(order)}
+          </h3>
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </div>
+        <span className="shrink-0 text-xs font-semibold text-ink-secondary">
+          {formatTimeInTimezone(order.createdAt, timezone)}
+        </span>
+      </header>
+
+      {/* Tiempo de espera (aplica a PENDING y CONFIRMED) */}
+      {isActiveStatus && now !== null && (
+        <div className="flex flex-col gap-1.5">
+          <span className={cn("flex items-center gap-1.5 text-xs font-bold", slaTone.text)}>
+            {slaLevel !== "ok" && <AlertTriangle className="size-3.5 shrink-0" />}
+            {slaText}
+          </span>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+            <div
+              className={cn("h-full rounded-full transition-all", slaTone.bar)}
+              style={{ width: `${slaPercent}%` }}
             />
-            <span className="text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg font-bold">
-              {order.items.length}{" "}
-              {order.items.length === 1 ? "Producto" : "Productos"}
-            </span>
-            {order.branch?.name && (
-              <span className="inline-flex items-center gap-1 text-xs text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg font-semibold">
-                <Store size={12} className="text-slate-500 shrink-0" />
-                {order.branch.name}
-              </span>
-            )}
-          </Box>
-
-          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
-            <span className="flex items-center gap-1">
-              <User size={14} className="text-gray-400" />{" "}
-              {order.customerName || "Cliente"}
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock size={14} className="text-gray-400" />{" "}
-              {formatDateTimeInTimezone(order.createdAt, timezone)}
-            </span>
           </div>
+        </div>
+      )}
 
-          {/* SLA Indicadores de Retraso (aplica a PENDING y CONFIRMED) */}
-          {isActiveStatus && now !== null && (
-            <div className="flex items-center gap-1.5 text-xs font-bold mt-1">
-              {diffMinutes < 10 ? (
-                <span className="text-emerald-600 flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md">
-                  <Clock size={12} />{" "}
-                  {order.status === "PENDING"
-                    ? `Recibido recientemente (${elapsedText})`
-                    : `En preparación (${elapsedText})`}
-                </span>
-              ) : diffMinutes < 15 ? (
-                <span className="text-amber-600 flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-md animate-pulse">
-                  <AlertTriangle size={12} />{" "}
-                  {order.status === "PENDING"
-                    ? `Demorado: Sin confirmar (${elapsedText})`
-                    : `Demorado: En cocina (${elapsedText})`}
-                </span>
-              ) : (
-                <span className="text-rose-600 flex items-center gap-1 bg-rose-50 px-2 py-0.5 rounded-md animate-pulse">
-                  <AlertTriangle size={12} className="text-rose-600" />{" "}
-                  {order.status === "PENDING"
-                    ? `¡Crítico: Espera excedida! (${elapsedText})`
-                    : `¡Crítico: Tiempo en cocina excedido! (${elapsedText})`}
-                </span>
-              )}
-            </div>
+      {/* Cliente */}
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-extrabold text-brand-primary">
+          {getInitials(order.customerName)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-ink">
+            {order.customerName || "Cliente"}
+          </p>
+          {(order.customerPhone || order.address) && (
+            <p className="truncate text-xs text-ink-secondary">
+              {[order.customerPhone, order.address].filter(Boolean).join(" · ")}
+            </p>
           )}
         </div>
-
-        <div className="flex flex-row md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-2 shrink-0">
-          <Typography variant="h5" className="font-black text-brand-primary">
-            ${order.total.toLocaleString()}
-          </Typography>
-          <Button
-            variant="text"
-            size="small"
-            startIcon={<Eye size={16} />}
-            onClick={onSelect}
-            sx={{ fontWeight: "bold", textTransform: "none" }}
-          >
-            Ver detalle
-          </Button>
-        </div>
+        {order.branch?.name && (
+          <Badge tone="neutral" dot={false} className="max-w-[40%] truncate">
+            {order.branch.name}
+          </Badge>
+        )}
       </div>
 
       {/* Ítems del pedido visibles directamente en la tarjeta para cocina */}
       {order.items.length > 0 && (
-        <div className="mt-4 bg-slate-50/80 border border-slate-100 rounded-xl p-3.5 space-y-2">
-          <ul className="space-y-2">
-            {order.items.map((item, idx) => {
-              const productName = getOrderItemProductName(item);
-              const variantName = getOrderItemVariantName(item);
-              const modifiers = getOrderItemModifiers(item);
+        <ul className="flex flex-col gap-2 border-t border-line pt-3">
+          {order.items.map((item, idx) => {
+            const productName = getOrderItemProductName(item);
+            const variantName = getOrderItemVariantName(item);
+            const modifiers = getOrderItemModifiers(item);
+            const extra = [
+              variantName,
+              ...modifiers.map((mod) => `+ ${mod.name}`),
+            ].filter(Boolean);
 
-              return (
-                <li
-                  key={item.id ?? `${item.productId ?? "deleted"}-${idx}`}
-                  className="text-sm text-gray-800 flex items-start gap-2"
-                >
-                  <span className="font-black text-brand-primary bg-brand-primary/10 px-1.5 py-0.5 rounded text-xs shrink-0 mt-0.5">
-                    {item.quantity}×
-                  </span>
-                  <div className="min-w-0">
-                    <span className="font-semibold">{productName}</span>
-                    {variantName && (
-                      <span className="text-gray-500 font-medium">
-                        {" "}
-                        · {variantName}
-                      </span>
-                    )}
-                    {modifiers.length > 0 && (
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        {modifiers.map((mod) => `+ ${mod.name}`).join("  ")}
-                      </p>
-                    )}
-                    {item.notes && (
-                      <p className="mt-1 inline-block text-xs font-semibold text-amber-900 bg-amber-100/90 border border-amber-200 px-2 py-0.5 rounded-md">
-                        Nota: {item.notes}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+            return (
+              <li
+                key={item.id ?? `${item.productId ?? "deleted"}-${idx}`}
+                className="flex items-start gap-2 text-sm"
+              >
+                <span className="w-7 shrink-0 font-extrabold text-brand-primary">
+                  {item.quantity}×
+                </span>
+                <div className="min-w-0">
+                  <span className="font-semibold text-ink">{productName}</span>
+                  {extra.length > 0 && (
+                    <p className="text-xs text-ink-secondary">{extra.join(" · ")}</p>
+                  )}
+                  {item.notes && (
+                    <p className="mt-0.5 text-xs font-semibold text-warning">
+                      Nota: {item.notes}
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
-      {/* Notas del pedido visibles directamente en la tarjeta */}
+      {/* Notas del pedido */}
       {order.notes && (
-        <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-start gap-2 text-xs text-amber-900">
-          <StickyNote size={14} className="text-amber-700 shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <span className="font-bold uppercase tracking-wide text-amber-800 mr-1.5">
-              Notas:
-            </span>
-            <span className="whitespace-pre-line">{order.notes}</span>
-          </div>
+        <div className="flex items-start gap-2 rounded-sm bg-surface-muted px-3 py-2.5 text-xs text-ink">
+          <StickyNote className="mt-0.5 size-3.5 shrink-0 text-ink-secondary" />
+          <p className="min-w-0 whitespace-pre-line">
+            <span className="mr-1 font-bold">Nota:</span>
+            {order.notes}
+          </p>
         </div>
       )}
 
       {/* Motivo de cancelación (R5) */}
       {order.cancelReason && (
-        <div className="mt-3 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 flex items-start gap-2 text-xs text-rose-900">
-          <XCircle size={14} className="text-rose-600 shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <span className="font-bold uppercase tracking-wide text-rose-800 mr-1.5">
-              Motivo de cancelación:
-            </span>
-            <span className="whitespace-pre-line">{order.cancelReason}</span>
-          </div>
+        <div className="flex items-start gap-2 rounded-sm bg-danger-soft px-3 py-2.5 text-xs text-danger">
+          <XCircle className="mt-0.5 size-3.5 shrink-0" />
+          <p className="min-w-0 whitespace-pre-line">
+            <span className="mr-1 font-bold">Motivo de cancelación:</span>
+            {order.cancelReason}
+          </p>
         </div>
       )}
 
       {/* Error de stock insuficiente C4 listando insumos faltantes */}
       {stockError && stockError.missing.length > 0 && (
-        <div className="mt-3 bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-1.5">
+        <div className="flex flex-col gap-1.5 rounded-sm bg-danger-soft px-3 py-2.5 text-danger">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-rose-700 font-bold text-xs">
-              <AlertTriangle size={14} className="shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs font-bold">
+              <AlertTriangle className="size-3.5 shrink-0" />
               <span>{stockError.error}</span>
             </div>
-            <IconButton
-              size="small"
+            <button
+              type="button"
               onClick={onDismissStockError}
               aria-label="Cerrar aviso de stock"
-              sx={{ p: 0.25 }}
+              className="cursor-pointer rounded-full p-0.5 hover:bg-white/60"
             >
-              <X size={14} className="text-rose-500" />
-            </IconButton>
+              <X className="size-3.5" />
+            </button>
           </div>
-          <ul className="text-xs text-rose-800 space-y-0.5 pl-5 list-disc">
+          <ul className="list-disc space-y-0.5 pl-5 text-xs">
             {stockError.missing.map((m, idx) => (
               <li key={`${m.ingredient}-${idx}`}>
                 <span className="font-semibold">{m.ingredient}:</span> requiere{" "}
@@ -342,84 +303,131 @@ function OrderCard({
         </div>
       )}
 
-      {isActiveStatus && (
-        <>
-          <Divider className="my-4" />
-          <div className="flex flex-wrap justify-end gap-2.5 w-full mt-3">
-            {order.status === "PENDING" && (
-              <>
-                <Button
-                  variant="outlined"
-                  color="error"
-                  startIcon={<XCircle size={18} />}
-                  onClick={onRequestCancel}
-                  disabled={isLoading}
-                  sx={{
-                    borderRadius: 3,
-                    px: 2.5,
-                    textTransform: "none",
-                    fontWeight: "bold",
-                  }}
-                >
-                  Rechazar
-                </Button>
-                <Button
-                  variant="contained"
-                  startIcon={<CheckCircle size={18} />}
-                  onClick={() => handleConfirm(order.id)}
-                  disabled={isLoading}
-                  sx={{
-                    bgcolor: "brand.primary",
-                    borderRadius: 3,
-                    px: 3,
-                    textTransform: "none",
-                    fontWeight: "bold",
-                    "&:hover": { bgcolor: "brand.hover" },
-                  }}
-                >
-                  {isLoading ? "Confirmando..." : "Confirmar"}
-                </Button>
-              </>
-            )}
+      {/* Pie: resumen + total */}
+      <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3">
+        <div className="min-w-0">
+          <p className="truncate text-xs text-ink-secondary">
+            {itemsCount} {itemsCount === 1 ? "producto" : "productos"}
+            {order.paymentMethod ? ` · ${order.paymentMethod}` : ""}
+          </p>
+          <p className="text-lg font-extrabold text-ink">{money(order.total)}</p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Eye className="size-4" />}
+          onClick={onSelect}
+        >
+          Ver detalle
+        </Button>
+      </div>
 
-            {order.status === "CONFIRMED" && (
-              <>
-                <Button
-                  variant="outlined"
-                  color="error"
-                  startIcon={<XCircle size={18} />}
-                  onClick={onRequestCancel}
-                  disabled={isLoading}
-                  sx={{
-                    borderRadius: 3,
-                    px: 2.5,
-                    textTransform: "none",
-                    fontWeight: "bold",
-                  }}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  variant="outlined"
-                  color="success"
-                  startIcon={<CheckSquare size={18} />}
-                  onClick={() => handleUpdateStatus(order.id, "DELIVERED")}
-                  disabled={isLoading}
-                  sx={{
-                    borderRadius: 3,
-                    px: 3,
-                    textTransform: "none",
-                    fontWeight: "bold",
-                  }}
-                >
-                  {isLoading ? "Actualizando..." : "Entregar"}
-                </Button>
-              </>
-            )}
-          </div>
-        </>
+      {isActiveStatus && (
+        <div className="grid grid-cols-2 gap-2.5">
+          {order.status === "PENDING" ? (
+            <>
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={onRequestCancel}
+                disabled={isLoading}
+              >
+                Rechazar
+              </Button>
+              <Button
+                fullWidth
+                icon={<Check className="size-4" />}
+                onClick={() => handleConfirm(order.id)}
+                loading={isLoading}
+              >
+                {isLoading ? "Confirmando..." : "Confirmar"}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={onRequestCancel}
+                disabled={isLoading}
+              >
+                Cancelar
+              </Button>
+              <Button
+                fullWidth
+                icon={<CheckSquare className="size-4" />}
+                onClick={() => handleUpdateStatus(order.id, "DELIVERED")}
+                loading={isLoading}
+              >
+                {isLoading ? "Actualizando..." : "Entregar"}
+              </Button>
+            </>
+          )}
+        </div>
       )}
-    </Paper>
+    </article>
+  );
+}
+
+function StateBox({
+  icon,
+  tone = "neutral",
+  title,
+  description,
+  action,
+}: {
+  icon: ReactNode;
+  tone?: "neutral" | "danger";
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-card px-6 py-16 text-center">
+      <span
+        className={cn(
+          "flex size-12 items-center justify-center rounded-full",
+          tone === "danger" ? "bg-danger-soft text-danger" : "bg-surface-muted text-ink-secondary",
+        )}
+      >
+        {icon}
+      </span>
+      <div className="space-y-1">
+        <p className="font-bold text-ink">{title}</p>
+        {description && <p className="text-sm text-ink-secondary">{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function InlineError({
+  message,
+  actionLabel,
+  onAction,
+  disabled,
+}: {
+  message: string;
+  actionLabel: string;
+  onAction: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
+      <div className="flex items-center gap-2 font-semibold">
+        <AlertTriangle className="size-4 shrink-0" />
+        <span>{message}</span>
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<RefreshCw className="size-3.5" />}
+        onClick={onAction}
+        disabled={disabled}
+      >
+        {actionLabel}
+      </Button>
+    </div>
   );
 }
 
@@ -909,12 +917,58 @@ export default function OrderList({
     );
   };
 
-  const activeCount = orders.filter(
+  // Estado del socket para la pill "Recibiendo pedidos en vivo"
+  const [socketLive, setSocketLive] = useState(false);
+  useEffect(() => {
+    setSocketLive(getSocketConnected());
+    const onStatus = (e: Event) => {
+      const detail = (e as CustomEvent<{ connected?: boolean }>).detail;
+      setSocketLive(Boolean(detail?.connected));
+    };
+    window.addEventListener("socketStatus", onStatus);
+    return () => window.removeEventListener("socketStatus", onStatus);
+  }, []);
+
+  // Búsqueda y filtro por tienda (en cliente, sobre lo cargado)
+  const [searchTerm, setSearchTerm] = useState("");
+  const [branchFilter, setBranchFilter] = useState<string>("ALL");
+
+  const branchOptions = Array.from(
+    new Map(
+      orders
+        .filter((o) => o.branch?.id != null && o.branch?.name)
+        .map((o) => [String(o.branch!.id), o.branch!.name] as const)
+    ).entries()
+  );
+
+  const scopedOrders =
+    branchFilter === "ALL"
+      ? orders
+      : orders.filter((o) => String(o.branch?.id ?? o.branchId ?? "") === branchFilter);
+
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const matchesSearch = (order: Order) => {
+    if (!normalizedSearch) return true;
+    const ticket = order.ticketNumber ? String(order.ticketNumber) : "";
+    const haystack = [
+      ticket,
+      ticket.padStart(2, "0"),
+      String(order.id),
+      order.customerName ?? "",
+      order.customerPhone ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(normalizedSearch.replace(/^#/, ""));
+  };
+
+  const activeCount = scopedOrders.filter(
     (o) => o.status === "PENDING" || o.status === "CONFIRMED"
   ).length;
 
   // Filtrado según pestaña seleccionada (las de estado filtran sobre lo cargado)
-  const filteredOrders = orders.filter((order) => {
+  const filteredOrders = scopedOrders.filter((order) => {
+    if (!matchesSearch(order)) return false;
     if (activeTab === "ACTIVE") {
       return order.status === "PENDING" || order.status === "CONFIRMED";
     }
@@ -981,272 +1035,197 @@ export default function OrderList({
     />
   );
 
-  const tabs: Array<{
-    key: OrderTab;
-    label: string;
-    count?: number;
-    color?: string;
-  }> = [
-    {
-      key: "ACTIVE",
-      label: "Activos",
-      count: activeCount,
-      color: "bg-red-100 text-red-800",
-    },
+  const tabs: Array<{ key: OrderTab; label: string; count?: number; icon?: ReactNode }> = [
+    { key: "ACTIVE", label: "Activos", count: activeCount },
     {
       key: "PENDING",
       label: "Pendientes",
-      count: orders.filter((o) => o.status === "PENDING").length,
-      color: "bg-amber-100 text-amber-800",
+      count: scopedOrders.filter((o) => o.status === "PENDING").length,
     },
     {
       key: "CONFIRMED",
-      label: "En Cocina",
-      count: orders.filter((o) => o.status === "CONFIRMED").length,
-      color: "bg-blue-100 text-blue-800",
+      label: "En cocina",
+      count: scopedOrders.filter((o) => o.status === "CONFIRMED").length,
     },
     {
       key: "DELIVERED",
       label: "Entregados",
-      count: orders.filter((o) => o.status === "DELIVERED").length,
-      color: "bg-emerald-100 text-emerald-800",
+      count: scopedOrders.filter((o) => o.status === "DELIVERED").length,
     },
     {
       key: "CANCELLED",
       label: "Cancelados",
-      count: orders.filter((o) => o.status === "CANCELLED").length,
-      color: "bg-rose-100 text-rose-800",
+      count: scopedOrders.filter((o) => o.status === "CANCELLED").length,
     },
     {
       key: "HISTORY",
       label: "Historial",
-      count: hasLoadedHistory ? orders.length : undefined,
-      color: "bg-gray-100 text-gray-700",
+      count: hasLoadedHistory ? scopedOrders.length : undefined,
+      icon: <History className="size-4" />,
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <h2 className="text-2xl font-black text-gray-800">
-          Listado de Pedidos
-        </h2>
-      </div>
+  const gridClass = "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3";
 
-      {/* Pestañas de Filtro Rápido */}
-      <div className="flex flex-wrap gap-2 pb-2 border-b border-gray-100">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => handleSelectTab(tab.key)}
-              className={`px-4 py-2 text-sm font-bold rounded-xl transition-all flex items-center gap-2 border cursor-pointer ${
-                isActive
-                  ? "bg-[#E20A33] border-[#E20A33] text-white shadow-md shadow-red-200"
-                  : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
-              }`}
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Listado de pedidos"
+        breadcrumb={{ label: "Pedidos" }}
+        subtitle="Cola de cocina en tiempo real · los más antiguos primero"
+        actions={
+          activeTab !== "HISTORY" ? (
+            <Button
+              variant="secondary"
+              icon={<History className="size-4" />}
+              onClick={() => handleSelectTab("HISTORY")}
             >
-              {tab.key === "HISTORY" && <History size={15} />}
-              <span>{tab.label}</span>
-              {typeof tab.count === "number" && (
-                <span
-                  className={`text-xs px-2 py-0.5 rounded-full font-bold ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : tab.color || "bg-gray-100 text-gray-700"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+              Historial
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {/* Pestañas con contadores */}
+      <Tabs
+        items={tabs}
+        value={activeTab}
+        onChange={(key) => handleSelectTab(key as OrderTab)}
+      />
+
+      {/* Barra: búsqueda, tienda y estado en vivo */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <TextField
+          aria-label="Buscar pedido"
+          placeholder="Buscar por ticket, cliente o teléfono"
+          icon={<Search className="size-4" />}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="md:max-w-sm"
+        />
+        {branchOptions.length > 1 && (
+          <SelectField
+            aria-label="Filtrar por tienda"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            className="md:w-56"
+          >
+            <option value="ALL">Todas las tiendas</option>
+            {branchOptions.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        {socketLive && (
+          <span className="inline-flex h-9 items-center gap-2 self-start rounded-full bg-success-soft px-3 text-xs font-bold text-success md:ml-auto md:self-center">
+            <span className="size-2 animate-pulse rounded-full bg-success" />
+            Recibiendo pedidos en vivo
+          </span>
+        )}
       </div>
 
       {/* Estado de error de carga */}
       {loadError && orders.length === 0 && activeTab !== "HISTORY" ? (
-        <Box className="py-16 px-6 text-center bg-white rounded-2xl border border-rose-200 space-y-4">
-          <div className="flex justify-center">
-            <div className="p-3 rounded-full bg-rose-50 text-rose-600">
-              <AlertTriangle size={28} />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <Typography className="font-bold text-gray-800">
-              No pudimos cargar los pedidos
-            </Typography>
-            <Typography variant="body2" className="text-gray-500">
-              {loadError}
-            </Typography>
-          </div>
-          <Button
-            variant="contained"
-            startIcon={<RefreshCw size={16} />}
-            onClick={() => void refetchOrders(true)}
-            disabled={isRetrying}
-            sx={{
-              bgcolor: "brand.primary",
-              borderRadius: 3,
-              px: 3,
-              textTransform: "none",
-              fontWeight: "bold",
-              "&:hover": { bgcolor: "brand.hover" },
-            }}
-          >
-            {isRetrying ? "Reintentando..." : "Reintentar"}
-          </Button>
-        </Box>
+        <StateBox
+          tone="danger"
+          icon={<AlertTriangle className="size-6" />}
+          title="No pudimos cargar los pedidos"
+          description={loadError}
+          action={
+            <Button
+              icon={<RefreshCw className="size-4" />}
+              onClick={() => void refetchOrders(true)}
+              loading={isRetrying}
+            >
+              {isRetrying ? "Reintentando..." : "Reintentar"}
+            </Button>
+          }
+        />
       ) : (
         <>
           {loadError && activeTab !== "HISTORY" && (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-rose-50 border border-rose-200 rounded-2xl text-sm text-rose-800">
-              <div className="flex items-center gap-2 font-medium">
-                <AlertTriangle size={16} className="text-rose-600 shrink-0" />
-                <span>{loadError}</span>
-              </div>
-              <Button
-                size="small"
-                variant="outlined"
-                color="error"
-                startIcon={<RefreshCw size={14} />}
-                onClick={() => void refetchOrders(true)}
-                disabled={isRetrying}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: "bold",
-                  borderRadius: 2,
-                }}
-              >
-                {isRetrying ? "Reintentando..." : "Reintentar"}
-              </Button>
-            </div>
+            <InlineError
+              message={loadError}
+              actionLabel={isRetrying ? "Reintentando..." : "Reintentar"}
+              onAction={() => void refetchOrders(true)}
+              disabled={isRetrying}
+            />
           )}
 
           {historyError && activeTab === "HISTORY" && (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-rose-50 border border-rose-200 rounded-2xl text-sm text-rose-800">
-              <div className="flex items-center gap-2 font-medium">
-                <AlertTriangle size={16} className="text-rose-600 shrink-0" />
-                <span>{historyError}</span>
-              </div>
-              <Button
-                size="small"
-                variant="outlined"
-                color="error"
-                startIcon={<RefreshCw size={14} />}
-                onClick={() =>
-                  void loadHistoryPage(
-                    hasLoadedHistory ? historyPage + 1 : 1
-                  )
-                }
-                disabled={isLoadingHistory}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: "bold",
-                  borderRadius: 2,
-                }}
-              >
-                {isLoadingHistory ? "Cargando..." : "Reintentar"}
-              </Button>
-            </div>
+            <InlineError
+              message={historyError}
+              actionLabel={isLoadingHistory ? "Cargando..." : "Reintentar"}
+              onAction={() =>
+                void loadHistoryPage(hasLoadedHistory ? historyPage + 1 : 1)
+              }
+              disabled={isLoadingHistory}
+            />
           )}
 
           {/* Listado */}
-          <div className="space-y-8">
+          <div className="flex flex-col gap-8">
             {activeTab === "ACTIVE" ? (
               activeOrdersFifo.length > 0 ? (
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center py-2.5 px-4 bg-gray-50 border border-gray-100 rounded-2xl">
-                    <span className="font-bold text-gray-700 text-sm">
-                      Cola de cocina (más antiguos primero)
-                    </span>
-                    <span className="bg-white border border-gray-200/60 px-2.5 py-1 rounded-lg text-xs font-bold text-gray-500">
-                      {activeOrdersFifo.length}{" "}
-                      {activeOrdersFifo.length === 1 ? "activo" : "activos"}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4">
-                    {activeOrdersFifo.map(renderOrderCard)}
-                  </div>
-                </div>
+                <div className={gridClass}>{activeOrdersFifo.map(renderOrderCard)}</div>
               ) : (
-                <Box className="py-20 text-center bg-white rounded-2xl border border-gray-100">
-                  <Typography className="text-gray-400">
-                    No hay pedidos activos en este momento.
-                  </Typography>
-                </Box>
+                <StateBox
+                  icon={<ClipboardList className="size-6" />}
+                  title={normalizedSearch ? "Sin resultados" : "No hay pedidos activos"}
+                  description={
+                    normalizedSearch
+                      ? `Ningún pedido activo coincide con "${searchTerm.trim()}".`
+                      : "Cuando entre un pedido nuevo aparecerá aquí al instante."
+                  }
+                />
               )
-            ) : activeTab === "HISTORY" &&
-              isLoadingHistory &&
-              !hasLoadedHistory ? (
-              <Box className="py-20 text-center bg-white rounded-2xl border border-gray-100 flex flex-col items-center gap-3">
-                <Loader2 size={28} className="animate-spin text-brand-primary" />
-                <Typography className="text-gray-500 font-medium">
+            ) : activeTab === "HISTORY" && isLoadingHistory && !hasLoadedHistory ? (
+              <div className="flex flex-col gap-4">
+                <div className="h-5 w-40 animate-pulse rounded-sm bg-surface-muted" />
+                <div className={gridClass}>
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="h-64 animate-pulse rounded-lg border border-line bg-surface-card"
+                    />
+                  ))}
+                </div>
+                <p className="text-center text-sm font-semibold text-ink-secondary">
                   Cargando historial de pedidos...
-                </Typography>
-              </Box>
+                </p>
+              </div>
             ) : sortedDates.length > 0 ? (
               <>
                 {sortedDates.map((dateStr) => {
                   const dayOrders = groupedOrders[dateStr];
-                  const dayTotal = dayOrders.reduce(
-                    (sum, o) => sum + o.total,
-                    0
-                  );
+                  const dayTotal = dayOrders.reduce((sum, o) => sum + o.total, 0);
 
                   return (
-                    <div key={dateStr} className="space-y-4">
-                      {/* Separador de Fecha con Contadores */}
-                      <div className="flex justify-between items-center py-2.5 px-4 bg-gray-50 border border-gray-100 rounded-2xl">
-                        <span className="font-bold text-gray-700 capitalize text-sm">
+                    <section key={dateStr} className="flex flex-col gap-3">
+                      {/* Separador de fecha con contadores */}
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 className="text-base font-extrabold capitalize text-ink">
                           {getGroupLabel(dateStr)}
+                        </h2>
+                        <span className="text-xs font-semibold text-ink-secondary">
+                          {dayOrders.length} {dayOrders.length === 1 ? "pedido" : "pedidos"} · Total{" "}
+                          <span className="font-bold text-ink">{money(dayTotal)}</span>
                         </span>
-                        <div className="flex gap-2 text-xs font-bold text-gray-500">
-                          <span className="bg-white border border-gray-200/60 px-2.5 py-1 rounded-lg">
-                            {dayOrders.length}{" "}
-                            {dayOrders.length === 1 ? "pedido" : "pedidos"}
-                          </span>
-                          <span className="bg-white border border-gray-200/60 px-2.5 py-1 rounded-lg text-brand-primary">
-                            Total: ${dayTotal.toLocaleString()}
-                          </span>
-                        </div>
                       </div>
-
-                      {/* Pedidos del Día */}
-                      <div className="grid grid-cols-1 gap-4">
-                        {dayOrders.map(renderOrderCard)}
-                      </div>
-                    </div>
+                      <div className={gridClass}>{dayOrders.map(renderOrderCard)}</div>
+                    </section>
                   );
                 })}
 
                 {activeTab === "HISTORY" && historyHasMore && (
                   <div className="flex justify-center pt-2">
                     <Button
-                      variant="outlined"
+                      variant="secondary"
                       onClick={() => void loadHistoryPage(historyPage + 1)}
-                      disabled={isLoadingHistory}
-                      startIcon={
-                        isLoadingHistory ? (
-                          <Loader2 size={16} className="animate-spin" />
-                        ) : (
-                          <History size={16} />
-                        )
-                      }
-                      sx={{
-                        borderRadius: 3,
-                        px: 4,
-                        py: 1,
-                        textTransform: "none",
-                        fontWeight: "bold",
-                        borderColor: "#d1d5db",
-                        color: "#374151",
-                        "&:hover": {
-                          borderColor: "#9ca3af",
-                          bgcolor: "#f9fafb",
-                        },
-                      }}
+                      loading={isLoadingHistory}
+                      icon={<History className="size-4" />}
                     >
                       {isLoadingHistory ? "Cargando más..." : "Cargar más"}
                     </Button>
@@ -1254,55 +1233,50 @@ export default function OrderList({
                 )}
               </>
             ) : (
-              <Box className="py-20 text-center bg-white rounded-2xl border border-gray-100 space-y-3">
-                <Typography className="text-gray-400">
-                  No hay pedidos registrados en este estado.
-                </Typography>
-                {(activeTab === "DELIVERED" || activeTab === "CANCELLED") &&
-                  !hasLoadedHistory && (
+              <StateBox
+                icon={<ClipboardList className="size-6" />}
+                title={normalizedSearch ? "Sin resultados" : "No hay pedidos en este estado"}
+                description={
+                  normalizedSearch
+                    ? `Ningún pedido coincide con "${searchTerm.trim()}".`
+                    : "Los pedidos aparecerán aquí a medida que cambien de estado."
+                }
+                action={
+                  (activeTab === "DELIVERED" || activeTab === "CANCELLED") &&
+                  !hasLoadedHistory ? (
                     <Button
-                      variant="outlined"
-                      size="small"
-                      startIcon={<History size={15} />}
+                      variant="secondary"
+                      size="sm"
+                      icon={<History className="size-4" />}
                       onClick={() => handleSelectTab("HISTORY")}
-                      sx={{
-                        borderRadius: 2.5,
-                        textTransform: "none",
-                        fontWeight: "bold",
-                      }}
                     >
                       Cargar historial
                     </Button>
-                  )}
-              </Box>
+                  ) : undefined
+                }
+              />
             )}
           </div>
         </>
       )}
 
-      {/* Drawer Lateral del Detalle del Pedido */}
+      {/* Drawer lateral del detalle del pedido */}
       <OrderDetailsDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         order={selectedOrder}
-        isLoading={
-          selectedOrder ? loadingIds.has(selectedOrder.id) : false
-        }
-        stockError={
-          selectedOrder ? (stockErrors[selectedOrder.id] ?? null) : null
-        }
+        isLoading={selectedOrder ? loadingIds.has(selectedOrder.id) : false}
+        stockError={selectedOrder ? (stockErrors[selectedOrder.id] ?? null) : null}
         handleConfirm={handleConfirm}
         handleUpdateStatus={handleUpdateStatus}
         onRequestCancel={(order) => setCancelTargetOrderId(order.id)}
       />
 
-      {/* Diálogo MUI para Rechazar / Cancelar con motivo opcional */}
+      {/* Diálogo para rechazar / cancelar con motivo opcional */}
       <CancelOrderDialog
         open={cancelTargetOrder !== null}
         order={cancelTargetOrder}
-        isLoading={
-          cancelTargetOrder ? loadingIds.has(cancelTargetOrder.id) : false
-        }
+        isLoading={cancelTargetOrder ? loadingIds.has(cancelTargetOrder.id) : false}
         onClose={() => setCancelTargetOrderId(null)}
         onConfirm={handleCancelConfirm}
       />

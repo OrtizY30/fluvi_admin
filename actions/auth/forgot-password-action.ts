@@ -2,6 +2,7 @@
 
 import { getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { ForgotPasswordSchema, SuccessSchema } from "@/src/schemas";
+import { API_URL } from "@/src/config/site";
 
 type ActionStateType = {
   errors: string[];
@@ -28,7 +29,7 @@ export async function forgotPassword(
     };
   }
 
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/auth/forgot-password`;
+  const url = `${API_URL}/auth/forgot-password`;
 
   try {
     const req = await fetch(url, {

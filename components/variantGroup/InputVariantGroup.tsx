@@ -1,5 +1,5 @@
 import {  VariantGroup } from "@/src/schemas";
-import { TextField } from "@mui/material";
+import { TextField } from "@/components/ui/fluvi";
 import React, {
   useActionState,
   useEffect,
@@ -99,21 +99,12 @@ export default function InputVariantGroup({
 
   return (
     <TextField
-      id="outlined-basic"
-      variant="outlined"
-      size="small"
       name="title"
-      label="Ponle un título a tus variantes"
+      label="Título del grupo"
+      placeholder="Ej: Tamaño"
+      help="Tus clientes elegirán una de estas opciones."
       value={formData.title}
       onChange={handleChange}
-      className="w-full"
-      sx={{
-        mb: 2,
-
-        "& .MuiOutlinedInput-root": {
-          borderRadius: 4, // aquí se aplica el borderRadius al input
-        },
-      }}
     />
   );
 }

@@ -1,11 +1,4 @@
 import { ModifierGroup } from "@/src/schemas";
-import { ExpandMore } from "@mui/icons-material";
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  IconButton,
-} from "@mui/material";
 import BtnDeleteModifiersGroup from "./BtnDeleteModifiersGroup";
 import InputModifiersGroup from "./InputModifiersGroup";
 import {
@@ -20,6 +13,8 @@ import ModifierDetailsDrawer from "./Modifiers/ModifierDetailsDrawer";
 import BtnCreateModifier from "@/components/modifiersGroup/Modifiers/BtnCreateModifier";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 import { useModifiersStore } from "@/store/useModifiersStore";
+import { OptionGroupCard } from "./OptionGroupCard";
+import { Switch, cn } from "@/components/ui/fluvi";
 
 type ModifierDetailsProps = {
   modifiersGroups: ModifierGroup;
@@ -102,152 +97,85 @@ export default function ModifierGroupsDetails({
     [dispatch]
   );
 
+  const optionsCount = modifiersGroups.modifiers.length;
+  const max = modifiersGroups.maxSelections;
+  const selectionLabel =
+    formData.selectionType === "SINGLE"
+      ? "Elige 1"
+      : Number.isFinite(max) && max > 0
+        ? `Máx. ${max}`
+        : "Varios";
+
+  // Mismo contrato que los radios anteriores: value "true"/"false" y "SINGLE"/"MULTIPLE".
+  const emit = (name: string, value: string) =>
+    handleChange({ target: { name, value } } as React.ChangeEvent<HTMLInputElement>);
+
   return (
-    <Accordion
-      key={modifiersGroups.id}
-      expanded={!!expanded} // 👈 solo abre si está en true
-      sx={{
-        border: "1px solid rgb(240, 239, 239)",
-        // borderRadius: 2,
-        boxShadow: "0px 0px 0px rgba(0,0,0,0.1)",
-        overflow: "hidden",
-      }}
+    <OptionGroupCard
+      title={formData.name || "Grupo sin nombre"}
+      meta={`${optionsCount} ${optionsCount === 1 ? "opción" : "opciones"} · ${
+        formData.required ? "Obligatorio" : "Opcional"
+      } · ${selectionLabel}`}
+      count={optionsCount}
+      expanded={!!expanded}
+      onToggle={() => toggleModifiersGroups(modifiersGroups.id)}
+      actions={<BtnDeleteModifiersGroup modifiersGroups={modifiersGroups} />}
+      footer={<BtnCreateModifier modifiersGroup={modifiersGroups} />}
     >
-      <AccordionSummary
-        sx={{
-          bgcolor: "#f4f6f8",
-          // borderBottom: "1px solid rgb(234, 233, 233)",
-          maxHeight: 4,
-          "& .MuiAccordionSummary-content": { margin: 0 },
-          "& .MuiAccordionSummary-content.Mui-expanded": { margin: 0 },
-          padding: "0px 0px",
-        }}
-        component="div"
-        expandIcon={
-          <IconButton
-            component="span"
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleModifiersGroups(modifiersGroups.id);
-            }}
-            className="rounded-xl"
-          >
-            <ExpandMore
-              style={{
-                transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
-                transition: "transform 0.2s",
-              }}
-            />
-          </IconButton>
-        }
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex w-full items-center justify-between">
-          <div className="flex w-full gap-2 px-4 items-center">
-            <InputModifiersGroup
-              name={formData.name}
-              handleChange={handleChange}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            {/* <p className="font-semibold text-sm">{formatCurrency(variant.price, user!.country)}</p> */}
+      <div className="flex flex-col gap-4 p-3">
+        <InputModifiersGroup name={formData.name} handleChange={handleChange} />
 
-            {/* <BtnDeleteVariant variant={variant} /> */}
-            <BtnDeleteModifiersGroup modifiersGroups={modifiersGroups} />
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[13px] font-bold text-ink">Obligatorio</p>
+            <p className="text-xs text-ink-secondary">El cliente debe elegir al menos una opción.</p>
+          </div>
+          <Switch
+            checked={formData.required === true}
+            onChange={(next) => emit("required", next ? "true" : "false")}
+            aria-label="Grupo obligatorio"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <p className="text-[13px] font-bold text-ink">¿Cuántas opciones puede elegir?</p>
+          <div className="grid grid-cols-2 gap-1 rounded-md bg-surface-muted p-1">
+            {(
+              [
+                ["SINGLE", "Solo una"],
+                ["MULTIPLE", "Varias"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={formData.selectionType === value}
+                onClick={() => emit("selectionType", value)}
+                className={cn(
+                  "h-9 cursor-pointer rounded-sm text-[13px] font-bold transition-colors",
+                  formData.selectionType === value
+                    ? "bg-surface-card text-ink shadow-soft"
+                    : "text-ink-secondary hover:text-ink",
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
-      </AccordionSummary>
+      </div>
 
-      <AccordionDetails sx={{ borderRadius: 2, padding: 0 }}>
-        <form className="space-y-4 md:p-4 p-2">
-          {/* Required */}
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold">¿Es obligatorio?</label>
-
-            <div className="flex gap-4">
-              <label className="text-gray-500 text-sm">
-                <input
-                  className="accent-brand-primary"
-                  type="radio"
-                  name="required"
-                  value="true"
-                  checked={formData.required === true}
-                  onChange={handleChange}
-                />{" "}
-                Sí
-              </label>
-              <label className="text-gray-500 text-sm">
-                <input
-                  className="accent-brand-primary"
-                  type="radio"
-                  name="required"
-                  value="false"
-                  checked={formData.required === false}
-                  onChange={handleChange}
-                />{" "}
-                No
-              </label>
-            </div>
-          </div>
-
-          {/* Selected Type */}
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold">
-              ¿Cuantos modificadores se pueden seleccionar?
-            </label>
-            <div className="flex gap-4">
-              <label className="text-gray-500 text-sm">
-                <input
-                  className="accent-brand-primary"
-                  type="radio"
-                  name="selectionType"
-                  value="SINGLE"
-                  checked={formData.selectionType === "SINGLE"}
-                  onChange={handleChange}
-                />{" "}
-                Solo uno
-              </label>
-
-              <label className="text-gray-500 text-sm">
-                <input
-                  className="accent-brand-primary"
-                  type="radio"
-                  name="selectionType"
-                  value="MULTIPLE"
-                  checked={formData.selectionType === "MULTIPLE"}
-                  onChange={handleChange}
-                />{" "}
-                Varios
-              </label>
-            </div>
-          </div>
-        </form>
-
-        <div className="border-t-2  flex gap-2 flex-col items-center justify-center border-slate-200 md:p-4 p-2 ">
-          <div className="w-full my-3">
-            <p className="text-md text-left font-bold">Modificadores</p>
-          </div>
-          {modifiersGroups.modifiers.length > 0 ? (
-            <>
-              <div className="w-full flex flex-col gap-4 ">
-                {modifiersGroups.modifiers.map((modifier) => (
-                  <ModifierDetailsDrawer
-                    key={modifier.id}
-                    modifier={modifier}
-                  />
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="text-center text-sm text-gray-700 font-bold">
-              Aún no tienes modificadores disponibles
-            </p>
-          )}
-
-          <BtnCreateModifier modifiersGroup={modifiersGroups} />
-        </div>
-      </AccordionDetails>
-    </Accordion>
+      <div className="border-t border-line">
+        {optionsCount > 0 ? (
+          modifiersGroups.modifiers.map((modifier) => (
+            <ModifierDetailsDrawer key={modifier.id} modifier={modifier} />
+          ))
+        ) : (
+          <p className="px-3 py-4 text-center text-[13px] text-ink-secondary">
+            Aún no tienes opciones en este grupo.
+          </p>
+        )}
+      </div>
+    </OptionGroupCard>
   );
 }

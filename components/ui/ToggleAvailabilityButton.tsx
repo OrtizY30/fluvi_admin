@@ -4,7 +4,7 @@ import { Product } from "@/src/schemas";
 import React, { startTransition, useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { toogleAvailabilityProduct } from "@/actions/product/toogle-availability-product-action";
-import { Eye, EyeOff } from "lucide-react";
+import { Switch } from "./fluvi";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 import { useCategoriesStore } from "@/store/useCategoriesStore";
 
@@ -69,13 +69,12 @@ export default function ToggleAvailabilityButton({
   };
 
   return (
-    <button className="hidden md:flex" title={isChecked ? 'Desactivar' : 'Activar'} onClick={handleToggle}>
-      {isChecked ? (
-
-        <Eye className={`${isPending && 'opacity-10'} size-6`} strokeWidth={1.5} />
-      ): (
-        <EyeOff className={`${isPending && 'opacity-10'} size-6`} strokeWidth={1.5} />
-      )}
-    </button>
+    <Switch
+      tone="success"
+      checked={isChecked}
+      onChange={handleToggle}
+      className={isPending ? "opacity-60" : undefined}
+      aria-label={isChecked ? `Ocultar ${product.name} del menú` : `Mostrar ${product.name} en el menú`}
+    />
   );
 }

@@ -1,19 +1,25 @@
 import * as React from "react";
-import IconButton from "@mui/material/IconButton";
 import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { Dialog, DialogContent } from "@mui/material";
 import ConfirmDeleteProduct from "./ConfirmDeleteProduct";
 import { Category, Product } from "@/src/schemas";
-import ToggleAvailabilityMobile from "../ui/TooglevailabilityMobile";
 import MoveProductButtons from "./MoveProductButtons";
+import { iconBtnCls, menuItemCls, menuItemDangerCls, menuItemsCls } from "./menuStyles";
 
 type ProductMenuProps = {
   setOpen: () => void;
   product: Product;
-  category: Category
+  category: Category;
+  /** false cuando hay filtros activos: el orden se calcula sobre la lista completa. */
+  canMove?: boolean;
 };
-export default function ProductMenu({ setOpen, product, category }: ProductMenuProps) {
+
+/**
+ * Menú de 3 puntos del producto: editar, mover (móvil) y eliminar.
+ * La disponibilidad ya se controla con el switch de la fila (visible también en móvil).
+ */
+export default function ProductMenu({ setOpen, product, category, canMove = true }: ProductMenuProps) {
   const [openDialog, setOpenDialog] = React.useState(false);
 
   const handleClickOpen = () => {
@@ -31,44 +37,25 @@ export default function ProductMenu({ setOpen, product, category }: ProductMenuP
   return (
     <>
       <Menu>
-        <MenuButton>
-          <IconButton aria-label="more" id="long-button" component="span">
-            <EllipsisVertical className="size-6" strokeWidth={2} />
-          </IconButton>
+        <MenuButton aria-label={`Más acciones de ${product.name}`} className={iconBtnCls}>
+          <EllipsisVertical className="size-5" strokeWidth={2} />
         </MenuButton>
 
-        <MenuItems
-          transition
-          anchor="top end"
-          className="bg-surface-base   border border-gray-200 shadow-md rounded-md"
-        >
+        <MenuItems transition anchor="bottom end" className={menuItemsCls}>
           <MenuItem>
-            <div
-              className="hover:bg-gray-200 border-b border-gray-300  p-4 flex text-gray-700 items-center w-full gap-1 cursor-pointer"
-              onClick={openForm} // abrir diálogo al hacer click
-            >
+            <button type="button" className={menuItemCls} onClick={openForm}>
               <Pencil className="size-4" strokeWidth={2} />
-
-              <span className="text-xs font-semibold">Ver producto</span>
-            </div>
+              Editar producto
+            </button>
           </MenuItem>
 
-          {/* Toogle button */}
-          <ToggleAvailabilityMobile product={product} />
-
-          {/* Move Button */}
-          <MoveProductButtons category={category} id={product.id} />
+          {canMove && <MoveProductButtons category={category} id={product.id} />}
 
           <MenuItem>
-            <div
-              className="flex items-center   p-4 hover:bg-gray-200 w-full gap-1 cursor-pointer"
-              onClick={handleClickOpen} // abrir diálogo al hacer click
-            >
-              <Trash2 className="text-red-600 size-4" />
-              <span className="text-red-500 text-xs font-semibold">
-                Eliminar
-              </span>
-            </div>
+            <button type="button" className={menuItemDangerCls} onClick={handleClickOpen}>
+              <Trash2 className="size-4" strokeWidth={2} />
+              Eliminar producto
+            </button>
           </MenuItem>
         </MenuItems>
       </Menu>
@@ -78,12 +65,9 @@ export default function ProductMenu({ setOpen, product, category }: ProductMenuP
         onClose={handleClose}
         aria-labelledby="alert-dialog-title"
         aria-describedby="alert-dialog-description"
+        slotProps={{ paper: { sx: { borderRadius: "24px", boxShadow: "var(--shadow-overlay)" } } }}
       >
-        <DialogContent
-          dividers={false}
-          sx={{ padding: 0 }}
-          className=" rounded-xl shadow-xl max-w-md w-full"
-        >
+        <DialogContent dividers={false} sx={{ padding: 0 }} className="w-full max-w-md">
           <ConfirmDeleteProduct product={product} setOpen={setOpenDialog} />
         </DialogContent>
       </Dialog>

@@ -1,17 +1,6 @@
 "use client";
 
-import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Switch,
-  TextField,
-  InputAdornment,
-  inputBaseClasses,
-} from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { useState } from "react";
-import { WrenchScrewdriverIcon } from "@heroicons/react/16/solid";
+import { Switch, TextField } from "@/components/ui/fluvi";
 import { Product } from "@/src/schemas";
 import OpenDrawerModifiersGroup from "../modifiersGroup/OpenDrawerModifiersGroup";
 import { useModifiersStore } from "@/store/useModifiersStore";
@@ -57,145 +46,86 @@ export default function OpcionesAvanzadas({
   onChange,
   product,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
-
   const modifiersGroup = useModifiersStore((state) => state.modifierGroups);
 
+  const handleSaleChange = (checked: boolean) => {
+    setFormData((prev: FormData) => ({
+      ...prev,
+      isOnSale: checked,
+    }));
+
+    onChange({
+      target: {
+        name: "isOnSale",
+        value: checked ? "true" : "false",
+        type: "checkbox",
+        checked,
+      },
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
+  };
+
   return (
-    <div className="space-y-12 pb-24">
-      {/* Sección: Estado de Venta / Ofertas */}
-      <section className="space-y-6">
-        <div className="flex items-center gap-4 border-l-[6px] border-[#E20A33] pl-6 py-1">
-          <div className="flex flex-col">
-            <h2 className="text-lg font-semibold text-gray-800">
-              Estado de Venta
-            </h2>
-            <span className="text-[10px] text-gray-400 font-inter font-semibold uppercase tracking-widest">
-              Pricing & Discounts
-            </span>
+    <>
+      {/* Oferta */}
+      <section className="flex flex-col gap-4 rounded-lg border border-line bg-surface-card p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-bold text-ink">Producto en oferta</h3>
+            <p className="text-xs text-ink-secondary">
+              Muestra un precio especial y el precio anterior tachado.
+            </p>
           </div>
+          <Switch checked={formData.isOnSale} onChange={handleSaleChange} aria-label="Producto en oferta" />
         </div>
 
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-widest block">
-                Producto en oferta
-              </label>
-              <p className="text-[10px] text-gray-400 font-medium">
-                Activa precios especiales por tiempo limitado
-              </p>
-            </div>
-
-            <Switch
-              name="isOnSale"
-              checked={formData.isOnSale}
-              sx={{
-                "& .MuiSwitch-switchBase.Mui-checked": {
-                  color: "#E20A33",
-                  "&:hover": { backgroundColor: "rgba(226, 10, 51, 0.08)" },
-                },
-                "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
-                  backgroundColor: "#E20A33",
-                },
-              }}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                setFormData((prev: FormData) => ({
-                  ...prev,
-                  isOnSale: checked,
-                }));
-
-                onChange({
-                  target: {
-                    name: "isOnSale",
-                    value: checked ? "true" : "false",
-                    type: "checkbox",
-                    checked,
-                  },
-                } as unknown as React.ChangeEvent<HTMLInputElement>);
-              }}
-            />
-          </div>
-
-          {formData.isOnSale && (
-            <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
-              <TextField
-                type="number"
-                fullWidth
-                variant="outlined"
-                name="discount"
-                label="Precio en Oferta"
-                placeholder="0.00"
-                value={formData.discount}
-                onChange={onChange}
-                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "14px" } }}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <span className="text-rose-600 font-bold">$</span>
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-            </div>
-          )}
-        </div>
+        {formData.isOnSale && (
+          <TextField
+            type="number"
+            inputMode="decimal"
+            name="discount"
+            label="Precio en oferta"
+            prefix="$"
+            placeholder="0"
+            min={0}
+            value={formData.discount}
+            onChange={onChange}
+          />
+        )}
       </section>
 
-      {/* Sección: Modificadores */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-4 border-l-[6px] border-gray-300 pl-6 py-1">
-            <div className="flex flex-col">
-              <h2 className="text-lg font-semibold text-gray-800">
-                Modificadores
-              </h2>
-              <span className="text-[10px] text-gray-400 font-inter font-semibold uppercase tracking-widest">
-                Extras & Accompaniments
-              </span>
-            </div>
+      {/* Modificadores */}
+      <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface-card p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-bold text-ink">Modificadores</h3>
+            <p className="text-xs text-ink-secondary">
+              Marca los grupos de extras que aplican a este producto.
+            </p>
           </div>
           <OpenDrawerModifiersGroup />
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
-          {modifiersGroup.map((group) => (
-            <div key={group.id} className="relative group/mod transition-all">
-              <ModifiersDetail product={product} modifiersGroup={group} />
-            </div>
-          ))}
-
-          {modifiersGroup.length === 0 && (
-            <div className="py-8 text-center bg-white border border-dashed border-gray-200 rounded-[24px]">
-              <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">
-                Sin modificadores vinculados
-              </p>
-            </div>
-          )}
-        </div>
+        {modifiersGroup.length > 0 ? (
+          <div className="overflow-hidden rounded-md border border-line">
+            {modifiersGroup.map((group) => (
+              <ModifiersDetail key={group.id} product={product} modifiersGroup={group} />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-md border border-dashed border-line-strong px-4 py-5 text-center text-[13px] text-ink-secondary">
+            Aún no tienes grupos de modificadores. Créalos en «Gestionar».
+          </p>
+        )}
       </section>
 
-      {/* Sección: Receta */}
-      <section className="space-y-6">
-        <div className="flex items-center gap-4 border-l-[6px] border-gray-300 pl-6 py-1">
-          <div className="flex flex-col">
-            <h2 className="text-lg font-semibold text-gray-800">
-              Gestor de Receta
-            </h2>
-            <span className="text-[10px] text-gray-400 font-inter font-semibold uppercase tracking-widest">
-              Inventory & Cost Control
-            </span>
-          </div>
-        </div>
+      {/* Receta y costeo */}
+      <section className="rounded-lg border border-line bg-surface-card p-5">
         <RecipeManager
           productId={product.id}
           initialRecipe={product.recipeItems}
           productPrice={formData.price}
         />
       </section>
-    </div>
+    </>
   );
 }

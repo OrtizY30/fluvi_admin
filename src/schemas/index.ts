@@ -11,9 +11,8 @@ export const RegisterShcema = z
       .string()
       .min(8, { message: "Tu contraseña debe tener minimo 8 caracteres." }),
     password_confirmation: z.string(),
-    subscriptionType: z
-      .string()
-      .min(1, { message: "Debes elegir una suscriptción." }),
+    // El plan lo asigna el backend (SIGNUP_PLAN); el formulario ya no lo envía.
+    subscriptionType: z.string().optional(),
     phone: z
       .string()
       .min(1, { message: "Tu número de telefono es obligatorio." }),

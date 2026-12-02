@@ -1,26 +1,22 @@
-
 type FluviToastProps = {
   type: "success" | "error" | "info" | "warning";
   msg: string;
 };
 
+const TITLES: Record<FluviToastProps["type"], string> = {
+  success: "¡Listo!",
+  error: "Algo salió mal",
+  info: "Aviso",
+  warning: "Atención",
+};
+
+/** Contenido de los toasts (react-toastify pone el ícono y el color de estado). */
 export function FluviToast({ type, msg }: FluviToastProps) {
-
   return (
-    <div
-      className={`relative bg-transparent gap-1 flex items-star w-full `}
-    >
-      <div className="flex-1 min-w-0">
-        {type === "success" ? (
-          <h1 className="text-md font-bold text-black">
-            Operación Exitosa
-          </h1>
-        ) : (
-          <h1 className="text-md font-bold  text-black ">Error</h1>
-        )}
-
-        <p className="text-xs font-light"> {msg}</p>
-        {/* </div> */}
+    <div className="flex w-full items-start gap-1 bg-transparent">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-ink">{TITLES[type]}</p>
+        <p className="text-xs text-ink-secondary">{msg}</p>
       </div>
     </div>
   );

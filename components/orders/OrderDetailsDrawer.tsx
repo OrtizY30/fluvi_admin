@@ -1,19 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Drawer, IconButton, Divider, Button } from "@mui/material";
+import { useEffect, useState, type ReactNode } from "react";
 import {
-  X,
-  CheckCircle,
+  Check,
   CheckSquare,
   XCircle,
   ChevronDown,
   ChevronUp,
-  TrendingUp,
   AlertTriangle,
   Printer,
-  Store,
   Loader2,
+  StickyNote,
 } from "lucide-react";
 import { Order, OrderStockMovement } from "@/src/schemas";
 import {
@@ -21,6 +18,7 @@ import {
   MissingStockItem,
 } from "@/actions/orders/order-actions";
 import { useBusinessStore } from "@/store/useBusinessStore";
+import { Badge, Button, Card, SideDrawer, type BadgeTone } from "@/components/ui/fluvi";
 import OrderTicketPrint from "./OrderTicketPrint";
 import {
   formatDateInTimezone,
@@ -29,8 +27,10 @@ import {
   getOrderItemModifiers,
   getOrderItemProductName,
   getOrderItemVariantName,
+  getOrderTicketLabel,
   getSafeTimezone,
 } from "./order-utils";
+import { ORDER_STATUS_META } from "./order-status";
 
 type StockErrorInfo = {
   error: string;
@@ -90,18 +90,68 @@ function groupStockMovements(
   return Array.from(byKey.values());
 }
 
-function getMovementTypeLabel(type: string): string {
+function getMovementTypeMeta(type: string): { label: string; tone: BadgeTone } {
   switch (type) {
     case "SALE":
-      return "Descontado";
+      return { label: "Descontado", tone: "info" };
     case "INVENTORY_IN":
     case "ADJUSTMENT":
-      return "Devuelto";
+      return { label: "Devuelto", tone: "success" };
     case "WASTE":
-      return "Merma";
+      return { label: "Merma", tone: "danger" };
     default:
-      return type;
+      return { label: type, tone: "neutral" };
   }
+}
+
+const money = (value: number) => `$${value.toLocaleString()}`;
+const formatQty = (q: number) => (Number.isInteger(q) ? String(q) : q.toFixed(1));
+
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-1.5 text-sm">
+      <span className="shrink-0 text-ink-secondary">{label}</span>
+      <span className="min-w-0 text-right font-semibold text-ink">{children}</span>
+    </div>
+  );
+}
+
+function InfoCell({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-ink-secondary">{label}</p>
+      <p className="truncate text-sm font-bold text-ink">{children}</p>
+    </div>
+  );
+}
+
+function IngredientRow({
+  name,
+  quantity,
+  badge,
+  cost,
+}: {
+  name: string;
+  quantity: string;
+  badge?: { label: string; tone: BadgeTone };
+  cost?: string;
+}) {
+  return (
+    <li className="flex items-center justify-between gap-2 rounded-sm bg-surface-muted px-3 py-2 text-xs">
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate font-semibold text-ink">{name}</span>
+        {badge && (
+          <Badge tone={badge.tone} dot={false}>
+            {badge.label}
+          </Badge>
+        )}
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <span className="font-extrabold text-ink">{quantity}</span>
+        {cost && <span className="text-ink-secondary">({cost})</span>}
+      </span>
+    </li>
+  );
 }
 
 export default function OrderDetailsDrawer({
@@ -263,517 +313,355 @@ export default function OrderDetailsDrawer({
     window.print();
   };
 
+  const status = ORDER_STATUS_META[displayOrder.status];
+  const subtitle = [
+    displayOrder.ticketNumber ? `Ref: #${displayOrder.id}` : null,
+    formatTimeInTimezone(displayOrder.createdAt, businessTimezone),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const marginPercent =
+    displayOrder.total > 0 ? ((profit / displayOrder.total) * 100).toFixed(0) : "0";
+
+  const footer = (
+    <>
+      <Button variant="ghost" onClick={onClose}>
+        Cerrar
+      </Button>
+      <div className="ml-auto flex flex-wrap justify-end gap-2.5">
+        {displayOrder.status === "PENDING" && (
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => onRequestCancel(displayOrder)}
+              disabled={isLoading}
+            >
+              Rechazar
+            </Button>
+            <Button
+              icon={<Check className="size-4" />}
+              onClick={async () => {
+                const ok = await handleConfirm(displayOrder.id);
+                if (ok) onClose();
+              }}
+              loading={isLoading}
+            >
+              {isLoading ? "Aplicando..." : "Confirmar"}
+            </Button>
+          </>
+        )}
+
+        {displayOrder.status === "CONFIRMED" && (
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => onRequestCancel(displayOrder)}
+              disabled={isLoading}
+            >
+              Cancelar
+            </Button>
+            <Button
+              icon={<CheckSquare className="size-4" />}
+              onClick={async () => {
+                const ok = await handleUpdateStatus(displayOrder.id, "DELIVERED");
+                if (ok) onClose();
+              }}
+              loading={isLoading}
+            >
+              {isLoading ? "Aplicando..." : "Entregar"}
+            </Button>
+          </>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <>
-      <Drawer
+      <SideDrawer
         open={open}
         onClose={onClose}
-        anchor="right"
-        PaperProps={{
-          sx: { overflow: "hidden" },
-        }}
+        width={520}
+        title={
+          <span className="flex items-center gap-2">
+            <span className="truncate">{getOrderTicketLabel(displayOrder)}</span>
+            <Badge tone={status.tone}>{status.label}</Badge>
+            {isLoadingDetail && (
+              <Loader2
+                className="size-4 shrink-0 animate-spin text-ink-disabled"
+                aria-label="Cargando detalle"
+              />
+            )}
+          </span>
+        }
+        subtitle={subtitle}
+        headerActions={
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Printer className="size-4" />}
+            onClick={handlePrintTicket}
+            aria-label="Imprimir comanda"
+          >
+            <span className="hidden sm:inline">Imprimir comanda</span>
+          </Button>
+        }
+        footer={footer}
       >
-        <div className="flex md:w-xl w-screen flex-col h-full bg-slate-50">
-          {/* Header */}
-          <div className="flex justify-between items-center px-4 py-4 shadow-sm bg-white z-10 gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <p className="font-bold text-lg text-gray-800 flex items-baseline gap-2 truncate">
-                <span>
-                  {displayOrder.ticketNumber
-                    ? `Ticket #${String(displayOrder.ticketNumber).padStart(2, "0")}`
-                    : `Pedido #${displayOrder.id}`}
-                </span>
-                {displayOrder.ticketNumber && (
-                  <span className="text-xs font-semibold text-gray-400">
-                    (Ref: #{displayOrder.id})
-                  </span>
-                )}
-              </p>
-              {isLoadingDetail && (
-                <Loader2
-                  size={15}
-                  className="animate-spin text-gray-400 shrink-0"
-                  aria-label="Cargando detalle"
-                />
+        <div className="flex flex-col gap-4">
+          {/* Error de stock insuficiente (C4) */}
+          {stockError && stockError.missing.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-md bg-danger-soft p-4 text-danger">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <AlertTriangle className="size-4 shrink-0" />
+                <span>{stockError.error}</span>
+              </div>
+              <ul className="list-disc space-y-1 pl-5 text-xs">
+                {stockError.missing.map((m, idx) => (
+                  <li key={`${m.ingredient}-${idx}`}>
+                    <span className="font-semibold">{m.ingredient}:</span> requiere{" "}
+                    {m.required}, disponible {m.available}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Motivo de cancelación (R5) */}
+          {displayOrder.cancelReason && (
+            <div className="flex flex-col gap-1 rounded-md bg-danger-soft p-4 text-danger">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
+                <XCircle className="size-4 shrink-0" />
+                <span>Motivo de cancelación</span>
+              </div>
+              <p className="whitespace-pre-line text-sm">{displayOrder.cancelReason}</p>
+            </div>
+          )}
+
+          {/* Datos del cliente */}
+          <Card title="Datos del cliente">
+            <div className="divide-y divide-line">
+              <InfoRow label="Nombre">{displayOrder.customerName || "Cliente"}</InfoRow>
+              {displayOrder.customerPhone && (
+                <InfoRow label="Teléfono">{displayOrder.customerPhone}</InfoRow>
+              )}
+              {displayOrder.customerEmail && (
+                <InfoRow label="Correo">{displayOrder.customerEmail}</InfoRow>
+              )}
+              {displayOrder.address && (
+                <InfoRow label="Dirección">{displayOrder.address}</InfoRow>
               )}
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<Printer size={15} />}
-                onClick={handlePrintTicket}
-                sx={{
-                  borderRadius: 2,
-                  textTransform: "none",
-                  fontWeight: "bold",
-                  color: "#374151",
-                  borderColor: "#d1d5db",
-                  "&:hover": {
-                    borderColor: "#9ca3af",
-                    bgcolor: "#f9fafb",
-                  },
-                }}
-              >
-                Imprimir comanda
-              </Button>
-              <IconButton component="span" onClick={onClose} edge="end">
-                <X strokeWidth={1.5} className="text-black size-6" />
-              </IconButton>
-            </div>
-          </div>
-
-          {/* Contenido (Scrollable) */}
-          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-            {/* Error de stock insuficiente (C4) */}
-            {stockError && stockError.missing.length > 0 && (
-              <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
-                  <AlertTriangle size={16} className="shrink-0" />
-                  <span>{stockError.error}</span>
+            {displayOrder.notes && (
+              <div className="mt-3 flex items-start gap-2 rounded-sm bg-surface-muted p-3 text-sm text-ink">
+                <StickyNote className="mt-0.5 size-4 shrink-0 text-ink-secondary" />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-ink-secondary">Notas del pedido</p>
+                  <p className="whitespace-pre-line">{displayOrder.notes}</p>
                 </div>
-                <ul className="text-xs text-rose-800 space-y-1 pl-5 list-disc">
-                  {stockError.missing.map((m, idx) => (
-                    <li key={`${m.ingredient}-${idx}`}>
-                      <span className="font-semibold">{m.ingredient}:</span>{" "}
-                      requiere {m.required}, disponible {m.available}
-                    </li>
-                  ))}
-                </ul>
               </div>
             )}
+          </Card>
 
-            {/* Motivo de cancelación (R5) */}
-            {displayOrder.cancelReason && (
-              <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-1">
-                <div className="flex items-center gap-2 text-rose-700 font-bold text-xs uppercase tracking-wide">
-                  <XCircle size={15} className="shrink-0" />
-                  <span>Motivo de cancelación</span>
-                </div>
-                <p className="text-sm text-rose-900 whitespace-pre-line">
-                  {displayOrder.cancelReason}
-                </p>
-              </div>
-            )}
-
-            {/* Información del Cliente */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-              <h3 className="font-bold text-gray-800 mb-3 border-b pb-2">
-                Datos del Cliente
-              </h3>
-              <div className="space-y-2 text-sm text-gray-700">
-                <p>
-                  <span className="font-semibold">Nombre:</span>{" "}
-                  {displayOrder.customerName || "Cliente"}
-                </p>
-                {displayOrder.customerPhone && (
-                  <p>
-                    <span className="font-semibold">Teléfono:</span>{" "}
-                    {displayOrder.customerPhone}
-                  </p>
-                )}
-                {displayOrder.address && (
-                  <p>
-                    <span className="font-semibold">Dirección:</span>{" "}
-                    {displayOrder.address}
-                  </p>
-                )}
-                {displayOrder.notes && (
-                  <div className="mt-3 bg-yellow-50 p-3 rounded-lg border border-yellow-200">
-                    <p className="font-bold text-yellow-800 text-xs uppercase mb-1">
-                      Notas del pedido
-                    </p>
-                    <p className="text-yellow-900 whitespace-pre-line">
-                      {displayOrder.notes}
-                    </p>
-                  </div>
-                )}
-              </div>
+          {/* Información del pedido */}
+          <Card title="Información del pedido">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+              {displayOrder.branch?.name && (
+                <InfoCell label="Sucursal">{displayOrder.branch.name}</InfoCell>
+              )}
+              <InfoCell label="Fecha">
+                {formatDateInTimezone(displayOrder.createdAt, businessTimezone)}
+              </InfoCell>
+              <InfoCell label="Hora">
+                {formatTimeInTimezone(displayOrder.createdAt, businessTimezone)}
+              </InfoCell>
+              <InfoCell label="Método de pago">
+                {displayOrder.paymentMethod || "No especificado"}
+              </InfoCell>
+              <InfoCell label="Estado">{status.label}</InfoCell>
+              {displayOrder.confirmedAt && (
+                <InfoCell label="Confirmado">
+                  {formatDateTimeInTimezone(displayOrder.confirmedAt, businessTimezone)}
+                </InfoCell>
+              )}
+              {displayOrder.deliveredAt && (
+                <InfoCell label="Entregado">
+                  {formatDateTimeInTimezone(displayOrder.deliveredAt, businessTimezone)}
+                </InfoCell>
+              )}
+              {displayOrder.cancelledAt && (
+                <InfoCell label="Cancelado">
+                  {formatDateTimeInTimezone(displayOrder.cancelledAt, businessTimezone)}
+                </InfoCell>
+              )}
             </div>
+          </Card>
 
-            {/* Información Adicional */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-              <h3 className="font-bold text-gray-800 mb-3 border-b pb-2">
-                Información de Pedido
-              </h3>
-              <div className="space-y-2 text-sm text-gray-700">
-                {displayOrder.branch?.name && (
-                  <p className="flex items-center gap-1.5">
-                    <Store size={14} className="text-gray-400 shrink-0" />
-                    <span className="font-semibold">Sucursal:</span>{" "}
-                    <span>{displayOrder.branch.name}</span>
-                  </p>
-                )}
-                <p>
-                  <span className="font-semibold">Fecha:</span>{" "}
-                  {formatDateInTimezone(displayOrder.createdAt, businessTimezone)}
-                </p>
-                <p>
-                  <span className="font-semibold">Hora:</span>{" "}
-                  {formatTimeInTimezone(displayOrder.createdAt, businessTimezone)}
-                </p>
-                {displayOrder.confirmedAt && (
-                  <p>
-                    <span className="font-semibold">Confirmado:</span>{" "}
-                    {formatDateTimeInTimezone(
-                      displayOrder.confirmedAt,
-                      businessTimezone
-                    )}
-                  </p>
-                )}
-                {displayOrder.deliveredAt && (
-                  <p>
-                    <span className="font-semibold">Entregado:</span>{" "}
-                    {formatDateTimeInTimezone(
-                      displayOrder.deliveredAt,
-                      businessTimezone
-                    )}
-                  </p>
-                )}
-                {displayOrder.cancelledAt && (
-                  <p>
-                    <span className="font-semibold">Cancelado:</span>{" "}
-                    {formatDateTimeInTimezone(
-                      displayOrder.cancelledAt,
-                      businessTimezone
-                    )}
-                  </p>
-                )}
-                <p>
-                  <span className="font-semibold">Método de pago:</span>{" "}
-                  {displayOrder.paymentMethod || "No especificado"}
-                </p>
-                <p>
-                  <span className="font-semibold">Estado:</span>{" "}
-                  {displayOrder.status === "PENDING"
-                    ? "Pendiente"
-                    : displayOrder.status === "CONFIRMED"
-                      ? "Confirmado"
-                      : displayOrder.status === "DELIVERED"
-                        ? "Entregado"
-                        : "Cancelado"}
-                </p>
-              </div>
-            </div>
+          {/* Productos */}
+          <Card title={`Productos (${displayOrder.items.length})`}>
+            <ul className="flex flex-col divide-y divide-line">
+              {displayOrder.items.map((item, idx) => {
+                const productName = getOrderItemProductName(item);
+                const variantName = getOrderItemVariantName(item);
+                const modifiers = getOrderItemModifiers(item);
 
-            {/* Detalle de Productos */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-              <h3 className="font-bold text-gray-800 mb-4 border-b pb-2">
-                Productos ({displayOrder.items.length})
-              </h3>
-
-              <div className="space-y-4">
-                {displayOrder.items.map((item, idx) => {
-                  const productName = getOrderItemProductName(item);
-                  const variantName = getOrderItemVariantName(item);
-                  const modifiers = getOrderItemModifiers(item);
-
-                  return (
-                    <div
-                      key={item.id ?? `${item.productId ?? "deleted"}-${idx}`}
-                      className="flex justify-between items-start text-sm border-b border-gray-100 pb-3 last:border-0 last:pb-0 gap-3"
-                    >
-                      <div className="flex gap-3 min-w-0">
-                        <span className="font-black text-brand-primary bg-brand-primary/10 px-2 py-0.5 rounded-md h-fit shrink-0">
-                          {item.quantity}x
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-bold text-gray-800">{productName}</p>
-
-                          {(variantName || modifiers.length > 0) && (
-                            <div className="text-xs text-gray-500 mt-1.5 space-y-1">
-                              {variantName && (
-                                <p className="font-medium text-gray-600">
-                                  • {variantName}
-                                </p>
-                              )}
-                              {modifiers.map((mod, i) => (
-                                <p key={`${mod.name}-${i}`}>
-                                  + {mod.name}
-                                  {typeof mod.price === "number" && mod.price > 0
-                                    ? ` ($${mod.price.toLocaleString()})`
-                                    : ""}
-                                </p>
-                              ))}
-                            </div>
-                          )}
-
-                          {item.notes && (
-                            <p className="mt-1.5 inline-block text-xs font-semibold text-amber-900 bg-amber-100/90 border border-amber-200 px-2 py-0.5 rounded-md">
-                              Nota: {item.notes}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <span className="font-bold text-gray-700 whitespace-nowrap">
-                        ${item.subtotal.toLocaleString()}
+                return (
+                  <li
+                    key={item.id ?? `${item.productId ?? "deleted"}-${idx}`}
+                    className="flex items-start justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0"
+                  >
+                    <div className="flex min-w-0 gap-2">
+                      <span className="w-7 shrink-0 font-extrabold text-brand-primary">
+                        {item.quantity}×
                       </span>
+                      <div className="min-w-0">
+                        <p className="font-bold text-ink">{productName}</p>
+                        {variantName && (
+                          <p className="text-xs text-ink-secondary">{variantName}</p>
+                        )}
+                        {modifiers.map((mod, i) => (
+                          <p key={`${mod.name}-${i}`} className="text-xs text-ink-secondary">
+                            + {mod.name}
+                            {typeof mod.price === "number" && mod.price > 0
+                              ? ` (${money(mod.price)})`
+                              : ""}
+                          </p>
+                        ))}
+                        {item.notes && (
+                          <p className="mt-1 text-xs font-semibold text-warning">
+                            Nota: {item.notes}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
+                    <span className="whitespace-nowrap font-bold text-ink">
+                      {money(item.subtotal)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
 
-              <Divider className="my-4 border-dashed" />
-
-              <div className="flex justify-between items-center text-lg">
-                <span className="font-bold text-gray-500 uppercase text-sm">
-                  Total
-                </span>
-                <span className="font-black text-brand-primary text-2xl">
-                  ${displayOrder.total.toLocaleString()}
-                </span>
-              </div>
+            {/* TODO(diseño): requiere backend — el pedido no expone costo de domicilio por separado. */}
+            <div className="mt-4 flex items-center justify-between border-t border-dashed border-line-strong pt-4">
+              <span className="text-sm font-bold text-ink-secondary">Total</span>
+              <span className="text-2xl font-extrabold text-ink">{money(displayOrder.total)}</span>
             </div>
+          </Card>
 
-            {/* Insumos y Rentabilidad (costos/margen ocultos tras toggle cerrado por defecto) */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
-              <button
-                type="button"
+          {/* Rentabilidad (costos/margen ocultos tras toggle cerrado por defecto) */}
+          <Card
+            title="Rentabilidad"
+            actions={
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setShowProfitability((prev) => !prev)}
                 aria-expanded={showProfitability}
-                className="w-full flex items-center justify-between text-left font-bold text-sm text-gray-700 hover:text-brand-primary transition-colors cursor-pointer"
+                iconRight={
+                  showProfitability ? (
+                    <ChevronUp className="size-4" />
+                  ) : (
+                    <ChevronDown className="size-4" />
+                  )
+                }
               >
-                <span className="flex items-center gap-2">
-                  <TrendingUp size={16} className="text-gray-400" />
-                  Ver rentabilidad
-                </span>
-                {showProfitability ? (
-                  <ChevronUp size={18} className="text-gray-400" />
-                ) : (
-                  <ChevronDown size={18} className="text-gray-400" />
-                )}
-              </button>
-
-              {showProfitability && (
-                <div className="pt-3 border-t border-gray-100 space-y-4">
-                  {/* Indicadores Financieros */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-slate-50/70 p-3 rounded-xl border border-slate-100">
-                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                        Costo Insumos (COGS)
-                      </p>
-                      <p className="font-black text-gray-700 text-sm mt-0.5">
-                        ${totalCost.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="bg-slate-50/70 p-3 rounded-xl border border-slate-100">
-                      <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                        Margen Estimado
-                      </p>
-                      <p
-                        className={`font-black text-xs mt-0.5 ${
-                          profit >= 0 ? "text-green-600" : "text-red-600"
-                        }`}
-                      >
-                        ${profit.toLocaleString()} (
-                        {displayOrder.total > 0
-                          ? ((profit / displayOrder.total) * 100).toFixed(0)
-                          : 0}
-                        %)
-                      </p>
-                    </div>
+                {showProfitability ? "Ocultar" : "Ver"}
+              </Button>
+            }
+          >
+            {showProfitability && (
+              <div className="flex flex-col gap-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-md bg-surface-muted p-3">
+                    <p className="text-xs text-ink-secondary">Costo de insumos (COGS)</p>
+                    <p className="text-base font-extrabold text-ink">{money(totalCost)}</p>
                   </div>
-
-                  {/* Insumos Descontados (stockMovements reales para confirmados) */}
-                  <div>
-                    <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
-                      {isConfirmedOrDelivered
-                        ? "Insumos descontados:"
-                        : displayOrder.status === "CANCELLED"
-                          ? "Movimientos de inventario:"
-                          : "Detalle de Materia Prima (estimado):"}
-                    </h4>
-
-                    {isLoadingDetail ? (
-                      <div className="flex items-center gap-2 text-xs text-gray-400 py-2">
-                        <Loader2 size={14} className="animate-spin" />
-                        <span>Cargando insumos del pedido...</span>
-                      </div>
-                    ) : detailError && isConfirmedOrDelivered && saleMovements.length === 0 ? (
-                      <p className="text-xs text-rose-500">{detailError}</p>
-                    ) : isConfirmedOrDelivered ? (
-                      saleMovements.length === 0 ? (
-                        <p className="text-xs text-gray-400 italic">
-                          No se registraron movimientos de insumos descontados para este pedido.
-                        </p>
-                      ) : (
-                        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                          {saleMovements.map((mov, idx) => (
-                            <div
-                              key={`${mov.ingredientName}-${idx}`}
-                              className="flex justify-between items-center text-xs bg-slate-50/40 p-2 rounded-lg border border-slate-100 hover:bg-slate-50 transition-all gap-2"
-                            >
-                              <span className="font-semibold text-gray-600 truncate">
-                                {mov.ingredientName}
-                              </span>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="font-black text-brand-primary">
-                                  {Number.isInteger(mov.quantity)
-                                    ? mov.quantity
-                                    : mov.quantity.toFixed(1)}
-                                  {mov.unit ? ` ${mov.unit.toLowerCase()}` : ""}
-                                </span>
-                                {mov.hasCost && mov.totalCost > 0 && (
-                                  <span className="text-[11px] text-gray-400 font-medium">
-                                    (${mov.totalCost.toLocaleString()})
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )
-                    ) : displayOrder.status === "CANCELLED" ? (
-                      allGroupedMovements.length === 0 ? (
-                        <p className="text-xs text-gray-400 italic">
-                          No hay movimientos de inventario registrados para este pedido.
-                        </p>
-                      ) : (
-                        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                          {allGroupedMovements.map((mov, idx) => (
-                            <div
-                              key={`${mov.type}-${mov.ingredientName}-${idx}`}
-                              className="flex justify-between items-center text-xs bg-slate-50/40 p-2 rounded-lg border border-slate-100 gap-2"
-                            >
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="font-semibold text-gray-600 truncate">
-                                  {mov.ingredientName}
-                                </span>
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">
-                                  {getMovementTypeLabel(mov.type)}
-                                </span>
-                              </div>
-                              <span className="font-black text-brand-primary shrink-0">
-                                {Number.isInteger(mov.quantity)
-                                  ? mov.quantity
-                                  : mov.quantity.toFixed(1)}
-                                {mov.unit ? ` ${mov.unit.toLowerCase()}` : ""}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )
-                    ) : estimatedIngredients.length === 0 ? (
-                      <p className="text-xs text-gray-400 italic">
-                        No hay recetas asociadas a este pedido.
-                      </p>
-                    ) : (
-                      <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                        {estimatedIngredients.map((ing, idx) => (
-                          <div
-                            key={`${ing.name}-${idx}`}
-                            className="flex justify-between items-center text-xs bg-slate-50/40 p-2 rounded-lg border border-slate-100 hover:bg-slate-50 transition-all"
-                          >
-                            <span className="font-semibold text-gray-600">
-                              {ing.name}
-                            </span>
-                            <span className="font-black text-brand-primary">
-                              {ing.quantity.toFixed(1)} {ing.unit.toLowerCase()}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                  <div className="rounded-md bg-surface-muted p-3">
+                    <p className="text-xs text-ink-secondary">Margen estimado</p>
+                    <p
+                      className={`text-base font-extrabold ${
+                        profit >= 0 ? "text-success" : "text-danger"
+                      }`}
+                    >
+                      {money(profit)} ({marginPercent}%)
+                    </p>
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
 
-          {/* Footer con Acciones */}
-          <div className="p-4 bg-white border-t border-gray-200 shadow-sm flex flex-wrap justify-end gap-2.5 z-10">
-            <Button
-              variant="text"
-              onClick={onClose}
-              color="inherit"
-              sx={{ fontWeight: "bold", textTransform: "none" }}
-            >
-              Cerrar
-            </Button>
+                <div>
+                  <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-secondary">
+                    {isConfirmedOrDelivered
+                      ? "Insumos descontados"
+                      : displayOrder.status === "CANCELLED"
+                        ? "Movimientos de inventario"
+                        : "Materia prima (estimado)"}
+                  </h4>
 
-            {displayOrder.status === "PENDING" && (
-              <>
-                <Button
-                  variant="outlined"
-                  color="error"
-                  startIcon={<XCircle size={18} />}
-                  onClick={() => onRequestCancel(displayOrder)}
-                  disabled={isLoading}
-                  sx={{
-                    borderRadius: 2,
-                    px: 2.5,
-                    textTransform: "none",
-                    fontWeight: "bold",
-                  }}
-                >
-                  Rechazar
-                </Button>
-                <Button
-                  variant="contained"
-                  startIcon={<CheckCircle size={18} />}
-                  onClick={async () => {
-                    const ok = await handleConfirm(displayOrder.id);
-                    if (ok) onClose();
-                  }}
-                  disabled={isLoading}
-                  sx={{
-                    bgcolor: "brand.primary",
-                    borderRadius: 2,
-                    px: 3,
-                    textTransform: "none",
-                    fontWeight: "bold",
-                    "&:hover": { bgcolor: "brand.hover" },
-                  }}
-                >
-                  {isLoading ? "Aplicando..." : "Confirmar"}
-                </Button>
-              </>
+                  {isLoadingDetail ? (
+                    <div className="flex items-center gap-2 py-2 text-xs text-ink-secondary">
+                      <Loader2 className="size-3.5 animate-spin" />
+                      <span>Cargando insumos del pedido...</span>
+                    </div>
+                  ) : detailError && isConfirmedOrDelivered && saleMovements.length === 0 ? (
+                    <p className="text-xs text-danger">{detailError}</p>
+                  ) : isConfirmedOrDelivered ? (
+                    saleMovements.length === 0 ? (
+                      <p className="text-xs italic text-ink-secondary">
+                        No se registraron movimientos de insumos descontados para este pedido.
+                      </p>
+                    ) : (
+                      <ul className="flex max-h-48 flex-col gap-1.5 overflow-y-auto pr-1">
+                        {saleMovements.map((mov, idx) => (
+                          <IngredientRow
+                            key={`${mov.ingredientName}-${idx}`}
+                            name={mov.ingredientName}
+                            badge={getMovementTypeMeta(mov.type)}
+                            quantity={`${formatQty(mov.quantity)}${mov.unit ? ` ${mov.unit.toLowerCase()}` : ""}`}
+                            cost={mov.hasCost && mov.totalCost > 0 ? money(mov.totalCost) : undefined}
+                          />
+                        ))}
+                      </ul>
+                    )
+                  ) : displayOrder.status === "CANCELLED" ? (
+                    allGroupedMovements.length === 0 ? (
+                      <p className="text-xs italic text-ink-secondary">
+                        No hay movimientos de inventario registrados para este pedido.
+                      </p>
+                    ) : (
+                      <ul className="flex max-h-48 flex-col gap-1.5 overflow-y-auto pr-1">
+                        {allGroupedMovements.map((mov, idx) => (
+                          <IngredientRow
+                            key={`${mov.type}-${mov.ingredientName}-${idx}`}
+                            name={mov.ingredientName}
+                            badge={getMovementTypeMeta(mov.type)}
+                            quantity={`${formatQty(mov.quantity)}${mov.unit ? ` ${mov.unit.toLowerCase()}` : ""}`}
+                          />
+                        ))}
+                      </ul>
+                    )
+                  ) : estimatedIngredients.length === 0 ? (
+                    <p className="text-xs italic text-ink-secondary">
+                      No hay recetas asociadas a este pedido.
+                    </p>
+                  ) : (
+                    <ul className="flex max-h-48 flex-col gap-1.5 overflow-y-auto pr-1">
+                      {estimatedIngredients.map((ing, idx) => (
+                        <IngredientRow
+                          key={`${ing.name}-${idx}`}
+                          name={ing.name}
+                          quantity={`${ing.quantity.toFixed(1)} ${ing.unit.toLowerCase()}`}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
             )}
-
-            {displayOrder.status === "CONFIRMED" && (
-              <>
-                <Button
-                  variant="outlined"
-                  color="error"
-                  startIcon={<XCircle size={18} />}
-                  onClick={() => onRequestCancel(displayOrder)}
-                  disabled={isLoading}
-                  sx={{
-                    borderRadius: 2,
-                    px: 2.5,
-                    textTransform: "none",
-                    fontWeight: "bold",
-                  }}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  variant="contained"
-                  color="success"
-                  startIcon={<CheckSquare size={18} />}
-                  onClick={async () => {
-                    const ok = await handleUpdateStatus(
-                      displayOrder.id,
-                      "DELIVERED"
-                    );
-                    if (ok) onClose();
-                  }}
-                  disabled={isLoading}
-                  sx={{
-                    borderRadius: 2,
-                    px: 3,
-                    boxShadow: "none",
-                    textTransform: "none",
-                    fontWeight: "bold",
-                  }}
-                >
-                  {isLoading ? "Aplicando..." : "Entregar"}
-                </Button>
-              </>
-            )}
-          </div>
+          </Card>
         </div>
-      </Drawer>
+      </SideDrawer>
 
       {/* Vista imprimible de comanda (80mm), solo visible en @media print */}
       {open && (

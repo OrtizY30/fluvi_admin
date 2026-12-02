@@ -1,14 +1,15 @@
 import React, { useActionState, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { uploadBanner } from "@/actions/profile/upload-banner-action";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 type BannerResetFormProps = {
-    imageUrl: string;
+  imageUrl: string;
   setImageUrl: (url: string) => void;
-}
-export default function BannerResetForm({imageUrl, setImageUrl }: BannerResetFormProps) {
+};
+export default function BannerResetForm({ imageUrl, setImageUrl }: BannerResetFormProps) {
   const [banner, setBanner] = useState("");
-  const [state, dispatch] = useActionState(uploadBanner, {
+  const [state, dispatch, isPending] = useActionState(uploadBanner, {
     errors: [],
     success: "",
     data: {
@@ -23,13 +24,16 @@ export default function BannerResetForm({imageUrl, setImageUrl }: BannerResetFor
     },
   });
   return (
-    <>
-      <form action={dispatch}>
-        <input type="hidden" defaultValue={banner} name="banner" id="banner" />
-        <button disabled={!imageUrl} type="submit" className=" text-md rounded-md p-2 px-3 cursor-pointer bg-brand-primary hover:bg-neutral-700 text-white transition-colors disabled:opacity-50">
-          Eliminar
-        </button>
-      </form>
-    </>
+    <form action={dispatch}>
+      <input type="hidden" defaultValue={banner} name="banner" id="banner" />
+      <button
+        disabled={!imageUrl || isPending}
+        type="submit"
+        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[13px] font-bold text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Trash2 className="size-4" strokeWidth={2} />
+        Eliminar
+      </button>
+    </form>
   );
 }

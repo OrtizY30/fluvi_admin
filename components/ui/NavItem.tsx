@@ -1,96 +1,71 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowRightStartOnRectangleIcon,
-  Cog6ToothIcon,
-} from "@heroicons/react/24/outline";
-import { IoStorefrontOutline } from "react-icons/io5";
-import {
-  Clock3,
-  Hamburger,
-  Headset,
-  Layers,
-  LinkIcon,
-  Package,
-  QrCode,
-  ShoppingCart,
-  TvMinimal,
-  UserRound,
-  TrendingUp,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { cn } from "@/components/ui/fluvi";
+
+/** Pill roja con número (contador de pedidos pendientes). */
+export function NavCount({ count, className }: { count: number; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1.5 text-[11px] font-bold leading-none text-white",
+        className,
+      )}
+      aria-label={`${count} pendientes`}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 
 type NavItemProps = {
-  link: string;
+  href: string;
   label: string;
+  icon: LucideIcon;
+  active?: boolean;
+  count?: number | null;
+  /** Modo sidebar colapsado: botón 44×44 solo con ícono y tooltip. */
+  collapsed?: boolean;
+  onNavigate?: () => void;
 };
 
-export default function NavItem({ link, label }: NavItemProps) {
-  const pathname = usePathname();
-  const currentRoute = pathname.split("/")[2];
-  const isActive = currentRoute === link;
-  const getIcon = (type: string) => {
-    switch (type) {
-      case "productos":
-        return <Hamburger className="size-5" strokeWidth={2} />;
+/** Item de navegación sin subopciones (Figma: sidebar "Propuesta A · Claro"). */
+export default function NavItem({ href, label, icon: Icon, active, count, collapsed, onNavigate }: NavItemProps) {
+  const hasCount = typeof count === "number" && count > 0;
 
-      case "categories":
-        return <Layers className="size-5" strokeWidth={2} />;
-
-      case "pedidos":
-        return <ShoppingCart strokeWidth={2} className="size-5" />;
-
-      case "banner":
-        return <TvMinimal className="size-5" strokeWidth={2} />;
-
-      case "tiendas":
-        return <IoStorefrontOutline className="size-5" strokeWidth={2} />;
-
-      case "horarios":
-        return <Clock3 className="size-5" strokeWidth={2} />;
-
-      case "sociales":
-        return <LinkIcon className="size-5" strokeWidth={2} />;
-
-      case "perfil":
-        return <UserRound strokeWidth={2} className="size-5" />;
-
-      case "qr-code":
-        return <QrCode className="size-5" strokeWidth={2} />;
-
-      case "soporte":
-        return <Headset className="size-5" strokeWidth={2} />;
-
-      case "logout":
-        return <ArrowRightStartOnRectangleIcon className="size-5" />;
-
-      case "inventario":
-        return <Package className="size-5" strokeWidth={2} />;
-      case "finanzas":
-        return <TrendingUp className="size-5" strokeWidth={2} />;
-      case "settings":
-        return <Cog6ToothIcon className="size-5" />;
-      default:
-        return null;
-    }
-  };
+  if (collapsed) {
+    return (
+      <Link
+        href={href}
+        title={label}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        onClick={onNavigate}
+        className={cn(
+          "relative mx-auto flex size-11 items-center justify-center rounded-sm transition-colors focus-visible:shadow-focus focus-visible:outline-none",
+          active ? "bg-brand-soft text-brand-primary" : "text-ink-secondary hover:bg-surface-muted",
+        )}
+      >
+        <Icon className="size-5" strokeWidth={2} aria-hidden="true" />
+        {hasCount && <span className="absolute right-2 top-2 size-2 rounded-full bg-brand-primary ring-2 ring-surface-card" />}
+      </Link>
+    );
+  }
 
   return (
     <Link
-      href={"/admin/" + link}
-      className={`flex w-full font-bold items-center gap-3 text-sm  transition-all rounded-xl px-3 py-2 ${
-        isActive
-          ? "bg-white shadow-md text-neutral-600"
-          : " text-white  hover:bg-gray-500"
-      }`}
+      href={href}
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+      className={cn(
+        "flex h-10 w-full items-center gap-3 rounded-sm px-3 text-sm transition-colors focus-visible:shadow-focus focus-visible:outline-none",
+        active ? "bg-brand-soft font-bold text-brand-primary" : "font-semibold text-ink-secondary hover:bg-surface-muted",
+      )}
     >
-      <span
-        className={isActive ? "text-white p-1 rounded-md bg-brand-primary" : ""}
-      >
-        {getIcon(link)}
-      </span>
-      {label}
+      <Icon className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span className="flex-1 truncate">{label}</span>
+      {hasCount && <NavCount count={count} />}
     </Link>
   );
 }

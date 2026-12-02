@@ -1,6 +1,5 @@
 import { updateCategory } from "@/actions/category/update-category-action";
 import { Category } from "@/src/schemas";
-import { TextField } from "@mui/material";
 import React, {
   useActionState,
   useEffect,
@@ -12,7 +11,13 @@ import React, {
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 import { useCategoriesStore } from "@/store/useCategoriesStore";
 
-export default function InputCategory({ category }: { category: Category }) {
+export default function InputCategory({
+  category,
+  inputRef,
+}: {
+  category: Category;
+  inputRef?: React.Ref<HTMLInputElement>;
+}) {
   const [formData, setFormData] = useState({ name: category.name });
   const lastSavedNameRef = useRef(category.name);
   const pendingNameRef = useRef(category.name);
@@ -76,25 +81,18 @@ export default function InputCategory({ category }: { category: Category }) {
   );
 
   return (
-    <TextField
-      id="standard-basic"
+    <input
+      ref={inputRef}
       name="name"
-      label="Categoría"
-      variant="standard"
+      aria-label="Nombre de la categoría"
+      title="Haz clic para cambiar el nombre"
       value={formData.name}
       onChange={handleChange}
-      size="small"
-      sx={{
-        width: "100%",
-        "& .MuiInputBase-input": {
-          fontSize: "1rem",
-          padding: "0px 0",
-          mt: "-5px",
-        },
-        "& .MuiInputLabel-root": {
-          fontSize: "0.875rem",
-        },
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
       }}
+      className="w-full min-w-0 truncate rounded-sm border border-transparent bg-transparent px-1.5 py-0.5 text-[17px] font-bold text-ink outline-none transition-colors hover:border-line focus:border-brand-primary focus:bg-surface-card focus:shadow-focus"
     />
   );
 }

@@ -8,9 +8,20 @@ import { getSocketToken } from "@/actions/auth/get-socket-token-action";
 import { getOrders } from "@/actions/orders/order-actions";
 import { useUserStore } from "@/store/useUserStore";
 import { formatCurrency } from "@/src/utils";
+import { publishPendingOrdersCount } from "./pending-orders-count";
+import { SOCKET_URL } from "@/src/config/site";
 
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const OVERDUE_REPEAT_MS = 2 * 60 * 1000;
+
+/** Campos del evento `new_order` que usa este componente. */
+type NewOrderPayload = {
+  id?: number;
+  createdAt?: string;
+  customerName?: string | null;
+  total?: number | string;
+  ticketNumber?: number | string | null;
+};
 
 let currentSocketConnected = false;
 let initialPendingSyncBusinessId: number | null = null;
@@ -116,6 +127,7 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
       if (status && status !== "PENDING") {
         pendingOrdersRef.current.delete(orderId);
         lastOverdueTriggerRef.current.delete(orderId);
+        publishPendingOrdersCount(pendingOrdersRef.current.size);
       }
     },
     [stopAlarm]
@@ -156,6 +168,7 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
           }
         }
         pendingOrdersRef.current = nextPending;
+        publishPendingOrdersCount(nextPending.size);
         checkOverduePendingOrders();
       }
     } catch {
@@ -207,8 +220,7 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
     hasConnectedOnceRef.current = false;
 
     const backendUrl =
-      process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") ||
-      "http://localhost:4321";
+      SOCKET_URL;
 
     const socket = io(backendUrl, {
       auth: async (cb) => {
@@ -250,13 +262,14 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
       console.warn("Error al unirse a la sala del negocio:", message);
     });
 
-    socket.on("new_order", (order: any) => {
+    socket.on("new_order", (order: NewOrderPayload) => {
       // Registrar pedido pendiente y activar alarma
       const createdAtMs = order?.createdAt
         ? new Date(order.createdAt).getTime()
         : Date.now();
       if (typeof order?.id === "number") {
         pendingOrdersRef.current.set(order.id, createdAtMs);
+        publishPendingOrdersCount(pendingOrdersRef.current.size);
         activeAlarmOrderIds.current.add(order.id);
         startAlarm();
       }
@@ -349,7 +362,7 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
           <button
             type="button"
             onClick={() => void handleUnlockAudio()}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-lg transition-colors cursor-pointer"
+            className="flex cursor-pointer items-center gap-2 rounded-full bg-warning px-4 py-2 text-xs font-bold text-white shadow-overlay transition-opacity hover:opacity-90 focus-visible:shadow-focus focus-visible:outline-none"
           >
             <Volume2 size={15} />
             <span>Activar sonido de pedidos</span>
@@ -361,10 +374,10 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 md:bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-900/90 text-white text-xs font-semibold shadow-md border border-gray-700"
+          className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full bg-ink/90 px-3 py-1.5 text-xs font-semibold text-white shadow-overlay md:bottom-4"
         >
-          <span className="size-2 rounded-full bg-rose-500 animate-pulse" />
-          <WifiOff size={13} className="text-rose-400" />
+          <span className="size-2 animate-pulse rounded-full bg-brand-primary" />
+          <WifiOff size={13} className="text-brand-soft" />
           <span>Sin conexión en tiempo real</span>
         </div>
       )}

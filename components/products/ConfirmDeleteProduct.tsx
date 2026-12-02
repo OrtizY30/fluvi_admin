@@ -7,9 +7,7 @@ import React, {
   useCallback,
 } from "react";
 import { deleteProduct } from "@/actions/product/delete-product-action";
-import {
-  ExclamationTriangleIcon,
-} from "@heroicons/react/24/outline";
+import { TriangleAlert } from "lucide-react";
 import { CircularProgress, DialogTitle } from "@mui/material";
 import { Product } from "@/src/schemas";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
@@ -48,55 +46,38 @@ export default function ConfirmDeleteProduct({
   });
 
   return (
-    <>
-      {/* Modal Header */}
+    <div className="bg-surface-card">
       <DialogTitle sx={{ padding: 0 }} id="alert-dialog-title">
-        <div className=" border-b border-gray-100">
-          <div className="flex items-center justify-between p-2 md:p-6">
-            <div className="flex items-center gap-3">
-              <div className="icon-header">
-                <ExclamationTriangleIcon className="size-7 text-red-500" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Eliminar Producto
-                </h3>
-              </div>
-            </div>
+        <div className="flex items-start gap-3 px-6 pb-4 pt-6">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-danger-soft">
+            <TriangleAlert className="size-5 text-danger" strokeWidth={2} />
+          </span>
+          <div>
+            <h3 className="text-lg font-extrabold text-ink">¿Eliminar «{product.name}»?</h3>
+            <p className="mt-0.5 text-[13px] font-normal text-ink-secondary">
+              Un producto eliminado no se puede recuperar.
+            </p>
           </div>
         </div>
       </DialogTitle>
 
-      {/* Modal Content */}
-      <div className="">
-        <div className="p-2 md:p-6">
-          <p className="text-xs text-gray-600">
-            Un productos eliminado no se puede recuperar.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-5 p-2 md:p-6 border-t border-gray-100 bg-gray-50 rounded-b-xl">
-          <button
-            type="button"
-            className="flex-1  text-xs md:text-lg hover:bg-neutral-700 hover:text-white cursor-pointer rounded-lg p-2 border border-gray-300 bg-transparent transition-all"
-            onClick={closeModal}
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={handleClick}
-            disabled={isPending}
-            className=" text-xs md:text-lg bg-red-500 hover:bg-red-800 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all  rounded-lg p-2 cursor-pointer"
-          >
-            {isPending ? (
-              <CircularProgress size="16px" sx={{ color: "white" }} />
-            ) : (
-              "Eliminar"
-            )}
-          </button>
-        </div>
+      <div className="flex gap-3 border-t border-line px-6 py-4">
+        <button
+          type="button"
+          className="h-11 flex-1 cursor-pointer rounded-md border border-line-strong bg-surface-card text-sm font-bold text-ink transition-colors hover:bg-surface-muted"
+          onClick={closeModal}
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={handleClick}
+          disabled={isPending}
+          className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-md bg-danger text-sm font-bold text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isPending ? <CircularProgress size="16px" sx={{ color: "white" }} /> : "Eliminar producto"}
+        </button>
       </div>
-    </>
+    </div>
   );
 }

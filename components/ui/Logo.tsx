@@ -1,12 +1,6 @@
-import Image from "next/image";
+import { Logotipo } from "@/components/ui/fluvi";
 
-export default function Logo() {
-  return (
-    <Image
-      src={"/logo-fluvi.svg"}
-      alt="logo Fluvi"
-      fill
-      priority
-    />
-  );
+/** @deprecated Usa `Logotipo` de `@/components/ui/fluvi`. Se mantiene por compatibilidad. */
+export default function Logo({ className }: { className?: string }) {
+  return <Logotipo className={className} />;
 }

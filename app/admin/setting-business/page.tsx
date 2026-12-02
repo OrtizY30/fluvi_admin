@@ -1,11 +1,12 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-import HeaderSetting from "@/components/configuracion/HeaderSetting";
 import InfoBusiness from "@/components/configuracion/InfoBusiness";
+import { PageContainer } from "@/components/ui/fluvi";
 import { verifySession } from "@/src/auth/dal";
 import getToken from "@/src/auth/token";
 import { BranchsAPIResponseSchema } from "@/src/schemas";
+import { API_URL } from "@/src/config/site";
 
 async function getBranch() {
   try {
@@ -15,7 +16,7 @@ async function getBranch() {
       return [];
     }
 
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/business/branch`;
+    const url = `${API_URL}/business/branch`;
     const req = await fetch(url, {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -46,9 +47,10 @@ export default async function SettingPage() {
     ? parsedBranches.data
     : await getBranch();
   return (
-    <div className="flex-1 pb-10 min-h-full bg-surface-base overflow-y-auto">
-      <HeaderSetting />
-      <InfoBusiness branches={branches} />
+    <div className="min-h-full flex-1 overflow-y-auto bg-surface-page pb-16 md:pb-0">
+      <PageContainer>
+        <InfoBusiness branches={branches} />
+      </PageContainer>
     </div>
   );
 }

@@ -1,10 +1,13 @@
+import type { ReactNode } from "react";
+import { PageHeader } from "@/components/ui/fluvi";
 
-import React from "react";
-
-export default function HeaderBanner() {
+export default function HeaderBanner({ actions }: { actions?: ReactNode }) {
   return (
-    <header className="p-6 px-11 flex-shrink-0">
-      <h1 className="text-3xl font-semibold">Banner Promocional</h1>
-    </header>
+    <PageHeader
+      breadcrumb={{ label: "Menú", href: "/admin/productos" }}
+      title="Banner promocional"
+      subtitle="Una imagen vertical que aparece al abrir tu menú."
+      actions={actions}
+    />
   );
 }

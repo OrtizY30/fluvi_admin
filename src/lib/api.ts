@@ -3,13 +3,14 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import getToken from "@/src/auth/token";
+import { API_URL } from "@/src/config/site";
 
 export async function apiFetch(
   path: string,
   init: RequestInit = {}
 ): Promise<Response> {
   const token = await getToken();
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
+  const baseUrl = API_URL;
   const url = path.startsWith("http")
     ? path
     : `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;

@@ -14,22 +14,21 @@ import {
   getPaymentMethods,
   getInventoryConsumption
 } from "@/actions/finances/finances-actions";
+import { TrendingUp, TrendingDown, Plus, Trash2, RotateCcw, Search, ArrowUpRight } from "lucide-react";
 import {
-  TrendingUp,
-  TrendingDown,
-  Plus,
-  Trash2,
-  Calendar,
-  DollarSign,
-  Briefcase,
-  AlertTriangle,
-  RotateCcw,
-  Percent,
-  Layers,
-  Coins,
-  Info
-} from "lucide-react";
+  Badge,
+  Button,
+  Card,
+  PageHeader,
+  SelectField,
+  StatCard,
+  Tabs,
+  TextField,
+  cn,
+  type BadgeTone,
+} from "@/components/ui/fluvi";
 import KpiExplanationModal, { OrderSummaryItem, WasteSummaryItem } from "./KpiExplanationModal";
+import DailyPerformanceChart from "./DailyPerformanceChart";
 
 interface SummaryData {
   revenue: number;
@@ -151,14 +150,43 @@ interface InventoryConsumptionItem {
   };
 }
 
-const expenseCategories = {
-  RENT: { label: "Alquiler 🏠", color: "bg-blue-100 text-blue-800" },
-  UTILITIES: { label: "Servicios Públicos 🔌", color: "bg-orange-100 text-orange-800" },
-  SALARIES: { label: "Nómina/Personal 👥", color: "bg-purple-100 text-purple-800" },
-  MARKETING: { label: "Publicidad/Marketing 📣", color: "bg-pink-100 text-pink-800" },
-  MAINTENANCE: { label: "Mantenimiento 🛠️", color: "bg-yellow-100 text-yellow-800" },
-  OTHER: { label: "Otros Gastos 📦", color: "bg-gray-100 text-gray-800" }
+
+const expenseCategories: Record<ExpenseItem["category"], { label: string; tone: BadgeTone }> = {
+  RENT: { label: "Alquiler", tone: "info" },
+  UTILITIES: { label: "Servicios públicos", tone: "warning" },
+  SALARIES: { label: "Nómina / personal", tone: "brand" },
+  MARKETING: { label: "Publicidad / marketing", tone: "accent" },
+  MAINTENANCE: { label: "Mantenimiento", tone: "neutral" },
+  OTHER: { label: "Otros gastos", tone: "neutral" },
 };
+
+type KpiKey = "revenue" | "cogs" | "profit" | "opex" | "waste" | "margin";
+
+const PERIODS = [
+  { key: "hoy", label: "Hoy" },
+  { key: "semana", label: "7 días" },
+  { key: "mes", label: "30 días" },
+  { key: "custom", label: "Personalizado" },
+];
+
+const TABS = [
+  { key: "summary", label: "Rendimiento" },
+  { key: "expenses", label: "Gastos operativos" },
+  { key: "menu", label: "Análisis de menú" },
+  { key: "payments", label: "Métodos de pago" },
+  { key: "inventory", label: "Consumo de inventario" },
+];
+
+const th = "px-3 py-2.5 text-xs font-bold text-ink-secondary";
+const td = "px-3 py-3";
+
+function EmptyState({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-md border border-dashed border-line-strong bg-surface-page p-8 text-center text-sm text-ink-secondary">
+      {children}
+    </div>
+  );
+}
 
 export default function FinancesDashboard() {
   const user = useUserStore((state) => state.user);
@@ -268,7 +296,7 @@ export default function FinancesDashboard() {
         setNewExpAmount("");
         loadData(); // Recargar todo
       }
-    } catch (error) {
+    } catch {
       toast.error("Error al guardar el gasto");
     } finally {
       setSavingExpense(false);
@@ -286,7 +314,7 @@ export default function FinancesDashboard() {
       } else {
         toast.error(res.error || "No se pudo eliminar");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error al eliminar gasto");
     }
   };
@@ -297,564 +325,326 @@ export default function FinancesDashboard() {
     return ((current - prev) / prev) * 100;
   };
 
-  // Renderizar indicador de variación
-  const renderTrendIndicator = (current: number, prev: number, isCost = false) => {
+  // Variación vs período anterior. `lowerIsBetter` para costos (COGS, OpEx, mermas).
+  const renderTrend = (current: number, prev: number, lowerIsBetter = false) => {
     const pct = getChangePercent(current, prev);
-    if (pct === 0) return <span className="text-gray-400 text-xs font-semibold">Sin cambios</span>;
-
-    const isGood = isCost ? pct < 0 : pct > 0;
-    const color = isGood ? "text-green-600" : "text-red-600";
+    if (pct === 0) return <Badge tone="neutral" dot={false}>Sin cambios</Badge>;
+    const isGood = lowerIsBetter ? pct < 0 : pct > 0;
     const Icon = pct > 0 ? TrendingUp : TrendingDown;
-
     return (
-      <span className={`inline-flex items-center gap-1 text-xs font-bold ${color}`}>
+      <Badge tone={isGood ? "success" : "danger"} dot={false}>
         <Icon className="size-3" />
-        {pct > 0 ? "+" : ""}{pct.toFixed(1)}% vs período ant.
-      </span>
+        {pct > 0 ? "+" : ""}
+        {pct.toFixed(1)}% vs período anterior
+      </Badge>
     );
   };
 
-  // Gráfico SVG dinámico de Ingresos vs Egresos
-  const renderSvgChart = () => {
-    if (dailyHistory.length === 0) {
-      return (
-        <div className="h-64 flex items-center justify-center text-gray-500">
-          No hay datos para graficar en este periodo.
-        </div>
-      );
-    }
+  const marginPct = summary && summary.revenue > 0 ? (summary.netProfit / summary.revenue) * 100 : 0;
+  const prevMarginPct =
+    summary && summary.prevPeriod.revenue > 0
+      ? (summary.prevPeriod.netProfit / summary.prevPeriod.revenue) * 100
+      : 0;
 
-    const width = 800;
-    const height = 280;
-    const padding = 45;
-
-    // Calcular valores máximos para escalar la gráfica
-    const maxVal = Math.max(
-      ...dailyHistory.map(d => Math.max(d.ingresos, d.egresos + d.mermas)),
-      1000 // mínimo para que no se divida por cero
-    );
-
-    // Mapeo a coordenadas SVG
-    const getCoords = (index: number, val: number) => {
-      const x = padding + (index / (dailyHistory.length - 1 || 1)) * (width - 2 * padding);
-      const y = height - padding - (val / maxVal) * (height - 2 * padding);
-      return { x, y };
-    };
-
-    // Construir los paths de líneas
-    let incomePointsStr = "";
-    let expensePointsStr = "";
-    
-    dailyHistory.forEach((day, i) => {
-      const cInc = getCoords(i, day.ingresos);
-      const cExp = getCoords(i, day.egresos + day.mermas);
-      
-      incomePointsStr += `${i === 0 ? "M" : "L"}${cInc.x},${cInc.y} `;
-      expensePointsStr += `${i === 0 ? "M" : "L"}${cExp.x},${cExp.y} `;
-    });
-
-    // Construir áreas
-    const incomeAreaStr = dailyHistory.length > 0
-      ? `${incomePointsStr} L${getCoords(dailyHistory.length - 1, 0).x},${height - padding} L${getCoords(0, 0).x},${height - padding} Z`
-      : "";
-
-    const expenseAreaStr = dailyHistory.length > 0
-      ? `${expensePointsStr} L${getCoords(dailyHistory.length - 1, 0).x},${height - padding} L${getCoords(0, 0).x},${height - padding} Z`
-      : "";
-
-    // Ejes y Grid
-    const yGridLines = [0, 0.25, 0.5, 0.75, 1];
-
+  const renderMarginTrend = () => {
+    const diff = marginPct - prevMarginPct;
+    if (Math.abs(diff) < 0.05) return <Badge tone="neutral" dot={false}>Sin cambios</Badge>;
+    const Icon = diff > 0 ? TrendingUp : TrendingDown;
     return (
-      <div className="w-full overflow-x-auto custom-scroll">
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[700px] h-auto">
-          <defs>
-            <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10B981" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#EF4444" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
-          {/* Líneas horizontales de fondo y etiquetas de Y */}
-          {yGridLines.map((ratio, idx) => {
-            const yVal = ratio * maxVal;
-            const yPos = height - padding - ratio * (height - 2 * padding);
-            return (
-              <g key={idx}>
-                <line
-                  x1={padding}
-                  y1={yPos}
-                  x2={width - padding}
-                  y2={yPos}
-                  stroke="#E5E7EB"
-                  strokeDasharray="4 4"
-                />
-                <text
-                  x={padding - 8}
-                  y={yPos + 4}
-                  textAnchor="end"
-                  className="text-[10px] fill-gray-500 font-semibold"
-                >
-                  {format(yVal)}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Etiquetas horizontales X (Fechas) - Mostrar solo algunas para evitar empalme */}
-          {dailyHistory.map((day, idx) => {
-            if (dailyHistory.length > 10 && idx % Math.ceil(dailyHistory.length / 6) !== 0) return null;
-            const c = getCoords(idx, 0);
-            const formattedDate = formatDayInTz(day.date, timezone);
-            return (
-              <text
-                key={idx}
-                x={c.x}
-                y={height - padding + 18}
-                textAnchor="middle"
-                className="text-[10px] fill-gray-500 font-semibold"
-              >
-                {formattedDate}
-              </text>
-            );
-          })}
-
-          {/* Áreas coloreadas */}
-          {incomeAreaStr && <path d={incomeAreaStr} fill="url(#incomeGrad)" />}
-          {expenseAreaStr && <path d={expenseAreaStr} fill="url(#expenseGrad)" />}
-
-          {/* Líneas de Tendencia */}
-          {incomePointsStr && (
-            <path
-              d={incomePointsStr}
-              fill="none"
-              stroke="#10B981"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
-          {expensePointsStr && (
-            <path
-              d={expensePointsStr}
-              fill="none"
-              stroke="#EF4444"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
-
-          {/* Puntos interactivos / destacados */}
-          {dailyHistory.map((day, idx) => {
-            const isLast = idx === dailyHistory.length - 1;
-            const isFirst = idx === 0;
-            if (!isLast && !isFirst && dailyHistory.length > 15) return null;
-            
-            const cInc = getCoords(idx, day.ingresos);
-            const cExp = getCoords(idx, day.egresos + day.mermas);
-
-            return (
-              <g key={idx}>
-                {day.ingresos > 0 && <circle cx={cInc.x} cy={cInc.y} r="4" className="fill-green-600 stroke-white stroke-2" />}
-                {(day.egresos + day.mermas) > 0 && <circle cx={cExp.x} cy={cExp.y} r="4" className="fill-red-600 stroke-white stroke-2" />}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+      <Badge tone={diff > 0 ? "success" : "danger"} dot={false}>
+        <Icon className="size-3" />
+        {diff > 0 ? "+" : ""}
+        {diff.toFixed(1)} pts vs período anterior
+      </Badge>
     );
   };
+
+  const kpis: { key: KpiKey; label: string; value: string; trend: React.ReactNode; tone?: "danger" }[] = [
+    {
+      key: "revenue",
+      label: "Ingresos brutos",
+      value: format(summary?.revenue || 0),
+      trend: summary && renderTrend(summary.revenue, summary.prevPeriod.revenue),
+    },
+    {
+      key: "cogs",
+      label: "Costo de insumos (COGS)",
+      value: format(summary?.cogs || 0),
+      trend: summary && renderTrend(summary.cogs, summary.prevPeriod.cogs, true),
+    },
+    {
+      key: "profit",
+      label: "Utilidad neta",
+      value: format(summary?.netProfit || 0),
+      trend: summary && renderTrend(summary.netProfit, summary.prevPeriod.netProfit),
+      tone: (summary?.netProfit ?? 0) < 0 ? "danger" : undefined,
+    },
+    {
+      key: "opex",
+      label: "Gastos operativos (OpEx)",
+      value: format(summary?.expenses || 0),
+      trend: summary && renderTrend(summary.expenses, summary.prevPeriod.expenses, true),
+    },
+    {
+      key: "waste",
+      label: "Pérdida por mermas",
+      value: format(summary?.waste || 0),
+      trend: summary && renderTrend(summary.waste, summary.prevPeriod.waste, true),
+    },
+    {
+      key: "margin",
+      label: "Margen de ganancia neta",
+      value: `${marginPct.toFixed(1)}%`,
+      trend: summary && renderMarginTrend(),
+    },
+  ];
+
+  // Totales de gastos por categoría (sobre la lista registrada)
+  const expenseTotals = expenses.reduce<Partial<Record<ExpenseItem["category"], number>>>((acc, exp) => {
+    acc[exp.category] = (acc[exp.category] ?? 0) + exp.amount;
+    return acc;
+  }, {});
+
+  const paymentsTotal = payments.reduce((acc, item) => acc + item.amount, 0);
+
+  const filteredConsumption = inventoryConsumption.filter((item) => {
+    const term = consumptionSearch.toLowerCase();
+    return (
+      item.ingredient.name.toLowerCase().includes(term) ||
+      (item.reason && item.reason.toLowerCase().includes(term))
+    );
+  });
+
+  const searchField = (className: string) => (
+    <TextField
+      type="text"
+      placeholder="Buscar insumo o motivo..."
+      value={consumptionSearch}
+      onChange={(e) => setConsumptionSearch(e.target.value)}
+      icon={<Search className="size-4" />}
+      className={className}
+      aria-label="Buscar insumo"
+    />
+  );
 
   return (
-    <div className="space-y-6">
-      
-      {/* Controles de Filtros */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-white p-4 rounded-xl border border-gray-200/80 shadow-sm">
-        <div className="flex items-center gap-2">
-          <Calendar className="size-5 text-neutral-600" />
-          <h2 className="font-bold text-neutral-800 text-lg">Período de Análisis</h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          {/* Select de Rango Predefinido */}
-          <select
-            value={range}
-            onChange={(e) => setRange(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-primary"
-          >
-            <option value="hoy">Hoy</option>
-            <option value="semana">Últimos 7 días</option>
-            <option value="mes">Últimos 30 días</option>
-            <option value="custom">Rango Personalizado</option>
-          </select>
-
-          {/* Inputs de Fechas para Custom */}
-          {range === "custom" && (
-            <div className="flex items-center gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              />
-              <span className="text-gray-500 text-xs font-bold">al</span>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              />
-              <button
-                onClick={handleApplyCustomDates}
-                className="bg-brand-primary text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-opacity-90 transition-all cursor-pointer"
-              >
-                Aplicar
-              </button>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Finanzas"
+        subtitle="Ingresos, costos y utilidad de tu restaurante"
+        actions={
+          <>
+            <div
+              role="radiogroup"
+              aria-label="Período de análisis"
+              className="flex rounded-md border border-line bg-surface-card p-1"
+            >
+              {PERIODS.map((p) => {
+                const active = range === p.key;
+                return (
+                  <button
+                    key={p.key}
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setRange(p.key)}
+                    className={cn(
+                      "h-8 cursor-pointer rounded-sm px-3 text-[13px] font-bold transition-colors",
+                      active ? "bg-ink text-white" : "text-ink-secondary hover:bg-surface-muted hover:text-ink",
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
-          )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={loadData}
+              title="Refrescar datos"
+              aria-label="Refrescar datos"
+              icon={<RotateCcw className={cn("size-4", loading && "animate-spin")} />}
+            />
+          </>
+        }
+      />
 
-          {/* Botón de Refrescar */}
-          <button
-            onClick={loadData}
-            title="Refrescar datos"
-            className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all cursor-pointer"
-          >
-            <RotateCcw className="size-4 text-gray-600" />
-          </button>
-        </div>
-      </div>
+      {range === "custom" && (
+        <Card padded={false} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
+          <TextField
+            type="date"
+            label="Desde"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="sm:max-w-48"
+          />
+          <TextField
+            type="date"
+            label="Hasta"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="sm:max-w-48"
+          />
+          <Button variant="secondary" onClick={handleApplyCustomDates}>
+            Aplicar
+          </Button>
+        </Card>
+      )}
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-3">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-primary"></div>
-          <p className="text-neutral-500 font-bold text-sm">Cargando reportes financieros...</p>
+        <div className="flex flex-col items-center justify-center gap-3 py-20">
+          <div className="size-10 animate-spin rounded-full border-2 border-brand-primary border-t-transparent" />
+          <p className="text-sm font-bold text-ink-secondary">Cargando reportes financieros...</p>
         </div>
       ) : (
         <>
-          {/* Cartas de Métricas Principales */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            
-            {/* Ingresos Brutos */}
-            <div 
-              onClick={() => setSelectedKpiCard("revenue")}
-              className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-sm flex flex-col justify-between h-36 cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 hover:border-green-300/60 transition-all duration-200 group"
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="flex items-center gap-1">
-                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">Ingresos Brutos</p>
-                    <Info className="size-3 text-gray-400 group-hover:text-green-500 transition-colors" />
-                  </div>
-                  <h3 className="text-2xl font-black text-neutral-800 mt-1">{format(summary?.revenue || 0)}</h3>
-                </div>
-                <div className="p-2 bg-green-50 rounded-lg group-hover:bg-green-100 transition-colors">
-                  <DollarSign className="size-5 text-green-600" />
-                </div>
-              </div>
-              <div className="border-t border-gray-100 pt-2 flex justify-between items-center">
-                {summary && renderTrendIndicator(summary.revenue, summary.prevPeriod.revenue)}
-                <span className="text-[9px] text-gray-400 font-bold group-hover:text-green-600 transition-colors">Ver desglose ↗</span>
-              </div>
-            </div>
-
-            {/* Margen de Utilidad Bruta */}
-            <div 
-              onClick={() => setSelectedKpiCard("cogs")}
-              className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-sm flex flex-col justify-between h-36 cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 hover:border-orange-300/60 transition-all duration-200 group"
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="flex items-center gap-1">
-                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">Costo de Insumos (COGS)</p>
-                    <Info className="size-3 text-gray-400 group-hover:text-orange-500 transition-colors" />
-                  </div>
-                  <h3 className="text-2xl font-black text-neutral-800 mt-1">{format(summary?.cogs || 0)}</h3>
-                </div>
-                <div className="p-2 bg-orange-50 rounded-lg group-hover:bg-orange-100 transition-colors">
-                  <Briefcase className="size-5 text-orange-600" />
-                </div>
-              </div>
-              <div className="border-t border-gray-100 pt-2 flex justify-between items-center">
-                {summary && renderTrendIndicator(summary.cogs, summary.prevPeriod.cogs, true)}
-                {summary && summary.revenue > 0 ? (
-                  <span className="text-[10px] bg-neutral-100 text-neutral-600 font-bold px-2 py-0.5 rounded-full">
-                    Food Cost: {((summary.cogs / summary.revenue) * 100).toFixed(0)}%
-                  </span>
-                ) : (
-                  <span className="text-[9px] text-gray-400 font-bold group-hover:text-orange-600 transition-colors">Ver desglose ↗</span>
-                )}
-              </div>
-            </div>
-
-            {/* Utilidad Neta */}
-            <div 
-              onClick={() => setSelectedKpiCard("profit")}
-              className="p-5 rounded-xl border border-gray-200/80 shadow-sm flex flex-col justify-between h-36 bg-gradient-to-br from-white to-brand-primary/5 cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 hover:border-brand-primary/30 transition-all duration-200 group"
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="flex items-center gap-1">
-                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">Utilidad Neta (Ganancia)</p>
-                    <Info className="size-3 text-gray-400 group-hover:text-brand-primary transition-colors" />
-                  </div>
-                  <h3 className="text-2xl font-black text-brand-primary mt-1">{format(summary?.netProfit || 0)}</h3>
-                </div>
-                <div className="p-2 bg-brand-primary/10 rounded-lg group-hover:bg-brand-primary/20 transition-colors">
-                  <Coins className="size-5 text-brand-primary" />
-                </div>
-              </div>
-              <div className="border-t border-gray-100 pt-2 flex justify-between items-center">
-                {summary && renderTrendIndicator(summary.netProfit, summary.prevPeriod.netProfit)}
-                <span className="text-[9px] text-gray-400 font-bold group-hover:text-brand-primary transition-colors">Ver desglose ↗</span>
-              </div>
-            </div>
-
-            {/* Fila secundaria de costos y pérdidas */}
-            <div 
-              onClick={() => setSelectedKpiCard("opex")}
-              className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-sm flex flex-col justify-between h-32 md:col-span-1 cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 hover:border-purple-300/60 transition-all duration-200 group"
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="flex items-center gap-1">
-                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">Gastos Operativos (OpEx)</p>
-                    <Info className="size-3 text-gray-400 group-hover:text-purple-500 transition-colors" />
-                  </div>
-                  <h4 className="text-xl font-bold text-neutral-800 mt-1">{format(summary?.expenses || 0)}</h4>
-                </div>
-                <div className="p-1.5 bg-purple-50 rounded-lg group-hover:bg-purple-100 transition-colors">
-                  <Layers className="size-4 text-purple-600" />
-                </div>
-              </div>
-              <div className="border-t border-gray-100 pt-1.5 flex justify-between items-center">
-                {summary && renderTrendIndicator(summary.expenses, summary.prevPeriod.expenses, true)}
-                <span className="text-[9px] text-gray-400 font-bold group-hover:text-purple-600 transition-colors">Ver desglose ↗</span>
-              </div>
-            </div>
-
-            <div 
-              onClick={() => setSelectedKpiCard("waste")}
-              className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-sm flex flex-col justify-between h-32 md:col-span-1 cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 hover:border-red-300/60 transition-all duration-200 group"
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="flex items-center gap-1">
-                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">Pérdida por Mermas</p>
-                    <Info className="size-3 text-gray-400 group-hover:text-red-500 transition-colors" />
-                  </div>
-                  <h4 className="text-xl font-bold text-neutral-800 mt-1">{format(summary?.waste || 0)}</h4>
-                </div>
-                <div className="p-1.5 bg-red-50 rounded-lg group-hover:bg-red-100 transition-colors">
-                  <AlertTriangle className="size-4 text-red-600" />
-                </div>
-              </div>
-              <div className="border-t border-gray-100 pt-1.5 flex justify-between items-center">
-                {summary && renderTrendIndicator(summary.waste, summary.prevPeriod.waste, true)}
-                <span className="text-[9px] text-gray-400 font-bold group-hover:text-red-600 transition-colors">Ver desglose ↗</span>
-              </div>
-            </div>
-
-            <div 
-              onClick={() => setSelectedKpiCard("margin")}
-              className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-sm flex flex-col justify-between h-32 md:col-span-1 cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 hover:border-blue-300/60 transition-all duration-200 group"
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="flex items-center gap-1">
-                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">Margen de Ganancia Neta</p>
-                    <Info className="size-3 text-gray-400 group-hover:text-blue-500 transition-colors" />
-                  </div>
-                  <h4 className="text-xl font-bold text-neutral-800 mt-1">
-                    {summary && summary.revenue > 0 ? ((summary.netProfit / summary.revenue) * 100).toFixed(1) : 0}%
-                  </h4>
-                </div>
-                <div className="p-1.5 bg-blue-50 rounded-lg group-hover:bg-blue-100 transition-colors">
-                  <Percent className="size-4 text-blue-600" />
-                </div>
-              </div>
-              <div className="border-t border-gray-100 pt-1.5 flex justify-between items-center">
-                <span className="text-[10px] text-neutral-500 font-semibold truncate max-w-[70%]">De cada venta, es tu ganancia neta.</span>
-                <span className="text-[9px] text-gray-400 font-bold group-hover:text-blue-600 transition-colors whitespace-nowrap">Ver análisis ↗</span>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Navegación por Pestañas */}
-          <div className="border-b border-gray-200 bg-white p-2 rounded-xl border flex flex-wrap gap-2">
-            <button
-              onClick={() => setActiveTab("summary")}
-              className={`px-4 py-2 text-sm font-bold rounded-lg cursor-pointer transition-all ${
-                activeTab === "summary"
-                  ? "bg-brand-primary text-white"
-                  : "text-neutral-600 hover:bg-neutral-100"
-              }`}
-            >
-              Gráfico de Rendimiento
-            </button>
-            <button
-              onClick={() => setActiveTab("expenses")}
-              className={`px-4 py-2 text-sm font-bold rounded-lg cursor-pointer transition-all ${
-                activeTab === "expenses"
-                  ? "bg-brand-primary text-white"
-                  : "text-neutral-600 hover:bg-neutral-100"
-              }`}
-            >
-              Gastos Operativos
-            </button>
-            <button
-              onClick={() => setActiveTab("menu")}
-              className={`px-4 py-2 text-sm font-bold rounded-lg cursor-pointer transition-all ${
-                activeTab === "menu"
-                  ? "bg-brand-primary text-white"
-                  : "text-neutral-600 hover:bg-neutral-100"
-              }`}
-            >
-              Análisis de Menú
-            </button>
-            <button
-              onClick={() => setActiveTab("payments")}
-              className={`px-4 py-2 text-sm font-bold rounded-lg cursor-pointer transition-all ${
-                activeTab === "payments"
-                  ? "bg-brand-primary text-white"
-                  : "text-neutral-600 hover:bg-neutral-100"
-              }`}
-            >
-              Métodos de Pago
-            </button>
-            <button
-              onClick={() => setActiveTab("inventory")}
-              className={`px-4 py-2 text-sm font-bold rounded-lg cursor-pointer transition-all ${
-                activeTab === "inventory"
-                  ? "bg-brand-primary text-white"
-                  : "text-neutral-600 hover:bg-neutral-100"
-              }`}
-            >
-              Consumo de Inventario
-            </button>
-          </div>
-
-          {/* Contenido de Pestañas */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200/80 shadow-sm">
-            
-            {/* PESTAÑA 1: Gráfico de Rendimiento */}
-            {activeTab === "summary" && (
-              <div className="space-y-4">
-                <div className="flex justify-between items-center border-b pb-3">
-                  <h3 className="font-bold text-neutral-800">Desempeño Diario</h3>
-                  <div className="flex items-center gap-4 text-xs">
-                    <span className="flex items-center gap-1.5 text-neutral-600 font-bold">
-                      <span className="size-3 rounded-full bg-green-500 inline-block"></span>
-                      Ingresos
-                    </span>
-                    <span className="flex items-center gap-1.5 text-neutral-600 font-bold">
-                      <span className="size-3 rounded-full bg-red-500 inline-block"></span>
-                      Egresos Totales (Gastos + Mermas)
-                    </span>
-                  </div>
-                </div>
-                {renderSvgChart()}
-              </div>
-            )}
-
-            {/* PESTAÑA 2: Gastos Operativos */}
-            {activeTab === "expenses" && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                
-                {/* Formulario de Gastos */}
-                <div className="lg:col-span-1 bg-neutral-50/50 p-5 rounded-xl border border-gray-200">
-                  <h3 className="font-bold text-neutral-800 mb-4">Registrar Egreo / Gasto</h3>
-                  <form onSubmit={handleCreateExpense} className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-bold text-neutral-600 mb-1">Descripción</label>
-                      <input
-                        type="text"
-                        placeholder="Ej: Pago de luz local central"
-                        value={newExpDesc}
-                        onChange={(e) => setNewExpDesc(e.target.value)}
-                        className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-neutral-600 mb-1">Monto (Valor)</label>
-                      <input
-                        type="number"
-                        placeholder="Valor en pesos"
-                        value={newExpAmount}
-                        onChange={(e) => setNewExpAmount(e.target.value)}
-                        className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-                        required
-                        min="0.01"
-                        step="0.01"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-neutral-600 mb-1">Categoría</label>
-                      <select
-                        value={newExpCategory}
-                        onChange={(e) => setNewExpCategory(e.target.value)}
-                        className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-                      >
-                        {Object.entries(expenseCategories).map(([key, value]) => (
-                          <option key={key} value={key}>
-                            {value.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+          {/* Indicadores */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {kpis.map((k) => (
+              <StatCard
+                key={k.key}
+                label={k.label}
+                value={k.value}
+                tone={k.tone}
+                footer={
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                    {k.trend}
                     <button
-                      type="submit"
-                      disabled={savingExpense}
-                      className="w-full bg-brand-primary text-white text-sm font-bold py-2.5 rounded-lg hover:bg-opacity-90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:bg-gray-400"
+                      onClick={() => setSelectedKpiCard(k.key)}
+                      className="inline-flex cursor-pointer items-center gap-0.5 text-xs font-bold text-brand-primary hover:text-brand-hover"
                     >
-                      <Plus className="size-4" />
-                      {savingExpense ? "Guardando..." : "Registrar Gasto"}
+                      Ver desglose <ArrowUpRight className="size-3.5" />
                     </button>
-                  </form>
-                </div>
+                  </div>
+                }
+              />
+            ))}
+          </div>
 
-                {/* Lista de Gastos */}
-                <div className="lg:col-span-2 space-y-4">
-                  <h3 className="font-bold text-neutral-800">Gastos Registrados</h3>
+          <Tabs items={TABS} value={activeTab} onChange={(key) => setActiveTab(key as typeof activeTab)} />
+
+          {/* PESTAÑA: Rendimiento */}
+          {activeTab === "summary" && (
+            <Card
+              title="Desempeño diario"
+              description="Ingresos vs egresos del período seleccionado"
+              actions={
+                <div className="hidden items-center gap-4 text-xs font-semibold text-ink-secondary sm:flex">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-0.5 w-4 rounded-full bg-chart-income" />
+                    Ingresos
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block w-4 border-t-2 border-dashed border-chart-expense" />
+                    Egresos (gastos + mermas)
+                  </span>
+                </div>
+              }
+            >
+              <DailyPerformanceChart
+                data={dailyHistory}
+                format={format}
+                formatDay={(d) => formatDayInTz(d, timezone)}
+              />
+            </Card>
+          )}
+
+          {/* PESTAÑA: Gastos operativos */}
+          {activeTab === "expenses" && (
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              <Card title="Registrar gasto" className="lg:col-span-1 lg:self-start">
+                <form onSubmit={handleCreateExpense} className="flex flex-col gap-4">
+                  <TextField
+                    label="Descripción"
+                    type="text"
+                    placeholder="Ej: Pago de luz del local"
+                    value={newExpDesc}
+                    onChange={(e) => setNewExpDesc(e.target.value)}
+                    required
+                  />
+                  <TextField
+                    label="Monto"
+                    type="number"
+                    prefix="$"
+                    placeholder="0"
+                    value={newExpAmount}
+                    onChange={(e) => setNewExpAmount(e.target.value)}
+                    required
+                    min="0.01"
+                    step="0.01"
+                  />
+                  <SelectField
+                    label="Categoría"
+                    value={newExpCategory}
+                    onChange={(e) => setNewExpCategory(e.target.value)}
+                  >
+                    {Object.entries(expenseCategories).map(([key, value]) => (
+                      <option key={key} value={key}>
+                        {value.label}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <Button type="submit" fullWidth loading={savingExpense} icon={<Plus className="size-4" />}>
+                    {savingExpense ? "Guardando..." : "Registrar gasto"}
+                  </Button>
+                </form>
+              </Card>
+
+              <div className="flex flex-col gap-5 lg:col-span-2">
+                {expenses.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                    {(Object.keys(expenseCategories) as ExpenseItem["category"][])
+                      .filter((cat) => expenseTotals[cat])
+                      .map((cat) => (
+                        <div
+                          key={cat}
+                          className="flex flex-col gap-1.5 rounded-md border border-line bg-surface-card p-3"
+                        >
+                          <Badge tone={expenseCategories[cat].tone} className="self-start">
+                            {expenseCategories[cat].label}
+                          </Badge>
+                          <span className="text-lg font-extrabold text-ink">{format(expenseTotals[cat] ?? 0)}</span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+
+                <Card title="Gastos registrados">
                   {expenses.length === 0 ? (
-                    <div className="p-8 text-center text-gray-500 border border-dashed rounded-xl bg-gray-50">
-                      No se han registrado gastos operativos para este negocio aún.
-                    </div>
+                    <EmptyState>Aún no has registrado gastos operativos.</EmptyState>
                   ) : (
                     <div className="overflow-x-auto custom-scroll">
-                      <table className="w-full border-collapse text-left text-sm text-neutral-600">
+                      <table className="w-full border-collapse text-left text-sm text-ink">
                         <thead>
-                          <tr className="border-b border-gray-200 text-xs font-bold text-neutral-500 uppercase">
-                            <th className="py-3 px-2">Fecha</th>
-                            <th className="py-3 px-2">Descripción</th>
-                            <th className="py-3 px-2">Categoría</th>
-                            <th className="py-3 px-2 text-right">Monto</th>
-                            <th className="py-3 px-2 text-center">Acción</th>
+                          <tr className="border-b border-line bg-surface-page">
+                            <th className={th}>Fecha</th>
+                            <th className={th}>Descripción</th>
+                            <th className={th}>Categoría</th>
+                            <th className={cn(th, "text-right")}>Monto</th>
+                            <th className={cn(th, "text-center")}>
+                              <span className="sr-only">Acciones</span>
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
                           {expenses.map((exp) => (
-                            <tr key={exp.id} className="border-b border-gray-100 hover:bg-gray-50/55 transition-all">
-                              <td className="py-3 px-2 whitespace-nowrap text-xs">
+                            <tr key={exp.id} className="border-b border-line last:border-0 hover:bg-surface-page">
+                              <td className={cn(td, "whitespace-nowrap text-xs text-ink-secondary")}>
                                 {formatDateInTz(exp.createdAt, timezone)}
                               </td>
-                              <td className="py-3 px-2 font-semibold text-neutral-800">{exp.description}</td>
-                              <td className="py-3 px-2">
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${expenseCategories[exp.category]?.color || "bg-gray-100 text-gray-800"}`}>
+                              <td className={cn(td, "font-semibold")}>{exp.description}</td>
+                              <td className={td}>
+                                <Badge tone={expenseCategories[exp.category]?.tone ?? "neutral"}>
                                   {expenseCategories[exp.category]?.label || exp.category}
-                                </span>
+                                </Badge>
                               </td>
-                              <td className="py-3 px-2 text-right font-bold text-neutral-800">{format(exp.amount)}</td>
-                              <td className="py-3 px-2 text-center">
+                              <td className={cn(td, "text-right font-bold")}>{format(exp.amount)}</td>
+                              <td className={cn(td, "text-center")}>
                                 <button
                                   onClick={() => handleDeleteExpense(exp.id)}
-                                  className="text-red-500 hover:text-red-700 p-1 transition-all rounded hover:bg-red-50 inline-block cursor-pointer"
+                                  aria-label="Eliminar gasto"
+                                  title="Eliminar gasto"
+                                  className="inline-flex cursor-pointer rounded-sm p-1.5 text-danger transition-colors hover:bg-danger-soft"
                                 >
                                   <Trash2 className="size-4" />
                                 </button>
@@ -865,244 +655,169 @@ export default function FinancesDashboard() {
                       </table>
                     </div>
                   )}
-                </div>
-
+                </Card>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* PESTAÑA 3: Análisis de Rentabilidad del Menú */}
-            {activeTab === "menu" && (
-              <div className="space-y-4">
-                <div className="border-b pb-3">
-                  <h3 className="font-bold text-neutral-800">Rentabilidad de Platos</h3>
-                  <p className="text-gray-500 text-xs">Productos ordenados por utilidad neta en el período. Identifica tus platos estrella y los de menor margen.</p>
-                </div>
+          {/* PESTAÑA: Análisis de menú */}
+          {activeTab === "menu" && (
+            <Card
+              title="Rentabilidad de platos"
+              description="Productos ordenados por utilidad en el período. Identifica tus platos estrella y los de menor margen."
+            >
+              {topProducts.length === 0 ? (
+                <EmptyState>No hay ventas de productos en este período para calcular la rentabilidad.</EmptyState>
+              ) : (
+                <div className="overflow-x-auto custom-scroll">
+                  <table className="w-full border-collapse text-left text-sm text-ink">
+                    <thead>
+                      <tr className="border-b border-line bg-surface-page">
+                        <th className={th}>Plato</th>
+                        <th className={cn(th, "text-center")}>Cant. vendida</th>
+                        <th className={cn(th, "text-right")}>Ingresos</th>
+                        <th className={cn(th, "text-right")}>Costo insumos</th>
+                        <th className={cn(th, "text-right")}>Utilidad</th>
+                        <th className={cn(th, "text-center")}>Margen</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topProducts.map((prod, idx) => {
+                        const displayName = getProductDisplayName(prod);
+                        const displayImage = prod.image ?? prod.product?.image ?? null;
+                        const margin = prod.revenue > 0 ? (prod.profit / prod.revenue) * 100 : 0;
+                        const marginTone: BadgeTone = margin >= 60 ? "success" : margin >= 35 ? "warning" : "danger";
 
-                {topProducts.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 border border-dashed rounded-xl bg-gray-50">
-                    No se han registrado ventas de productos en este período para calcular rentabilidad.
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto custom-scroll">
-                    <table className="w-full border-collapse text-left text-sm text-neutral-600">
-                      <thead>
-                        <tr className="border-b border-gray-200 text-xs font-bold text-neutral-500 uppercase">
-                          <th className="py-3 px-2">Plato / Producto</th>
-                          <th className="py-3 px-2 text-center">Cant. Vendida</th>
-                          <th className="py-3 px-2 text-right">Ingresos Brutos</th>
-                          <th className="py-3 px-2 text-right">Costo Insumos (Receta)</th>
-                          <th className="py-3 px-2 text-right">Utilidad</th>
-                          <th className="py-3 px-2 text-center">Margen de Rentabilidad</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {topProducts.map((prod, idx) => {
-                          const displayName = getProductDisplayName(prod);
-                          const displayImage = prod.image ?? prod.product?.image ?? null;
-                          const margin = prod.revenue > 0 ? (prod.profit / prod.revenue) * 100 : 0;
-                          let marginColor = "bg-red-100 text-red-800";
-                          let marginProgress = "bg-red-500";
-                          if (margin >= 60) {
-                            marginColor = "bg-green-100 text-green-800";
-                            marginProgress = "bg-green-500";
-                          } else if (margin >= 35) {
-                            marginColor = "bg-yellow-100 text-yellow-800";
-                            marginProgress = "bg-yellow-500";
-                          }
-
-                          return (
-                            <tr
-                              key={prod.id != null ? String(prod.id) : `deleted-${displayName}-${idx}`}
-                              className="border-b border-gray-100 hover:bg-gray-50/55 transition-all"
-                            >
-                              <td className="py-3 px-2 font-semibold text-neutral-800 flex items-center gap-3">
+                        return (
+                          <tr
+                            key={prod.id != null ? String(prod.id) : `deleted-${displayName}-${idx}`}
+                            className="border-b border-line last:border-0 hover:bg-surface-page"
+                          >
+                            <td className={td}>
+                              <div className="flex items-center gap-3 font-semibold">
                                 {displayImage && (
+                                  // eslint-disable-next-line @next/next/no-img-element
                                   <img
                                     src={displayImage}
                                     alt={displayName}
-                                    className="w-8 h-8 rounded-lg object-cover bg-neutral-100"
+                                    className="size-8 rounded-sm bg-surface-muted object-cover"
                                   />
                                 )}
                                 <span>{displayName}</span>
-                              </td>
-                              <td className="py-3 px-2 text-center font-bold">{prod.quantity} und.</td>
-                              <td className="py-3 px-2 text-right font-semibold">{format(prod.revenue)}</td>
-                              <td className="py-3 px-2 text-right text-gray-500">{format(prod.cost)}</td>
-                              <td className="py-3 px-2 text-right font-bold text-neutral-800">{format(prod.profit)}</td>
-                              <td className="py-3 px-2 text-center">
-                                <div className="flex items-center justify-center gap-2">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${marginColor}`}>
-                                    {margin.toFixed(0)}%
-                                  </span>
-                                  <div className="w-16 bg-gray-100 rounded-full h-1.5 hidden sm:block">
-                                    <div
-                                      className={`h-1.5 rounded-full ${marginProgress}`}
-                                      style={{ width: `${Math.min(Math.max(margin, 0), 100)}%` }}
-                                    ></div>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* PESTAÑA 4: Métodos de Pago */}
-            {activeTab === "payments" && (
-              <div className="space-y-6">
-                <div className="border-b pb-3">
-                  <h3 className="font-bold text-neutral-800">Métodos de Pago más Utilizados</h3>
-                  <p className="text-gray-500 text-xs">Ventas totales acumuladas según el método de pago especificado en la orden.</p>
-                </div>
-
-                {payments.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 border border-dashed rounded-xl bg-gray-50">
-                    No hay registro de cobros en el período actual.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                    
-                    {/* Lista y Barras de Progreso */}
-                    <div className="space-y-4">
-                      {payments.map((p, idx) => {
-                        const maxAmt = Math.max(...payments.map(item => item.amount), 1);
-                        const pct = (p.amount / maxAmt) * 100;
-                        return (
-                          <div key={idx} className="space-y-1.5">
-                            <div className="flex justify-between text-sm">
-                              <span className="font-bold text-neutral-700 capitalize">{p.method}</span>
-                              <span className="font-bold text-neutral-800">{format(p.amount)} <span className="text-[10px] text-gray-400">({p.count} ped.)</span></span>
-                            </div>
-                            <div className="w-full bg-gray-100 rounded-full h-3">
-                              <div
-                                className="bg-brand-primary h-3 rounded-full transition-all duration-500"
-                                style={{ width: `${pct}%` }}
-                              ></div>
-                            </div>
-                          </div>
+                              </div>
+                            </td>
+                            <td className={cn(td, "text-center text-ink-secondary")}>{prod.quantity} und.</td>
+                            <td className={cn(td, "text-right font-semibold")}>{format(prod.revenue)}</td>
+                            <td className={cn(td, "text-right text-ink-secondary")}>{format(prod.cost)}</td>
+                            <td className={cn(td, "text-right font-bold")}>{format(prod.profit)}</td>
+                            <td className={cn(td, "text-center")}>
+                              <Badge tone={marginTone} dot={false}>
+                                {margin.toFixed(0)}%
+                              </Badge>
+                            </td>
+                          </tr>
                         );
                       })}
-                    </div>
-
-                    {/* Resumen Visual */}
-                    <div className="bg-neutral-50 p-6 rounded-xl border border-gray-200 text-center space-y-4">
-                      <h4 className="font-bold text-neutral-700 text-sm">Distribución Porcentual</h4>
-                      <div className="flex flex-wrap items-center justify-center gap-6">
-                        {payments.map((p, idx) => {
-                          const totalAmt = payments.reduce((acc, item) => acc + item.amount, 0);
-                          const pct = totalAmt > 0 ? (p.amount / totalAmt) * 100 : 0;
-                          return (
-                            <div key={idx} className="flex flex-col items-center">
-                              <span className="text-2xl font-black text-brand-primary">{pct.toFixed(0)}%</span>
-                              <span className="text-xs text-neutral-500 font-bold capitalize">{p.method}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* PESTAÑA 5: Consumo de Inventario */}
-            {activeTab === "inventory" && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b pb-3">
-                  <div>
-                    <h3 className="font-bold text-neutral-800">Consumo de Insumos</h3>
-                    <p className="text-gray-500 text-xs">
-                      Detalle de materia prima que ha salido de inventario debido a ventas y mermas en este periodo.
-                    </p>
-                  </div>
-                  <div className="w-full sm:w-64">
-                    <input
-                      type="text"
-                      placeholder="Buscar insumo o ticket..."
-                      value={consumptionSearch}
-                      onChange={(e) => setConsumptionSearch(e.target.value)}
-                      className="w-full text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-                    />
-                  </div>
+                    </tbody>
+                  </table>
                 </div>
+              )}
+            </Card>
+          )}
 
-                {/* Filtrar y renderizar */}
-                {(() => {
-                  const filtered = inventoryConsumption.filter(item => {
-                    const term = consumptionSearch.toLowerCase();
+          {/* PESTAÑA: Métodos de pago */}
+          {activeTab === "payments" && (
+            <Card
+              title="Métodos de pago"
+              description="Participación en las ventas del período según el método de pago de cada pedido."
+            >
+              {payments.length === 0 ? (
+                <EmptyState>No hay cobros registrados en este período.</EmptyState>
+              ) : (
+                <div className="flex max-w-2xl flex-col gap-5">
+                  {payments.map((p, idx) => {
+                    const pct = paymentsTotal > 0 ? (p.amount / paymentsTotal) * 100 : 0;
                     return (
-                      item.ingredient.name.toLowerCase().includes(term) ||
-                      (item.reason && item.reason.toLowerCase().includes(term))
-                    );
-                  });
-
-                  if (filtered.length === 0) {
-                    return (
-                      <div className="p-8 text-center text-gray-500 border border-dashed rounded-xl bg-gray-50">
-                        {consumptionSearch
-                          ? `No se encontraron resultados para "${consumptionSearch}"`
-                          : "No hay registro de consumo de inventario para este periodo."}
+                      <div key={idx} className="flex flex-col gap-2">
+                        <div className="flex items-baseline justify-between gap-3 text-sm">
+                          <span className="font-bold capitalize text-ink">{p.method}</span>
+                          <span className="text-ink-secondary">
+                            <span className="font-bold text-ink">{pct.toFixed(0)}%</span> · {format(p.amount)}{" "}
+                            <span className="text-xs">({p.count} ped.)</span>
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-surface-muted">
+                          <div
+                            className="h-2 rounded-full bg-brand-primary transition-all duration-500"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
                       </div>
                     );
-                  }
+                  })}
+                </div>
+              )}
+            </Card>
+          )}
 
-                  return (
-                    <div className="overflow-x-auto custom-scroll">
-                      <table className="w-full border-collapse text-left text-sm text-neutral-600">
-                        <thead>
-                          <tr className="border-b border-gray-200 text-xs font-bold text-neutral-500 uppercase">
-                            <th className="py-3 px-2">Fecha/Hora</th>
-                            <th className="py-3 px-2">Insumo</th>
-                            <th className="py-3 px-2 text-center">Tipo</th>
-                            <th className="py-3 px-2 text-right">Cant. Descontada</th>
-                            <th className="py-3 px-2">Motivo / Plato implicado</th>
+          {/* PESTAÑA: Consumo de inventario */}
+          {activeTab === "inventory" && (
+            <Card
+              title="Consumo de insumos"
+              description="Materia prima que salió del inventario por ventas y mermas en este período."
+              actions={searchField("hidden w-64 sm:flex")}
+            >
+              {searchField("mb-4 sm:hidden")}
+              {filteredConsumption.length === 0 ? (
+                <EmptyState>
+                  {consumptionSearch
+                    ? `No encontramos resultados para "${consumptionSearch}"`
+                    : "No hay consumo de inventario registrado en este período."}
+                </EmptyState>
+              ) : (
+                <div className="overflow-x-auto custom-scroll">
+                  <table className="w-full border-collapse text-left text-sm text-ink">
+                    <thead>
+                      <tr className="border-b border-line bg-surface-page">
+                        <th className={th}>Fecha y hora</th>
+                        <th className={th}>Insumo</th>
+                        <th className={cn(th, "text-center")}>Tipo</th>
+                        <th className={cn(th, "text-right")}>Cant. descontada</th>
+                        <th className={th}>Motivo / plato</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredConsumption.map((item) => {
+                        const isWaste = item.type === "WASTE";
+                        return (
+                          <tr key={item.id} className="border-b border-line last:border-0 hover:bg-surface-page">
+                            <td className={cn(td, "whitespace-nowrap text-xs text-ink-secondary")}>
+                              {formatDateTimeInTz(item.createdAt, timezone)}
+                            </td>
+                            <td className={cn(td, "font-bold")}>{item.ingredient.name}</td>
+                            <td className={cn(td, "text-center")}>
+                              <Badge tone={isWaste ? "danger" : "info"}>{isWaste ? "Merma" : "Venta"}</Badge>
+                            </td>
+                            <td className={cn(td, "whitespace-nowrap text-right font-bold")}>
+                              -{item.quantity.toFixed(1)}{" "}
+                              <span className="text-xs font-semibold text-ink-secondary">
+                                {item.ingredient.unit.toLowerCase()}
+                              </span>
+                            </td>
+                            <td className={cn(td, "text-xs text-ink-secondary")}>{item.reason || "-"}</td>
                           </tr>
-                        </thead>
-                        <tbody>
-                          {filtered.map((item) => {
-                            const formattedDate = formatDateTimeInTz(item.createdAt, timezone);
-
-                            const isWaste = item.type === "WASTE";
-                            const typeLabel = isWaste ? "Merma" : "Venta";
-                            const typeColor = isWaste 
-                              ? "bg-red-100 text-red-800" 
-                              : "bg-amber-100 text-amber-800";
-
-                            return (
-                              <tr key={item.id} className="border-b border-gray-100 hover:bg-gray-50/55 transition-all">
-                                <td className="py-3 px-2 text-xs whitespace-nowrap">{formattedDate}</td>
-                                <td className="py-3 px-2 font-bold text-neutral-800">{item.ingredient.name}</td>
-                                <td className="py-3 px-2 text-center">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${typeColor}`}>
-                                    {typeLabel}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-2 text-right font-black text-red-600">
-                                  -{item.quantity.toFixed(1)} <span className="text-[10px] text-gray-400 font-semibold">{item.ingredient.unit.toLowerCase()}</span>
-                                </td>
-                                <td className="py-3 px-2 text-xs font-semibold text-neutral-700">{item.reason || "-"}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
-
-          </div>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          )}
         </>
       )}
 
-      {/* Modal Explicativo de KPIs */}
+      {/* Modal explicativo de KPIs */}
       <KpiExplanationModal
         open={selectedKpiCard !== null}
         onClose={() => setSelectedKpiCard(null)}
@@ -1115,7 +830,6 @@ export default function FinancesDashboard() {
         country={country}
         timezone={timezone}
       />
-
     </div>
   );
 }

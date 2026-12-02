@@ -1,25 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { Branch } from "@/src/schemas";
 import { useBusinessStore } from "@/store/useBusinessStore";
 import { useUserStore } from "@/store/useUserStore";
-import { TextField } from "@mui/material";
+import { useHorariesStore } from "@/store/useHorariesStore";
 import BtnEditStore from "./BtnEditStore";
-import BtnEditHorary from "./BtnEditHorary";
-import BtnEditSocialMedia from "./BtnEditSocialMedia";
+import HoraryForm from "../horary/HoraryForm";
+import SocialMediaForm from "../sociales/SocialMediaForm";
 import { FluviToast } from "../ui/FluviToast";
 import { toast } from "react-toastify";
-import {
-  startTransition,
-  useActionState,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { updateProfile } from "@/actions/profile/update-profile-action";
-import { Globe, Store } from "lucide-react";
+import { ArrowRight, Check, Globe, Loader2, MapPin } from "lucide-react";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Badge, Card, PageHeader, TextAreaField, TextField } from "@/components/ui/fluvi";
 
 const DEFAULT_TIMEZONE = "America/Bogota";
 
@@ -50,14 +45,15 @@ type ContentTiendaProps = {
 export default function InfoBusiness({ branches }: ContentTiendaProps) {
   const business = useBusinessStore((state) => state.business);
   const setTimezone = useBusinessStore((state) => state.setTimezone);
+  const horaries = useHorariesStore((state) => state.horaries);
   const [formData, setFormData] = useState({
     name: business?.name || "",
     description: business?.description || "",
   });
-  const [selectedTimezone, setSelectedTimezone] = useState<string>(
-    business?.timezone || DEFAULT_TIMEZONE
-  );
+  const [selectedTimezone, setSelectedTimezone] = useState<string>(business?.timezone || DEFAULT_TIMEZONE);
   const [savingTimezone, setSavingTimezone] = useState(false);
+  // true mientras el usuario escribe y aún no se dispara el autoguardado (debounce)
+  const [typing, setTyping] = useState(false);
 
   // sincronizar formData cuando cambie business
   useEffect(() => {
@@ -70,7 +66,7 @@ export default function InfoBusiness({ branches }: ContentTiendaProps) {
     setSelectedTimezone(business.timezone || DEFAULT_TIMEZONE);
   }, [business]);
 
-  const [state, dispatch] = useActionState(updateProfile, {
+  const [state, dispatch, isPending] = useActionState(updateProfile, {
     success: "",
     errors: [],
   });
@@ -79,24 +75,23 @@ export default function InfoBusiness({ branches }: ContentTiendaProps) {
 
   useActionFeedback(state);
 
-  // 🔥 Manejar cambios con debounce
+  // Autoguardado con debounce
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const { name, value } = e.target;
 
       const parsedValue: string | null = value;
 
-      // actualizar el formData local
       setFormData((prev) => ({
         ...prev,
         [name]: parsedValue,
       }));
 
-      // limpiar debounce previo
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      setTyping(true);
 
-      // disparar el update al backend con el campo cambiado
       debounceRef.current = setTimeout(() => {
+        setTyping(false);
         startTransition(() => {
           if (parsedValue !== "") {
             // solo mando si hay valor
@@ -108,25 +103,18 @@ export default function InfoBusiness({ branches }: ContentTiendaProps) {
     [dispatch]
   );
 
-  const handleTimezoneChange = async (
-    e: React.ChangeEvent<HTMLSelectElement>
-  ) => {
+  const handleTimezoneChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     const nextTimezone = e.target.value;
     const previousTimezone = selectedTimezone;
     setSelectedTimezone(nextTimezone);
     setSavingTimezone(true);
 
     try {
-      const result = await updateProfile(
-        { errors: [], success: "" },
-        { timezone: nextTimezone }
-      );
+      const result = await updateProfile({ errors: [], success: "" }, { timezone: nextTimezone });
 
       if (result.errors?.length) {
         setSelectedTimezone(previousTimezone);
-        result.errors.forEach((error) =>
-          toast.error(<FluviToast type="error" msg={error} />)
-        );
+        result.errors.forEach((error) => toast.error(<FluviToast type="error" msg={error} />));
         return;
       }
 
@@ -142,140 +130,144 @@ export default function InfoBusiness({ branches }: ContentTiendaProps) {
         });
       }
 
-      toast.success(
-        <FluviToast
-          type="success"
-          msg={result.success || "Zona horaria actualizada"}
-        />
-      );
+      toast.success(<FluviToast type="success" msg={result.success || "Zona horaria actualizada"} />);
     } catch {
       setSelectedTimezone(previousTimezone);
-      toast.error(
-        <FluviToast
-          type="error"
-          msg="No se pudo actualizar la zona horaria"
-        />
-      );
+      toast.error(<FluviToast type="error" msg="No se pudo actualizar la zona horaria" />);
     } finally {
       setSavingTimezone(false);
     }
   };
 
-  const hasCurrentOption = TIMEZONE_OPTIONS.some(
-    (opt) => opt.value === selectedTimezone
-  );
-  
+  const hasCurrentOption = TIMEZONE_OPTIONS.some((opt) => opt.value === selectedTimezone);
+
+  const saving = typing || isPending || savingTimezone;
+  const saveStatus = saving ? (
+    <Badge tone="neutral" dot={false}>
+      <Loader2 className="size-3 animate-spin" /> Guardando…
+    </Badge>
+  ) : state.errors.length > 0 ? (
+    <Badge tone="danger">No se pudieron guardar los cambios</Badge>
+  ) : state.success ? (
+    <Badge tone="success" dot={false}>
+      <Check className="size-3" /> Cambios guardados
+    </Badge>
+  ) : null;
+
   return (
-    <div className="w-full md:p-6 p-2 bg-white mx-auto space-y-3 border md:rounded-xl border-gray-200  md:shadow-md">
-      <div className="flex items-center gap-2 text-gray-800">
-        <Store strokeWidth={2} />
-        <h1 className="font-black text-xl">Informacion del Negocio</h1>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        breadcrumb={{ label: "Configuración" }}
+        title="Información del negocio"
+        subtitle="Los datos que tus clientes ven en tu menú. Los cambios se guardan automáticamente."
+        actions={saveStatus}
+      />
 
-      <div className="p-2 md:px-10 py-3 flex md:flex-row flex-col items-center text-gray-800 border-b border-gray-200">
-        <p className="w-full font-semibold">Nombre del negocio</p>
-        <TextField
-          name="name"
-          value={formData.name}
-          onChange={handleChange}
-          className="w-full"
-          id="outlined-basic"
-          variant="outlined"
-          size="small"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 4, // aquí se aplica el borderRadius al input
-            },
-          }}
-        />
-        {/* <InputNameProfile name={business!.name} /> */}
-      </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="flex flex-col gap-5 lg:col-span-2">
+          <Card title="Identidad" description="Así se presenta tu negocio en el menú.">
+            {/* TODO(diseño): el diseño incluye logo y portada en esta card; la edición de logo/portada
+                vive hoy en Productos (MenuIdentityDrawer). Se agregará aquí cuando se unifique. */}
+            <div className="flex flex-col gap-4">
+              <TextField
+                label="Nombre del negocio"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+              />
+              <TextAreaField
+                label="Descripción del negocio"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                rows={4}
+                help={`${formData.description.length} caracteres`}
+              />
+            </div>
+          </Card>
 
-      <div className="p-2 md:px-10 py-3 flex md:flex-row flex-col items-center text-gray-800 border-b border-gray-200">
-        <p className="w-full font-semibold">Descripción del negocio</p>
-        <TextField
-          name="description"
-          value={formData.description}
-          onChange={handleChange}
-          className="w-full"
-          multiline
-          rows={4}
-          id="outlined-basic"
-          variant="outlined"
-          size="small"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 4, // aquí se aplica el borderRadius al input
-            },
-          }}
-        />
-        {/* <InputNameProfile name={business!.name} /> */}
-      </div>
-
-      {/* Contenedor de tiendas */}
-      <div className="p-2 md:px-10 text-gray-800 py-3 flex items-center border-b border-gray-200">
-        <p className="w-full font-semibold">Tiendas</p>
-        <div className="flex flex-col justify-end gap-4  w-full">
-          {branches && branches.length > 0 ? (
-            branches.map((branch) => (
-              <div className="flex items-center " key={branch.id}>
-                <p className="text-xs text-gray-600">{branch.name}</p>
+          <Card
+            title="Horario de atención"
+            description="Activa los días que abres y define tus horas."
+            actions={
+              <div className="flex items-center gap-2">
+                <Globe className="size-4 text-ink-secondary" />
+                <label htmlFor="business-timezone" className="sr-only">
+                  Zona horaria
+                </label>
+                <select
+                  id="business-timezone"
+                  name="timezone"
+                  value={selectedTimezone}
+                  onChange={handleTimezoneChange}
+                  disabled={savingTimezone}
+                  title="Zona horaria: se usa para horarios de atención y reportes financieros diarios"
+                  className="h-9 max-w-56 rounded-sm border border-line-strong bg-surface-card px-2 text-xs font-semibold text-ink shadow-soft focus:border-brand-primary focus:shadow-focus focus:outline-none disabled:opacity-60"
+                >
+                  {!hasCurrentOption && selectedTimezone && (
+                    <option value={selectedTimezone}>{selectedTimezone}</option>
+                  )}
+                  {TIMEZONE_OPTIONS.map((tz) => (
+                    <option key={tz.value} value={tz.value}>
+                      {tz.label}
+                    </option>
+                  ))}
+                </select>
               </div>
-            ))
-          ) : (
-            <p className="text-gray-500 text-xs">
-              No tienes tiendas disponibles
-            </p>
-          )}
-        </div>
-        <BtnEditStore />
-      </div>
-
-      {/* Contenedor de horario */}
-      <div className="p-2 md:px-10 text-gray-800 py-3 flex items-center border-b border-gray-200">
-        <p className="w-full font-semibold">Horario de atención</p>
-        <BtnEditHorary />
-      </div>
-
-      {/* Contenedor de zona horaria */}
-      <div className="p-2 md:px-10 py-3 flex md:flex-row flex-col md:items-center gap-2 text-gray-800 border-b border-gray-200">
-        <div className="w-full">
-          <label
-            htmlFor="business-timezone"
-            className="font-semibold flex items-center gap-2"
+            }
           >
-            <Globe className="size-4 text-gray-500" />
-            Zona horaria
-          </label>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Se usa para horarios de atención y reportes financieros diarios.
-          </p>
-        </div>
-        <div className="w-full">
-          <select
-            id="business-timezone"
-            name="timezone"
-            value={selectedTimezone}
-            onChange={handleTimezoneChange}
-            disabled={savingTimezone}
-            className="w-full border border-gray-300 bg-white rounded-2xl px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-primary disabled:opacity-60"
-          >
-            {!hasCurrentOption && selectedTimezone && (
-              <option value={selectedTimezone}>{selectedTimezone}</option>
+            {horaries && horaries.length > 0 ? (
+              <div className="flex flex-col">
+                {horaries.map((horary) => (
+                  <HoraryForm key={horary.id} horary={horary} />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-ink-secondary">Aún no hay horarios configurados.</p>
             )}
-            {TIMEZONE_OPTIONS.map((tz) => (
-              <option key={tz.value} value={tz.value}>
-                {tz.label}
-              </option>
-            ))}
-          </select>
+          </Card>
         </div>
-      </div>
 
-      {/* Contenedor de Redes Sociales */}
-      <div className="p-2 md:px-10 text-gray-800 py-3 flex items-center border-b border-gray-200">
-        <p className="w-full font-semibold">Redes sociales</p>
-        <BtnEditSocialMedia />
+        <div className="flex flex-col gap-5">
+          <Card title="Tiendas">
+            <div className="flex flex-col">
+              {branches && branches.length > 0 ? (
+                branches.map((branch) => (
+                  <div
+                    key={branch.id}
+                    className="flex items-center justify-between gap-3 border-b border-line py-3 first:pt-0 last:border-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-ink">{branch.name}</p>
+                      {branch.address && (
+                        <p className="flex items-center gap-1 truncate text-xs text-ink-secondary">
+                          <MapPin className="size-3 shrink-0" />
+                          {branch.address}
+                        </p>
+                      )}
+                    </div>
+                    <BtnEditStore branch={branch} />
+                  </div>
+                ))
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-ink-secondary">Aún no tienes tiendas.</p>
+                  <BtnEditStore label="Agregar" />
+                </div>
+              )}
+            </div>
+            <Link
+              href="/admin/tiendas"
+              className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-ink-secondary hover:text-ink"
+            >
+              Gestionar en Pedidos › Tiendas <ArrowRight className="size-3.5" />
+            </Link>
+          </Card>
+
+          <Card title="Redes sociales" description="Se muestran como botones en tu menú.">
+            <SocialMediaForm />
+          </Card>
+        </div>
       </div>
     </div>
   );

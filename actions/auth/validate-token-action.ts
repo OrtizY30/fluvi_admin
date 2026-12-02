@@ -6,6 +6,7 @@ import {
   SuccessSchema,
   TokenSchema,
 } from "@/src/schemas";
+import { API_URL } from "@/src/config/site";
 
 type ActionStateType = {
   errors: string[];
@@ -46,7 +47,7 @@ export async function validateToken(
     };
   }
 
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/auth/validate-token`;
+  const url = `${API_URL}/auth/validate-token`;
 
   try {
     const req = await fetch(url, {

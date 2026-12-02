@@ -2,10 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { authenticate } from "@/actions/auth/authenticate-user-action";
-
-import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import { Mail } from "lucide-react";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Button, TextField } from "@/components/ui/fluvi";
+import PasswordField from "./PasswordField";
 
 export default function LoginForm() {
   const [checkTyC, setCheckTyC] = useState(false);
@@ -15,94 +16,53 @@ export default function LoginForm() {
       email: "",
     },
   });
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleClickShowPassword = () => setShowPassword((show) => !show);
 
   useActionFeedback(state);
 
   return (
-    <form action={dispatch} className=" w-full  space-y-5 " noValidate>
-      <div className="flex flex-col gap-2">
-        <label className="label-input " htmlFor="email">
-          Correo
-        </label>
-        <input
-          className="border p-3 rounded-3xl bg-white  text-gray-700 w-full border-gray-300 focus:outline-none"
-          type="text"
-          name="email"
-          placeholder="tucorreo@ejemplo.com"
-          defaultValue={state.data.email}
+    <form action={dispatch} className="flex w-full flex-col gap-4" noValidate>
+      <TextField
+        label="Correo"
+        id="email"
+        type="text"
+        name="email"
+        placeholder="tucorreo@ejemplo.com"
+        autoComplete="email"
+        icon={<Mail className="size-4" />}
+        defaultValue={state.data.email}
+      />
+
+      <div className="flex flex-col gap-1.5">
+        <PasswordField
+          label="Contraseña"
+          id="password"
+          name="password"
+          placeholder="••••••••"
+          autoComplete="current-password"
         />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label className="label-input " htmlFor="password">
-          Contraseña
-        </label>
-
-        <div className="border flex items-center rounded-3xl  w-full bg-white  border-gray-300 focus:outline-none pr-2">
-          <input
-            className="border-none text-gray-800 p-3 rounded-3xl bg-white  w-full focus:outline-none"
-            type={showPassword ? "text" : "password"}
-            name="password"
-            placeholder="*********"
-          />
-          <div
-            onClick={handleClickShowPassword}
-            className="pr-2 cursor-pointer"
-          >
-            {showPassword ? (
-              <EyeIcon className="text-gray-400 size-5" />
-            ) : (
-              <EyeSlashIcon className="text-gray-400 size-5" />
-            )}
-          </div>
-        </div>
         <Link
           href="/auth/forgot-password"
-          className="text-xs text-right font-bold text-gray-600 hover:underline"
+          className="self-end text-xs font-bold text-brand-primary hover:text-brand-hover"
         >
           ¿Olvidaste tu contraseña?
         </Link>
       </div>
 
-      <div className="py-4">
-        <label
+      <label htmlFor="tyc" className="flex cursor-pointer items-center gap-2 text-sm text-ink-secondary">
+        <input
+          onChange={(e) => setCheckTyC(e.target.checked)}
+          className="size-4 rounded-xs accent-brand-primary"
+          title="Términos y condiciones"
+          type="checkbox"
+          name="tyc"
           id="tyc"
-          className="text-sm space-x-2 flex items-center text-gray-500"
-          htmlFor="tyc"
-        >
-          <input
-            onChange={(e) => setCheckTyC(e.target.checked)}
-            className="rounded-full accent-brand-primary"
-            title="Terminos y condiciones"
-            type="checkbox"
-            name="tyc"
-            id=""
-          />
-          <p> Acepto todos los terminos y condiciones</p>
-        </label>
-      </div>
+        />
+        Acepto los términos y condiciones
+      </label>
 
-      <input
-        disabled={isPending || !checkTyC}
-        type="submit"
-        value={isPending ? "Cargando..." : "Iniciar Sesión"}
-        className={`
-            bg-brand-primary
-            ${isPending ? "opacity-50 cursor-not-allowed" : ""}
-            hover:bg-red-800
-            w-full
-            disabled:opacity-60
-            p-3
-            rounded-3xl
-            text-white
-            font-semibold
-            text-sm sm:text-base
-            cursor-pointer
-          `}
-      />
+      <Button type="submit" size="lg" fullWidth loading={isPending} disabled={!checkTyC}>
+        {isPending ? "Cargando..." : "Iniciar sesión"}
+      </Button>
     </form>
   );
 }

@@ -1,49 +1,83 @@
 "use client";
 
 import { Ingredient } from "@/src/schemas";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  Chip,
-  Button,
-  InputAdornment,
-  TextField,
-  Typography,
-  Box,
-  IconButton,
-  Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-} from "@mui/material";
+import { Menu } from "@mui/material";
 import {
   Plus,
   History,
   Package,
   Search,
-  Edit2,
+  Pencil,
   Trash2,
-  AlertCircle,
+  AlertTriangle,
+  MoreHorizontal,
+  PackagePlus,
+  PackageMinus,
+  Upload,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import AddStockModal from "./AddStockModal";
 import WasteReportModal from "./WasteReportModal";
 import IngredientForm from "./IngredientForm";
 import BulkImportModal from "./BulkImportModal";
 import MovementsHistoryModal from "./MovementsHistoryModal";
+import DialogShell from "./DialogShell";
 import { deleteIngredient } from "@/actions/inventory/ingredients-actions";
 import { toast } from "react-toastify";
 import { FluviToast } from "../ui/FluviToast";
+import {
+  Badge,
+  Button,
+  FilterChips,
+  PageHeader,
+  StatCard,
+  TextField,
+  cn,
+} from "@/components/ui/fluvi";
+import {
+  STOCK_STATUS_META,
+  daysUntil,
+  formatExpiration,
+  formatMoney,
+  formatQty,
+  getStockStatus,
+  unitShort,
+} from "./inventory-utils";
 
 type IngredientListProps = {
   ingredients: Ingredient[];
 };
+
+type Filter = "ALL" | "LOW" | "EXPIRING" | "OUT";
+
+const EXPIRING_DAYS = 3;
+
+function MenuItemButton({
+  icon,
+  children,
+  onClick,
+  danger,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+  onClick: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className={cn(
+        "flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-3 py-2 text-left text-sm font-semibold transition-colors",
+        danger ? "text-danger hover:bg-danger-soft" : "text-ink hover:bg-surface-muted",
+      )}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
 
 export default function IngredientList({ ingredients }: IngredientListProps) {
   const [selectedIngredient, setSelectedIngredient] =
@@ -61,13 +95,53 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [filter, setFilter] = useState<Filter>("ALL");
 
-  // Filtrado de insumos
-  const filteredIngredients = ingredients.filter(
-    (item) =>
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.id.toString().includes(searchTerm),
+  // Menú de acciones por fila
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [menuItem, setMenuItem] = useState<Ingredient | null>(null);
+
+  const now = new Date();
+  const isExpiring = (item: Ingredient) => {
+    const d = daysUntil(item.expirationDate, now);
+    return d !== null && d <= EXPIRING_DAYS;
+  };
+
+  // Indicadores calculados en cliente con los datos existentes
+  const lowCount = ingredients.filter((i) => getStockStatus(i) === "low").length;
+  const outCount = ingredients.filter((i) => getStockStatus(i) === "out").length;
+  const expiringCount = ingredients.filter(isExpiring).length;
+  const inventoryValue = ingredients.reduce(
+    (acc, i) =>
+      Number.isFinite(i.stock) && Number.isFinite(i.averageCost) && i.stock > 0
+        ? acc + i.stock * i.averageCost
+        : acc,
+    0,
   );
+
+  // Filtrado de insumos (búsqueda + chips)
+  const normalized = searchTerm.toLowerCase();
+  const filteredIngredients = ingredients.filter((item) => {
+    const matches =
+      item.name.toLowerCase().includes(normalized) ||
+      item.id.toString().includes(searchTerm);
+    if (!matches) return false;
+    const status = getStockStatus(item);
+    if (filter === "LOW") return status === "low";
+    if (filter === "OUT") return status === "out";
+    if (filter === "EXPIRING") return isExpiring(item);
+    return true;
+  });
+
+  const openMenu = (e: MouseEvent<HTMLButtonElement>, item: Ingredient) => {
+    setMenuAnchor(e.currentTarget);
+    setMenuItem(item);
+  };
+  const closeMenu = () => setMenuAnchor(null);
+  const runFromMenu = (fn: (item: Ingredient) => void) => () => {
+    if (menuItem) fn(menuItem);
+    closeMenu();
+  };
 
   // Apertura de modal de stock
   const handleOpenStock = (item: Ingredient) => {
@@ -113,265 +187,245 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
           <FluviToast type="error" msg={res.error || "Error al eliminar"} />,
         );
       }
-    } catch (err) {
+    } catch {
       toast.error(<FluviToast type="error" msg="Error de servidor" />);
     } finally {
       setIsDeleting(false);
     }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header Premium */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-        <div>
-          <h2 className="text-2xl font-black text-gray-800 flex items-center gap-2">
-            <Package className="text-brand-primary" size={28} />
-            Control de Insumos
-          </h2>
-          <p className="text-gray-500 text-sm">
-            Gestiona el stock y costos de tu materia prima
-          </p>
-        </div>
+  const headCell = "px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-ink-secondary";
 
-        <div className="flex gap-3 w-full md:w-auto">
-          <TextField
-            size="small"
-            placeholder="Buscar insumo..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Search size={18} className="text-gray-400" />
-                </InputAdornment>
-              ),
-              sx: { borderRadius: "12px", bgcolor: "gray.50" },
-            }}
-          />
-          <Button
-            variant="outlined"
-            onClick={() => setIsBulkOpen(true)}
-            sx={{
-              borderColor: "gray.200",
-              color: "gray.700",
-              borderRadius: "12px",
-              px: 3,
-              textTransform: "none",
-              fontWeight: "bold",
-              "&:hover": { bgcolor: "gray.50", borderColor: "gray.300" },
-            }}
-          >
-            Importar (JSON)
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<Plus size={18} />}
-            onClick={handleCreate}
-            sx={{
-              bgcolor: "brand.primary",
-              borderRadius: "12px",
-              px: 3,
-              textTransform: "none",
-              fontWeight: "bold",
-              "&:hover": { bgcolor: "brand.hover" },
-            }}
-          >
-            Nuevo Insumo
-          </Button>
-        </div>
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Control de insumos"
+        breadcrumb={{ label: "Inventario" }}
+        subtitle="Gestiona el stock y los costos de tu materia prima"
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              icon={<Upload className="size-4" />}
+              onClick={() => setIsBulkOpen(true)}
+            >
+              Importar (JSON)
+            </Button>
+            <Button icon={<Plus className="size-4" />} onClick={handleCreate}>
+              Nuevo insumo
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Insumos registrados" value={ingredients.length} />
+        <StatCard
+          label="Bajo stock"
+          value={lowCount}
+          tone={lowCount > 0 ? "warning" : "default"}
+          footer="En o por debajo del mínimo"
+        />
+        <StatCard
+          label="Agotados"
+          value={outCount}
+          tone={outCount > 0 ? "danger" : "default"}
+          footer="Sin stock disponible"
+        />
+        <StatCard
+          label="Valor del inventario"
+          value={formatMoney(Math.round(inventoryValue))}
+          footer="Stock × costo promedio"
+        />
       </div>
 
-      <TableContainer
-        component={Paper}
-        elevation={0}
-        className="border border-gray-100 rounded-2xl overflow-hidden shadow-sm bg-white"
-      >
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead className="bg-gray-50/50">
-            <TableRow>
-              <TableCell className="font-bold text-gray-600 uppercase text-[11px] px-6 py-4 tracking-wider">
-                Insumo
-              </TableCell>
-              <TableCell className="font-bold text-gray-600 uppercase text-[11px] px-6 py-4 tracking-wider">
-                Stock Actual
-              </TableCell>
-              <TableCell className="font-bold text-gray-600 uppercase text-[11px] px-6 py-4 tracking-wider">
-                Mínimo
-              </TableCell>
-              <TableCell className="font-bold text-gray-600 uppercase text-[11px] px-6 py-4 tracking-wider text-center">
-                Unidad
-              </TableCell>
-              <TableCell className="font-bold text-gray-600 uppercase text-[11px] px-6 py-4 tracking-wider">
-                Costo Prom.
-              </TableCell>
-              <TableCell className="font-bold text-gray-600 uppercase text-[11px] px-6 py-4 tracking-wider">
-                Vencimiento
-              </TableCell>
-              <TableCell className="font-bold text-gray-600 uppercase text-[11px] px-6 py-4 tracking-wider">
-                Estado
-              </TableCell>
-              <TableCell className="font-bold text-gray-600 uppercase text-[11px] px-6 py-4 tracking-wider text-right">
-                Acciones
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <TextField
+          aria-label="Buscar insumo"
+          placeholder="Buscar insumo..."
+          icon={<Search className="size-4" />}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="md:max-w-sm"
+        />
+        <FilterChips
+          value={filter}
+          onChange={(key) => setFilter(key as Filter)}
+          items={[
+            { key: "ALL", label: "Todos", count: ingredients.length },
+            { key: "LOW", label: "Bajo stock", count: lowCount },
+            { key: "EXPIRING", label: "Por vencer", count: expiringCount },
+            { key: "OUT", label: "Agotados", count: outCount },
+          ]}
+        />
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-line bg-surface-card">
+        <table className="w-full min-w-[880px] border-collapse text-sm">
+          <thead className="bg-surface-muted">
+            <tr>
+              <th className={headCell}>Insumo</th>
+              <th className={headCell}>Stock actual</th>
+              <th className={headCell}>Mínimo</th>
+              <th className={headCell}>Unidad</th>
+              <th className={headCell}>Costo prom.</th>
+              <th className={headCell}>Vencimiento</th>
+              <th className={headCell}>Estado</th>
+              <th className={cn(headCell, "text-right")}>
+                <span className="sr-only">Acciones</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
             {filteredIngredients.map((item) => {
-              const IsLowStock = item.stock <= item.minStock;
+              const status = getStockStatus(item);
+              const meta = STOCK_STATUS_META[status];
+              // Barra: llena cuando el stock duplica el mínimo
+              const reference = item.minStock > 0 ? item.minStock * 2 : Math.max(item.stock, 1);
+              const percent = Math.max(0, Math.min(100, (item.stock / reference) * 100));
+              const days = daysUntil(item.expirationDate, now);
+              const u = unitShort(item.unit);
+
               return (
-                <TableRow
-                  key={item.id}
-                  hover
-                  sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
-                >
-                  <TableCell className="px-6">
-                    <Typography className="font-bold text-gray-800">
-                      {item.name}
-                    </Typography>
-                    <Typography variant="caption" className="text-gray-400">
-                      ID: #{item.id}
-                    </Typography>
-                  </TableCell>
-                  <TableCell className="px-6">
-                    <div
-                      className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-black ${IsLowStock ? "bg-red-50 text-red-600 border border-red-100" : "bg-green-50 text-green-600 border border-green-100"}`}
-                    >
-                      {item.stock} {item.unit.toLowerCase()}
+                <tr key={item.id} className="hover:bg-surface-page">
+                  <td className="px-4 py-3">
+                    <p className="font-bold text-ink">{item.name}</p>
+                    <p className="text-xs text-ink-secondary">ID: #{item.id}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-col gap-1.5">
+                      <span className="font-bold text-ink">
+                        {formatQty(item.stock)} {u}
+                      </span>
+                      <div className="h-1.5 w-[110px] overflow-hidden rounded-full bg-surface-muted">
+                        <div
+                          className={cn("h-full rounded-full", meta.bar)}
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
                     </div>
-                  </TableCell>
-                  <TableCell className="px-6 text-gray-500 font-medium">
-                    {item.minStock}
-                  </TableCell>
-                  <TableCell align="center">
-                    <Chip
-                      label={item.unit}
-                      size="small"
-                      variant="outlined"
-                      sx={{
-                        borderRadius: "8px",
-                        fontSize: "10px",
-                        fontWeight: "bold",
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell className="px-6">
-                    <span className="font-black text-gray-700">
-                      ${item.averageCost.toFixed(2)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-6">
-                    {item.expirationDate ? (
-                      <Typography
-                        variant="caption"
-                        className={`font-bold ${new Date(item.expirationDate) < new Date() ? "text-red-500" : "text-gray-600"}`}
+                  </td>
+                  <td className="px-4 py-3 text-ink-secondary">
+                    {formatQty(item.minStock)} {u}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge tone="neutral" dot={false}>
+                      {u}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 font-bold text-ink">
+                    {formatMoney(item.averageCost)}
+                  </td>
+                  <td className="px-4 py-3">
+                    {item.expirationDate && days !== null ? (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 text-xs font-bold",
+                          days < 0
+                            ? "text-danger"
+                            : days <= EXPIRING_DAYS
+                              ? "text-warning"
+                              : "text-ink-secondary",
+                        )}
                       >
-                        {new Date(item.expirationDate).toLocaleDateString()}
-                      </Typography>
+                        {days <= EXPIRING_DAYS && <AlertTriangle className="size-3.5" />}
+                        {formatExpiration(item.expirationDate)}
+                        {days < 0 ? " · vencido" : ""}
+                      </span>
                     ) : (
-                      <span className="text-gray-300">-</span>
+                      <span className="text-ink-disabled">-</span>
                     )}
-                  </TableCell>
-                  <TableCell className="px-6">
-                    <Chip
-                      label={IsLowStock ? "Bajo Stock" : "Suficiente"}
-                      color={IsLowStock ? "error" : "success"}
-                      size="small"
-                      sx={{ fontWeight: "bold" }}
-                    />
-                  </TableCell>
-                  <TableCell align="right" className="px-6">
-                    <Box className="flex gap-1 justify-end items-center">
-                      <Tooltip title="Registrar Compra">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="inherit"
-                          startIcon={<Plus size={14} />}
-                          onClick={() => handleOpenStock(item)}
-                          sx={{
-                            borderRadius: "10px",
-                            textTransform: "none",
-                            borderColor: "gray.200",
-                            fontSize: "11px",
-                            fontWeight: "bold",
-                            color: "brand.primary",
-                          }}
-                        >
-                          Stock
-                        </Button>
-                      </Tooltip>
-
-                      <Tooltip title="Reportar Merma">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleOpenWaste(item)}
-                          className="text-gray-400 hover:text-red-600 transition-colors"
-                        >
-                          <Trash2 size={18} />
-                        </IconButton>
-                      </Tooltip>
-
-                      <Tooltip title="Editar Insumo">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleEdit(item)}
-                          className="text-gray-400 hover:text-blue-600 transition-colors"
-                        >
-                          <Edit2 size={16} />
-                        </IconButton>
-                      </Tooltip>
-
-                      <Tooltip title="Ver Historial">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleOpenHistory(item)}
-                          className="text-gray-400 hover:text-amber-600 transition-colors"
-                        >
-                          <History size={18} />
-                        </IconButton>
-                      </Tooltip>
-
-                      <Tooltip title="Eliminar Insumo">
-                        <IconButton
-                          size="small"
-                          onClick={() => setIngredientToDelete(item)}
-                          className="text-gray-400 hover:text-red-600 transition-colors"
-                        >
-                          <Trash2 size={16} />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge tone={meta.tone}>{meta.label}</Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={(e) => openMenu(e, item)}
+                      aria-label={`Acciones de ${item.name}`}
+                      aria-haspopup="menu"
+                      className="inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                    >
+                      <MoreHorizontal className="size-5" />
+                    </button>
+                  </td>
+                </tr>
               );
             })}
             {filteredIngredients.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={7} align="center" className="py-24">
-                  <Box className="bg-gray-50 inline-flex p-6 rounded-full mb-4">
-                    <Package size={48} className="text-gray-300" />
-                  </Box>
-                  <Typography className="text-gray-400 font-bold block">
-                    {searchTerm
-                      ? `No se encontraron resultados para "${searchTerm}"`
-                      : "No hay insumos en tu despensa"}
-                  </Typography>
-                  {!searchTerm && (
-                    <Button
-                      variant="text"
-                      className="mt-2 text-brand-primary font-black lowercase text-sm"
-                      onClick={handleCreate}
-                    >
-                      + Registrar el primero ahora
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
+              <tr>
+                <td colSpan={8} className="px-6 py-16">
+                  <div className="flex flex-col items-center gap-3 text-center">
+                    <span className="flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
+                      <Package className="size-6" />
+                    </span>
+                    <p className="font-bold text-ink">
+                      {searchTerm
+                        ? `No encontramos resultados para "${searchTerm}"`
+                        : filter !== "ALL"
+                          ? "Ningún insumo coincide con este filtro"
+                          : "Aún no tienes insumos registrados"}
+                    </p>
+                    {!searchTerm && filter === "ALL" && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<Plus className="size-4" />}
+                        onClick={handleCreate}
+                      >
+                        Registra tu primer insumo
+                      </Button>
+                    )}
+                  </div>
+                </td>
+              </tr>
             )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+          </tbody>
+        </table>
+      </div>
+
+      {/* Menú de acciones de la fila */}
+      <Menu
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor)}
+        onClose={closeMenu}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 0.5,
+              minWidth: 210,
+              borderRadius: "12px",
+              border: "1px solid var(--color-line)",
+              boxShadow: "var(--shadow-overlay)",
+            },
+          },
+          list: { sx: { p: 0.75 } },
+        }}
+      >
+        <MenuItemButton icon={<PackagePlus className="size-4" />} onClick={runFromMenu(handleOpenStock)}>
+          Registrar compra
+        </MenuItemButton>
+        <MenuItemButton icon={<PackageMinus className="size-4" />} onClick={runFromMenu(handleOpenWaste)}>
+          Reportar merma
+        </MenuItemButton>
+        <MenuItemButton icon={<Pencil className="size-4" />} onClick={runFromMenu(handleEdit)}>
+          Editar insumo
+        </MenuItemButton>
+        <MenuItemButton icon={<History className="size-4" />} onClick={runFromMenu(handleOpenHistory)}>
+          Ver historial
+        </MenuItemButton>
+        <div className="my-1 h-px bg-line" />
+        <MenuItemButton
+          danger
+          icon={<Trash2 className="size-4" />}
+          onClick={runFromMenu((item) => setIngredientToDelete(item))}
+        >
+          Eliminar
+        </MenuItemButton>
+      </Menu>
 
       {/* MODALES Y DRAWERS */}
 
@@ -415,60 +469,40 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
           onClose={() => setIsHistoryModalOpen(false)}
           ingredientId={selectedIngredient.id}
           ingredientName={selectedIngredient.name}
+          unit={selectedIngredient.unit}
         />
       )}
 
-      {/* Dialogo de Confirmación de Eliminación */}
-      <Dialog
+      {/* Diálogo de confirmación de eliminación */}
+      <DialogShell
         open={!!ingredientToDelete}
         onClose={() => !isDeleting && setIngredientToDelete(null)}
-        PaperProps={{ sx: { borderRadius: "20px", p: 1 } }}
-      >
-        <DialogTitle className="flex items-center gap-3 font-black text-gray-800">
-          <div className="p-2 bg-red-50 text-red-600 rounded-lg">
-            <AlertCircle size={24} />
-          </div>
-          ¿Eliminar Insumo?
-        </DialogTitle>
-        <DialogContent>
-          <Typography className="text-gray-600">
+        disableClose={isDeleting}
+        icon={<AlertTriangle className="size-5" />}
+        iconTone="danger"
+        title="¿Eliminar insumo?"
+        description={
+          <>
             Estás a punto de eliminar{" "}
-            <span className="font-bold text-gray-800">
-              {ingredientToDelete?.name}
-            </span>
-            . Esta acción no se puede deshacer y afectará a los productos que
-            utilicen este ingrediente.
-          </Typography>
-        </DialogContent>
-        <DialogActions className="p-4 gap-2">
-          <Button
-            onClick={() => setIngredientToDelete(null)}
-            disabled={isDeleting}
-            sx={{
-              borderRadius: "12px",
-              textTransform: "none",
-              fontWeight: "bold",
-              color: "gray.500",
-            }}
-          >
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleDeleteConfirm}
-            variant="contained"
-            color="error"
-            disabled={isDeleting}
-            sx={{
-              borderRadius: "12px",
-              textTransform: "none",
-              fontWeight: "bold",
-              px: 3,
-            }}
-          >
-            {isDeleting ? "Eliminando..." : "Sí, Eliminar"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+            <span className="font-bold text-ink">{ingredientToDelete?.name}</span>. Esta acción no
+            se puede deshacer y afectará a los productos que utilicen este ingrediente.
+          </>
+        }
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setIngredientToDelete(null)}
+              disabled={isDeleting}
+            >
+              Cancelar
+            </Button>
+            <Button variant="danger" onClick={handleDeleteConfirm} loading={isDeleting}>
+              {isDeleting ? "Eliminando..." : "Sí, eliminar"}
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

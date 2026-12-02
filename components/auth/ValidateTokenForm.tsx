@@ -93,16 +93,13 @@ export default function ValidateTokenForm({
 
   return (
     <>
-      <p className="text-md text-brand-primary text-center font-semibold">
-        Ingresa el código que recibiste
-        <span className="text-white bg-brand-primary p-1 rounded-md ml-1">
-          por email
-        </span>
+      <p className="text-center text-sm text-ink-secondary">
+        Ingresa el código de 6 dígitos que recibiste <span className="font-bold text-ink">por correo</span>.
       </p>
 
       {showEmailInput ? (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="reset-email" className="text-sm font-bold text-gray-700">
+          <label htmlFor="reset-email" className="text-[13px] font-bold text-ink">
             Correo electrónico
           </label>
           <input
@@ -111,45 +108,43 @@ export default function ValidateTokenForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="tucorreo@ejemplo.com"
-            className="w-full border border-gray-300 bg-white text-gray-800 p-2.5 rounded-lg text-sm focus:outline-none"
+            className="h-11 w-full rounded-sm border border-line-strong bg-surface-card px-3 text-sm text-ink shadow-soft placeholder:text-ink-disabled focus:border-brand-primary focus:shadow-focus focus:outline-none"
           />
         </div>
       ) : (
-        <p className="text-center text-xs text-gray-600">
-          Si <span className="font-semibold">{email}</span> está registrado,
+        <p className="text-center text-xs text-ink-secondary">
+          Si <span className="font-bold text-ink">{email}</span> está registrado,
           ingresa el código que enviamos.
         </p>
       )}
 
-      <div className="flex justify-center gap-3 sm:gap-5 my-6">
+      <div className="my-2 flex justify-center gap-2 sm:gap-3">
         <PinInput
           value={token}
           onChange={handleChange}
           onComplete={handleComplete}
         >
-          <PinInputField className="w-10 h-14 text-black text-center border border-gray-300 rounded-lg bg-white" />
-          <PinInputField className="w-10 h-14 text-black text-center border border-gray-300 rounded-lg bg-white" />
-          <PinInputField className="w-10 h-14 text-black text-center border border-gray-300 rounded-lg bg-white" />
-          <PinInputField className="w-10 h-14 text-black text-center border border-gray-300 rounded-lg bg-white" />
-          <PinInputField className="w-10 h-14 text-black text-center border border-gray-300 rounded-lg bg-white" />
-          <PinInputField className="w-10 h-14 text-black text-center border border-gray-300 rounded-lg bg-white" />
+          <PinInputField className="h-14 w-11 rounded-sm border border-line-strong bg-surface-card text-center text-lg font-bold text-ink shadow-soft focus:border-brand-primary focus:shadow-focus focus:outline-none" />
+          <PinInputField className="h-14 w-11 rounded-sm border border-line-strong bg-surface-card text-center text-lg font-bold text-ink shadow-soft focus:border-brand-primary focus:shadow-focus focus:outline-none" />
+          <PinInputField className="h-14 w-11 rounded-sm border border-line-strong bg-surface-card text-center text-lg font-bold text-ink shadow-soft focus:border-brand-primary focus:shadow-focus focus:outline-none" />
+          <PinInputField className="h-14 w-11 rounded-sm border border-line-strong bg-surface-card text-center text-lg font-bold text-ink shadow-soft focus:border-brand-primary focus:shadow-focus focus:outline-none" />
+          <PinInputField className="h-14 w-11 rounded-sm border border-line-strong bg-surface-card text-center text-lg font-bold text-ink shadow-soft focus:border-brand-primary focus:shadow-focus focus:outline-none" />
+          <PinInputField className="h-14 w-11 rounded-sm border border-line-strong bg-surface-card text-center text-lg font-bold text-ink shadow-soft focus:border-brand-primary focus:shadow-focus focus:outline-none" />
         </PinInput>
       </div>
 
       {state.errors.length > 0 && (
         <div
           role="alert"
-          className={`rounded-lg border px-4 py-3 text-center text-sm font-medium ${
-            expiredError
-              ? "border-amber-300 bg-amber-50 text-amber-900"
-              : "border-red-200 bg-red-50 text-red-700"
+          className={`rounded-md px-4 py-3 text-center text-sm font-semibold ${
+            expiredError ? "bg-warning-soft text-warning" : "bg-danger-soft text-danger"
           }`}
         >
           <p>{expiredError ?? state.errors[0]}</p>
           {expiredError && (
             <Link
               href="/auth/forgot-password"
-              className="mt-3 inline-block w-full rounded-lg bg-brand-primary px-4 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-red-800"
+              className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-md bg-brand-primary px-4 text-sm font-bold text-white shadow-card transition-colors hover:bg-brand-hover"
             >
               Solicitar un nuevo código
             </Link>
@@ -162,17 +157,17 @@ export default function ValidateTokenForm({
           type="button"
           onClick={handleManualSubmit}
           disabled={isPending || token.length !== 6}
-          className="w-full bg-brand-primary hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-sm cursor-pointer transition-colors"
+          className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-md bg-brand-primary text-sm font-bold text-white shadow-card transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-45"
         >
           {isPending ? "Validando..." : "Validar código"}
         </button>
       )}
 
       {!expiredError && (
-        <div className="pt-2 text-center border-t border-gray-200">
+        <div className="border-t border-line pt-4 text-center">
           <Link
             href="/auth/forgot-password"
-            className="text-sm font-semibold text-brand-primary hover:underline"
+            className="text-sm font-bold text-brand-primary hover:text-brand-hover"
           >
             Solicitar un nuevo código
           </Link>

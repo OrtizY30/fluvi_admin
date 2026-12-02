@@ -1,4 +1,4 @@
-import { Dialog, DialogTitle, IconButton } from "@mui/material";
+import { Dialog } from "@mui/material";
 import React from "react";
 import { X } from "lucide-react";
 import SocialMediaForm from "./SocialMediaForm";
@@ -8,37 +8,33 @@ type SocialmediaModalProps = {
   setOpen: () => void;
 };
 
-export default function SocialmediaModal({
-  open,
-  setOpen,
-}: SocialmediaModalProps) {
+export default function SocialmediaModal({ open, setOpen }: SocialmediaModalProps) {
   return (
     <Dialog
       open={open}
       onClose={setOpen}
-      aria-labelledby="alert-dialog-title"
-      aria-describedby="alert-dialog-description"
+      aria-labelledby="social-dialog-title"
       PaperProps={{
-        sx: {
-          borderRadius: 2,
-          m: 0 // aquí sí se aplica
-        },
+        sx: { borderRadius: "24px", m: 1, boxShadow: "var(--shadow-overlay)" },
       }}
     >
-      <DialogTitle className="text-gray-800 border-b border-b-gray-200 flex items-center justify-between">
-        <p className=" font-bold text-sm">Administra tus redes sociales</p>
-        <IconButton onClick={setOpen}>
-          <X strokeWidth={2} className="size-6 " />
-        </IconButton>
-      </DialogTitle>
-      <div
-       
-        className=" rounded-xl shadow-xl w-full sm:w-xl"
-      >
-        <div className=" py-4 px-2 text-center  text-gray-700 w-full text-sm ">
-          Activa los botones que se veran en tu App
-        </div>
-        <div className="sm:px-6 px-2 flex w-full flex-col">
+      <div className="w-full sm:w-xl">
+        <header className="flex items-center justify-between border-b border-line px-6 py-4">
+          <div>
+            <h2 id="social-dialog-title" className="text-lg font-extrabold text-ink">
+              Redes sociales
+            </h2>
+            <p className="text-xs text-ink-secondary">Los enlaces que agregues se verán en tu menú.</p>
+          </div>
+          <button
+            onClick={setOpen}
+            aria-label="Cerrar"
+            className="cursor-pointer rounded-full p-1.5 text-ink-secondary hover:bg-surface-muted hover:text-ink"
+          >
+            <X className="size-5" />
+          </button>
+        </header>
+        <div className="px-6 py-5">
           <SocialMediaForm setOpen={setOpen} />
         </div>
       </div>

@@ -5,20 +5,32 @@ import { CSS } from "@dnd-kit/utilities";
 import { Category, Product } from "@/src/schemas";
 import { formatCurrency } from "@/src/utils";
 import { useUserStore } from "@/store/useUserStore";
-import { Grip, Hamburger, ClipboardList } from "lucide-react";
+import { ClipboardList, GripVertical, ImageIcon, Pencil } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import ToggleAvailabilityButton from "../ui/ToggleAvailabilityButton";
 import ProductForm from "./ProductForm";
 import Image from "next/image";
 import ProductMenu from "./ProductMenu";
+import { Badge, cn } from "@/components/ui/fluvi";
+import { iconBtnCls, isProductStockEmpty } from "./menuStyles";
 
-export default function SortableProduct({ product, category }: { product: Product, category: Category }) {
+export default function SortableProduct({
+  product,
+  category,
+  dragDisabled = false,
+}: {
+  product: Product;
+  category: Category;
+  dragDisabled?: boolean;
+}) {
   const [currentProduct, setCurrentProduct] = useState<Product>(product);
-  const { attributes, listeners, setNodeRef, transform, transition } =
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({
       id: product.id,
+      disabled: dragDisabled,
     });
   const user = useUserStore((state) => state.user);
+  const country = user?.country || "";
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -33,98 +45,148 @@ export default function SortableProduct({ product, category }: { product: Produc
     setCurrentProduct((prev) => ({ ...prev, ...patch }));
   };
 
-  const discount = (product: Product) => {
-    const discountPercent = Math.round(
-      ((product.price! - product.discount!) / product.price!) * 100,
-    );
-    return discountPercent;
-  };
-
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
+
+  const p = currentProduct;
+  const soldOut = isProductStockEmpty(p);
+  const hidden = !p.isAvailable;
+  const onSale = Boolean(p.isOnSale && p.price > 0 && p.discount > 0);
+  const discountPercent = onSale ? Math.round(((p.price - p.discount) / p.price) * 100) : 0;
+  const variantPrices = p.variantGroup?.variants?.map((v) => v.price) ?? [];
+  const minVariantPrice = variantPrices.length ? Math.min(...variantPrices) : 0;
+  const modifiersCount = p.modifiers?.length ?? 0;
+  const hasRecipe = (p.recipeItems?.length ?? 0) > 0;
+
+  const priceBlock = (
+    <div className="flex flex-col md:items-end">
+      {onSale ? (
+        <>
+          <span className="text-[15px] font-extrabold leading-5 text-ink">
+            {formatCurrency(p.discount, country)}
+          </span>
+          <span className="text-xs text-ink-disabled line-through">
+            {formatCurrency(p.price, country)}
+          </span>
+        </>
+      ) : p.price ? (
+        <span className="text-[15px] font-extrabold leading-5 text-ink">
+          {formatCurrency(p.price, country)}
+        </span>
+      ) : minVariantPrice ? (
+        <span className="text-[15px] font-extrabold leading-5 text-ink">
+          <span className="text-xs font-semibold text-ink-secondary">Desde </span>
+          {formatCurrency(minVariantPrice, country)}
+        </span>
+      ) : (
+        <span className="text-[13px] font-semibold text-ink-disabled">Sin precio</span>
+      )}
+    </div>
+  );
 
   return (
     <>
       <div
         ref={setNodeRef}
         style={style}
-        className="grid grid-cols-3 items-center justify-between border-t border-gray-200 p-2 "
+        className={cn(
+          "relative flex items-center gap-3 border-t border-line px-3 py-3 transition-colors md:px-4",
+          soldOut ? "bg-danger-soft/40 hover:bg-danger-soft/60" : "bg-surface-card hover:bg-surface-page",
+          isDragging && "z-10 shadow-overlay",
+        )}
       >
-        <div className="flex col-span-2 items-center gap-2 ">
-          <div className="md:flex hidden" {...attributes} {...listeners}>
-            <Grip
-              className="text-btn-secondary size-5 cursor-grab active:cursor-grabbing"
-              strokeWidth={2}
+        {/* Handle de arrastre */}
+        {!dragDisabled && (
+          <button
+            type="button"
+            aria-label={`Arrastrar ${p.name}`}
+            className="hidden cursor-grab touch-none text-ink-disabled hover:text-ink-secondary active:cursor-grabbing md:flex"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="size-4" strokeWidth={2} />
+          </button>
+        )}
+
+        {/* Foto */}
+        <button
+          type="button"
+          onClick={handleOpen}
+          aria-label={`Editar ${p.name}`}
+          className="relative size-12 shrink-0 cursor-pointer overflow-hidden rounded-md bg-surface-muted md:size-16"
+        >
+          {p.image ? (
+            <Image
+              src={p.image}
+              alt={p.name}
+              fill
+              sizes="64px"
+              className={cn("object-cover", soldOut && "grayscale")}
             />
-          </div>
+          ) : (
+            <span className="flex size-full items-center justify-center text-ink-disabled">
+              <ImageIcon className="size-5" strokeWidth={2} />
+            </span>
+          )}
+        </button>
 
-          <div className="flex items-center gap-2">
-            {currentProduct.image ? (
-              <div className="relative w-7 h-7">
-                <Image
-                  src={currentProduct.image}
-                  alt="Imagen del producto"
-                  width={40}
-                  height={28}
-                  className="rounded-lg object-cover"
-                />
-              </div>
-            ) : (
-              <Hamburger
-                className="text-gray-400 p-1 size-8 rounded-lg bg-gray-200 border border-gray-400"
-                strokeWidth={1.5}
-              />
-            )}
-
-            <p
+        {/* Nombre, badges y descripción */}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
               onClick={handleOpen}
-              className="hover:underline text-sm md:text-lg cursor-pointer hover:text-blue-800 flex items-center gap-1.5"
+              className="min-w-0 cursor-pointer truncate text-left text-[15px] font-bold text-ink hover:text-brand-primary"
             >
-              {currentProduct.name}
-              {(currentProduct.recipeItems?.length ?? 0) > 0 && (
-                <span
-                  title="Este producto tiene una receta vinculada"
-                  className="bg-brand-primary/10 text-brand-primary p-1 rounded-md"
-                >
-                  <ClipboardList size={14} strokeWidth={2.5} />
-                </span>
-              )}
-            </p>
+              {p.name}
+            </button>
+            {onSale && (
+              <Badge tone="accent" dot={false}>
+                -{discountPercent}%
+              </Badge>
+            )}
+            {soldOut && <Badge tone="danger">Agotado</Badge>}
+            {hidden && <Badge tone="neutral">Oculto</Badge>}
+            {hasRecipe && (
+              <span title="Este producto tiene una receta vinculada" className="text-ink-secondary">
+                <ClipboardList className="size-3.5" strokeWidth={2.5} />
+              </span>
+            )}
           </div>
+          <p className="mt-0.5 truncate text-[13px] text-ink-secondary">
+            {p.description || (modifiersCount ? "" : "Sin descripción")}
+            {modifiersCount > 0 && (
+              <>
+                {p.description ? " · " : ""}
+                {modifiersCount} {modifiersCount === 1 ? "modificador" : "modificadores"}
+              </>
+            )}
+          </p>
+          <div className="mt-1 md:hidden">{priceBlock}</div>
         </div>
 
-        <div className="flex lg:col-span-1 justify-end items-center gap-2">
-          <div>
-            {currentProduct.price ? (
-              currentProduct.isOnSale ? (
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-slate-400 line-through">
-                      {formatCurrency(currentProduct.price! || 0, user?.country || "")}
-                    </span>
-                    <span className="text-[10px] md:flex hidden shadow-md shadow-orange-800  bg-orange-300 text-orange-600 font-bold px-2 py-0.5 rounded-full animate-pulse">
-                      {discount(currentProduct)}% OFF
-                    </span>
-                  </div>
-                  <span className="text-sm font-bold text-slate-700">
-                    {formatCurrency(currentProduct.discount!, user!.country)}
-                  </span>
-                </div>
-              ) : (
-                <p className="text-sm font-semibold text-slate-700">
-                  {formatCurrency(currentProduct.price! || 0, user!.country || "")}
-                </p>
-              )
-            ) : (
-              <p className=" font-bold text-gray-400">- - - - - -</p>
-            )}
-          </div>
+        <div className="hidden w-28 shrink-0 md:block">{priceBlock}</div>
 
-          <ToggleAvailabilityButton product={currentProduct} />
+        <ToggleAvailabilityButton product={currentProduct} />
 
-          <ProductMenu category={category} product={currentProduct} setOpen={() => setOpen(true)} />
+        <div className="flex shrink-0 items-center">
+          <button
+            type="button"
+            onClick={handleOpen}
+            aria-label={`Editar ${p.name}`}
+            title="Editar"
+            className={cn(iconBtnCls, "hidden sm:inline-flex")}
+          >
+            <Pencil className="size-4" strokeWidth={2} />
+          </button>
+          <ProductMenu
+            category={category}
+            product={currentProduct}
+            setOpen={() => setOpen(true)}
+            canMove={!dragDisabled}
+          />
         </div>
       </div>
       <ProductForm

@@ -1,47 +1,40 @@
+"use client";
+
 import { Branch } from "@/src/schemas";
-import { TrashIcon } from "@heroicons/react/24/outline";
-import { Dialog, DialogContent } from "@mui/material";
 import React, { useState } from "react";
+import { AlertTriangle, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/fluvi";
+import DialogShell from "@/components/inventory/DialogShell";
 import ConfirmDeleteBranch from "./ConfirmDeleteBranch";
 
 type BtnDeleteBranchProps = {
   branchId: Branch["id"];
+  branchName?: string;
 };
-export default function BtnDeleteBranch({ branchId }: BtnDeleteBranchProps) {
+export default function BtnDeleteBranch({ branchId, branchName }: BtnDeleteBranchProps) {
   const [open, setOpen] = useState(false);
-
-  const openModal = () => {
-    setOpen(true);
-  };
-
-  const closedModal = () => {
-    setOpen(false);
-  };
 
   return (
     <>
-      <button
-        onClick={openModal}
-        type="button"
-        title="Eliminar"
-        className=" cursor-pointer text-red-500 hover:bg-red-100 p-2 rounded-lg transition-all"
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-danger hover:bg-danger-soft"
+        icon={<Trash2 className="size-4" />}
+        onClick={() => setOpen(true)}
       >
-        <TrashIcon className="size-5" />
-      </button>
-      <Dialog
+        Eliminar
+      </Button>
+      <DialogShell
         open={open}
-        onClose={closedModal}
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-description"
+        onClose={() => setOpen(false)}
+        icon={<AlertTriangle className="size-5" />}
+        iconTone="danger"
+        title={branchName ? `¿Eliminar "${branchName}"?` : "¿Eliminar tienda?"}
+        description="Esta acción no se puede deshacer. Tus clientes ya no podrán elegir esta tienda."
       >
-        <DialogContent
-          dividers={false}
-          sx={{ padding: 0 }}
-          className=" rounded-xl shadow-xl md:max-w-md w-full"
-        >
-          <ConfirmDeleteBranch branchId={branchId} closedModal={closedModal} />
-        </DialogContent>
-      </Dialog>
+        <ConfirmDeleteBranch branchId={branchId} closedModal={() => setOpen(false)} />
+      </DialogShell>
     </>
   );
 }

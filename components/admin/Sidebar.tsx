@@ -1,46 +1,115 @@
 "use client";
-import Logo from "../ui/Logo";
-import MenuProduct from "./MenuProduct";
-import MenuSetting from "./MenuSetting";
-import MenuPedidos from "./MenuPedidos";
-import MenuInventory from "./MenuInventory";
-import NavItem from "../ui/NavItem";
-import AdminMenu from "./AdminMenu";
 
-export default function Sidebar() {
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { CircleHelp, PanelLeft } from "lucide-react";
+import { Isotipo, Logotipo, cn } from "@/components/ui/fluvi";
+import BusinessCard from "./BusinessCard";
+import SidebarNav from "./SidebarNav";
+import UserMenu from "./UserMenu";
+
+const COLLAPSED_KEY = "fluvi.admin.sidebarCollapsed";
+
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeCollapsed(value: boolean) {
+  try {
+    window.localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
+  } catch {
+    // Almacenamiento no disponible (modo privado, bloqueado): solo se pierde la preferencia.
+  }
+}
+
+/** Tarjeta "¿Necesitas ayuda?" → Soporte. */
+export function HelpCard({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+  if (collapsed) {
+    return (
+      <Link
+        href="/admin/soporte"
+        title="¿Necesitas ayuda? Soporte por WhatsApp"
+        aria-label="Soporte por WhatsApp"
+        onClick={onNavigate}
+        className="mx-auto flex size-11 items-center justify-center rounded-sm text-brand-primary transition-colors hover:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none"
+      >
+        <CircleHelp className="size-5" strokeWidth={2} aria-hidden="true" />
+      </Link>
+    );
+  }
   return (
-    <aside className="w-56 hidden bg-brand-primary h-screen md:flex justify-between flex-col flex-shrink-0 border-r border-white/10">
-      <div className="flex flex-col h-full overflow-hidden">
-        <div
-          className=" flex items-center justify-center w-full p-4
-      "
-        >
-          <div className="w-48 relative h-12 flex items-center">
-            <Logo />
-          </div>
-        </div>
+    <Link
+      href="/admin/soporte"
+      onClick={onNavigate}
+      className="flex items-center gap-3 rounded-md bg-surface-muted p-3 transition-colors hover:bg-brand-soft focus-visible:shadow-focus focus-visible:outline-none"
+    >
+      <CircleHelp className="size-5 shrink-0 text-brand-primary" strokeWidth={2} aria-hidden="true" />
+      <span className="min-w-0">
+        <span className="block text-[13px] font-bold text-ink">¿Necesitas ayuda?</span>
+        <span className="block text-xs text-ink-secondary">Soporte por WhatsApp</span>
+      </span>
+    </Link>
+  );
+}
 
-        <nav className="flex-1 overflow-y-auto px-4 gap-2 pb-4 custom-scroll">
-          <MenuProduct />
-          <MenuPedidos />
-          <MenuInventory />
-          <NavItem link="finanzas" label="Finanzas" />
-          <MenuSetting />
-        </nav>
-      </div>
-      <AdminMenu />
-      {/* <div className="p-4 ">
+/** Sidebar del admin — "Propuesta A · Claro" (264px; colapsado 76px). Oculto en móvil. */
+export default function Sidebar({ initialIsOpen = true }: { initialIsOpen?: boolean }) {
+  const [collapsed, setCollapsed] = useState(false);
+
+  // La preferencia se lee tras montar para no desajustar la hidratación.
+  useEffect(() => {
+    if (readCollapsed()) setCollapsed(true);
+  }, []);
+
+  const toggle = () => {
+    setCollapsed((prev) => {
+      writeCollapsed(!prev);
+      return !prev;
+    });
+  };
+
+  return (
+    <aside
+      aria-label="Barra lateral"
+      className={cn(
+        "hidden h-full shrink-0 flex-col border-r border-line bg-surface-card py-5 transition-[width] duration-200 ease-out md:flex",
+        collapsed ? "w-[76px] px-4" : "w-[264px] px-4",
+      )}
+    >
+      <div className={cn("flex items-center", collapsed ? "flex-col gap-3" : "justify-between pl-1")}>
+        <Link href="/admin" aria-label="Fluvi · Inicio" className="rounded-sm focus-visible:shadow-focus focus-visible:outline-none">
+          {collapsed ? <Isotipo className="h-8" /> : <Logotipo className="h-auto w-[110px]" />}
+        </Link>
         <button
-          className="w-full text-white flex items-center gap-3 px-3 py-2 text-sm font-bold cursor-pointer transition-all"
-          onClick={async () => {
-            await logout();
-          }}
+          type="button"
+          onClick={toggle}
+          aria-label={collapsed ? "Expandir barra lateral" : "Colapsar barra lateral"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expandir" : "Colapsar"}
+          className="flex size-8 cursor-pointer items-center justify-center rounded-sm border border-line text-ink-secondary transition-colors hover:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none"
         >
-          <LogOut className="size-5" strokeWidth={2.5} />
-          Cerrar sesión
+          <PanelLeft className="size-4" strokeWidth={2} aria-hidden="true" />
         </button>
-      </div> */}
-      {/* <AdminMenu/> */}
+      </div>
+
+      <div className="mt-5">
+        <BusinessCard initialIsOpen={initialIsOpen} collapsed={collapsed} />
+      </div>
+
+      <div className="custom-scroll -mx-2 mt-5 flex-1 overflow-y-auto overflow-x-hidden px-2">
+        <SidebarNav collapsed={collapsed} />
+      </div>
+
+      <div className="mt-4 flex flex-col gap-4">
+        <HelpCard collapsed={collapsed} />
+        <div className={cn("border-t border-line pt-4", collapsed && "-mx-4 px-4")}>
+          <UserMenu collapsed={collapsed} />
+        </div>
+      </div>
     </aside>
   );
 }

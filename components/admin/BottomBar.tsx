@@ -1,89 +1,125 @@
 "use client";
-import { Drawer } from "@mui/material";
-import { GalleryVerticalEnd, Menu, Palette } from "lucide-react";
+
+import { useState } from "react";
 import Link from "next/link";
-import React, { useState } from "react";
-import AdminMenu from "./AdminMenu";
-import MenuProduct from "./MenuProduct";
-import NavItem from "../ui/NavItem";
-import MenuSetting from "./MenuSetting";
 import { usePathname } from "next/navigation";
+import { Drawer } from "@mui/material";
+import { ConciergeBell, LayoutGrid, Menu, Package, ShoppingCart, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Logotipo, cn } from "@/components/ui/fluvi";
+import BusinessCard from "./BusinessCard";
+import SidebarNav from "./SidebarNav";
+import UserMenu from "./UserMenu";
+import { HelpCard } from "./Sidebar";
+import { isPathWithin } from "./nav-config";
+import { usePendingOrdersCount } from "./usePendingOrdersCount";
 
-export default function BottomBar() {
+type Tab = { label: string; href: string; icon: LucideIcon; match: string[]; pending?: boolean };
+
+const TABS: Tab[] = [
+  { label: "Inicio", href: "/admin", icon: LayoutGrid, match: ["/admin"] },
+  { label: "Pedidos", href: "/admin/lista-pedidos", icon: ShoppingCart, match: ["/admin/lista-pedidos"], pending: true },
+  { label: "Menú", href: "/admin/productos", icon: ConciergeBell, match: ["/admin/productos", "/admin/setting-theme", "/admin/banner"] },
+  { label: "Inventario", href: "/admin/inventario", icon: Package, match: ["/admin/inventario"] },
+];
+
+const tabClass =
+  "flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] transition-colors focus-visible:bg-surface-muted focus-visible:outline-none";
+
+/** Barra inferior móvil (<md) + hoja con la navegación completa ("Más"). */
+export default function BottomBar({ initialIsOpen = true }: { initialIsOpen?: boolean }) {
+  const pathname = usePathname() ?? "/admin";
+  const pendingCount = usePendingOrdersCount();
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
 
-  const onClose = () => {
+  // Cierra la hoja al cambiar de ruta (incluye enlaces del menú de usuario).
+  const [prevPath, setPrevPath] = useState(pathname);
+  if (prevPath !== pathname) {
+    setPrevPath(pathname);
     setOpen(false);
-  };
+  }
+
+  const close = () => setOpen(false);
 
   return (
     <>
-      <div className="md:hidden h-16 w-full  fixed bottom-0 left-0 bg-brand-primary z-50 flex items-center ">
-       <button
-        className={`flex items-center justify-center cursor-pointer px-6 h-full w-full text-xs font-bold ${
-          pathname === "/admin/setting-theme" ? "text-white bg-[#c00]" : "text-white"
-        }`}
+      <nav
+        aria-label="Navegación móvil"
+        className="fixed bottom-0 left-0 z-40 flex h-16 w-full items-stretch border-t border-line bg-surface-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <Link
-          href="/admin/setting-theme"
-          className="flex w-full flex-col items-center justify-center"
-        >
-          <Palette className="size-6" strokeWidth={2} />
-          Temas
-        </Link>
-      </button>
-
-      <button
-        className={`flex items-center justify-center cursor-pointer px-6 h-full w-full text-xs font-bold ${
-          pathname === "/admin/productos" ? "text-white bg-[#c00]" : "text-white"
-        }`}
-      >
-        <Link
-          href="/admin/productos"
-          className="flex w-full flex-col items-center justify-center"
-        >
-          <GalleryVerticalEnd className="size-6" strokeWidth={2} />
-          Menú
-        </Link>
-      </button>
+        {TABS.map((tab) => {
+          const active = tab.match.some((href) => isPathWithin(pathname, href));
+          const Icon = tab.icon;
+          const showDot = tab.pending && typeof pendingCount === "number" && pendingCount > 0;
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(tabClass, active ? "font-bold text-brand-primary" : "font-semibold text-ink-secondary")}
+            >
+              <span className="relative">
+                <Icon className="size-5" strokeWidth={2} aria-hidden="true" />
+                {showDot && (
+                  <span className="absolute -right-1 -top-1 size-2 rounded-full bg-brand-primary ring-2 ring-surface-card" />
+                )}
+              </span>
+              {tab.label}
+            </Link>
+          );
+        })}
         <button
+          type="button"
           onClick={() => setOpen(true)}
-          className="flex cursor-pointer items-center justify-center  px-6 w-full  text-white text-xs font-bold"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className={cn(tabClass, open ? "font-bold text-brand-primary" : "font-semibold text-ink-secondary")}
         >
-          <p className="flex w-full flex-col items-center justify-center">
-            <Menu className="size-6" strokeWidth={2} />
-            Más
-          </p>
+          <Menu className="size-5" strokeWidth={2} aria-hidden="true" />
+          Más
         </button>
-      </div>
+      </nav>
 
       <Drawer
         open={open}
-        onClose={onClose}
+        onClose={close}
         anchor="right"
-        PaperProps={{
-          sx: {
-            // overflow: "hidden",
+        slotProps={{
+          paper: {
+            sx: {
+              width: "min(320px, 88vw)",
+              borderRadius: "24px 0 0 24px",
+              background: "var(--color-surface-card)",
+              boxShadow: "var(--shadow-overlay)",
+            },
           },
+          backdrop: { sx: { backgroundColor: "rgb(30 27 26 / 0.4)" } },
         }}
       >
-        <div className=" bg-brand-primary h-full justify-between flex flex-col overflow-hidden w-[70vw] relative ">
-          {/* <div className="absolute  z-50 top-2  left-2 cursor-pointer text-white">
-            <X onClick={onClose} className="size-6 bg-black/50 rounded-full" />
-          </div> */}
-
-          <nav className="flex mt-4 space-y-1 flex-col justify-between h-full">
-            <div className="space-y-1 px-2">
-              <MenuProduct />
-              {/* <MenuPedidos/> */}
-              <NavItem label={"Pedidos"} link={"pedidos"} />
-              <NavItem label={"Finanzas"} link={"finanzas"} />
-              <MenuSetting />
+        <div className="flex h-full flex-col px-4 py-5">
+          <div className="flex items-center justify-between pl-1">
+            <Logotipo className="h-auto w-[100px]" />
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Cerrar navegación"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-surface-muted text-ink hover:bg-line"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="mt-5">
+            <BusinessCard initialIsOpen={initialIsOpen} />
+          </div>
+          <div className="custom-scroll -mx-2 mt-5 flex-1 overflow-y-auto px-2">
+            <SidebarNav onNavigate={close} />
+          </div>
+          <div className="mt-4 flex flex-col gap-4">
+            <HelpCard onNavigate={close} />
+            <div className="border-t border-line pt-4">
+              <UserMenu />
             </div>
-          </nav>
-
-          <AdminMenu />
+          </div>
         </div>
       </Drawer>
     </>

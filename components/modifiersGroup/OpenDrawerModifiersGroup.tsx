@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import ModifiersGroupDrawer from "./ModifiersGroupDrawer";
-import { Plus } from "lucide-react";
+import { Settings2 } from "lucide-react";
 
 export default function OpenDrawerModifiersGroup() {
   const [open, setOpen] = useState(false);
@@ -13,12 +13,13 @@ export default function OpenDrawerModifiersGroup() {
   return (
     <>
       <button
-      onClick={openForm}
+        onClick={openForm}
         type="button"
-        title="Agregar modificador"
-        className="font-bold rounded-xl flex items-center justify-center text-white bg-brand-primary gap-1 p-2.5 cursor-pointer shadow-md hover:bg-brand-primary/60  text-center transition-all"
+        title="Gestionar grupos de modificadores"
+        className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-card px-3 text-[13px] font-bold text-ink transition-colors hover:bg-surface-muted"
       >
-        <Plus strokeWidth={2} className="size-6" />
+        <Settings2 strokeWidth={2} className="size-4" />
+        Gestionar
       </button>
       <ModifiersGroupDrawer open={open} setOpen={() => setOpen(false)} />
     </>

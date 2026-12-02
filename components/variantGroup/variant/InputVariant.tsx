@@ -1,6 +1,6 @@
 import { updateVariant } from "@/actions/variant/update-variant-action";
 import { Variant } from "@/src/schemas";
-import { TextField } from "@mui/material";
+import { TextField } from "@/components/ui/fluvi";
 import React, {
   useActionState,
   useEffect,
@@ -98,28 +98,11 @@ export default function InputVariant({ variant }: { variant: Variant }) {
 
   return (
     <TextField
-      id="standard-basic"
       name="name"
-      label="Variante"
-      variant="standard"
+      label="Nombre de la variante"
+      placeholder="Ej: Mediana"
       value={formData.name}
       onChange={handleChange}
-      size="small"
-      sx={{
-        "& .MuiInputBase-input": {
-          fontSize: "1rem",
-          padding: "0px 0",
-          mt: "-5px",
-        },
-        "& .MuiInputLabel-root": {
-          fontSize: "0.875rem",
-
-        },
-           "& .MuiOutlinedInput-root": {
-              borderRadius: 4, // aquí se aplica el borderRadius al input
-            },
-      }}
-      
     />
   );
 }

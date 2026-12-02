@@ -1,5 +1,6 @@
 import OrderList from "@/components/orders/OrderList";
 import { getOrders } from "@/actions/orders/order-actions";
+import { PageContainer } from "@/components/ui/fluvi";
 
 export default async function OrderListPage() {
   const result = await getOrders({ view: "active" });
@@ -7,8 +8,10 @@ export default async function OrderListPage() {
   const initialError = "error" in result ? result.error : null;
 
   return (
-    <div className="flex-1 p-10 h-screen bg-surface-base overflow-auto">
-      <OrderList initialOrders={initialOrders} initialError={initialError} />
+    <div className="min-h-full bg-surface-page">
+      <PageContainer>
+        <OrderList initialOrders={initialOrders} initialError={initialError} />
+      </PageContainer>
     </div>
   );
 }

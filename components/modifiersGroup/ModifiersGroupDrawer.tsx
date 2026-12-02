@@ -1,21 +1,18 @@
 "use client";
 
-import { Drawer, IconButton } from "@mui/material";
 import { useState } from "react";
-import { X } from "lucide-react";
 import BtnCreateModifierGroup from "./BtnCreateModifierGroup";
 import { useModifiersStore } from "@/store/useModifiersStore";
 import ModifierGroupsDetails from "./ModifierGroupsDetails";
+import { Button, SideDrawer } from "@/components/ui/fluvi";
 
 type ModifiersGroupDrawerProps = {
   open: boolean;
   setOpen: () => void;
 };
 
-export default function ModifiersGroupDrawer({
-  open,
-  setOpen,
-}: ModifiersGroupDrawerProps) {
+/** Gestión de grupos de modificadores (SideDrawer a la izquierda: gestionar listas). */
+export default function ModifiersGroupDrawer({ open, setOpen }: ModifiersGroupDrawerProps) {
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const { modifierGroups, loading } = useModifiersStore();
 
@@ -27,63 +24,45 @@ export default function ModifiersGroupDrawer({
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const count = modifierGroups.length;
+
   return (
-    <Drawer
+    <SideDrawer
       open={open}
       onClose={onClose}
       anchor="left"
-      PaperProps={{
-        sx: {
-          overflow: "hidden", // para que no sobresalga el contenido
-        },
-      }}
+      title="Modificadores"
+      subtitle={`${count} ${count === 1 ? "grupo" : "grupos"} · extras que puedes sumar a tus productos`}
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cerrar
+          </Button>
+          <BtnCreateModifierGroup />
+        </>
+      }
     >
-      <div className="flex md:w-xl w-screen flex-col h-full bg-slate-50">
-        {/* Header */}
-        <div className="flex justify-between items-center px-4 py-3 shadow-sm">
-          <p className="font-bold text-lg">Gestionar Modificadores</p>
-          <IconButton component="span" onClick={onClose}>
-            <X strokeWidth={1.5} className="text-black size-6" />
-          </IconButton>
-        </div>
+      {loading && <p className="mb-3 text-sm text-ink-secondary">Cargando modificadores…</p>}
 
-        {/* Contenido s*/}
-        <div className="flex-1 overflow-y-auto md:p-4 px-2 py-4">
-          <div className="flex justify-between items-center w-full pb-4">
-            <div className="flex gap-2">
-              <p className="font-semibold">Total de categorías </p>
-              <div className=" w-6 h-6 flex justify-center items-center text-sm text-white rounded-md shadow-md font-bold bg-brand-primary">
-                {modifierGroups.length}
-              </div>
-            </div>
-            <BtnCreateModifierGroup />
-          </div>
-          {loading && (
-            <div className="space-y-3">
-              <p className="text-gray-500">Cargando modificadores...</p>
-            </div>
-          )}
-
-          <>
-            {modifierGroups.length === 0 ? (
-              <p className="text-gray-500 p-6 text-center text-lg font-bold">
-                No hay modificadores aún.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {modifierGroups.map((modifiersGroups) => (
-                  <ModifierGroupsDetails
-                    key={modifiersGroups.id}
-                    expanded={expanded[modifiersGroups.id]}
-                    toggleModifiersGroups={toggleModifiersGroups}
-                    modifiersGroups={modifiersGroups}
-                  />
-                ))}
-              </div>
-            )}
-          </>
+      {count === 0 ? (
+        <div className="rounded-lg border border-dashed border-line-strong bg-surface-card px-6 py-10 text-center">
+          <p className="text-base font-bold text-ink">Aún no tienes modificadores</p>
+          <p className="mt-1 text-sm text-ink-secondary">
+            Crea un grupo, por ejemplo «Salsas» o «Adiciones», y agrégale opciones.
+          </p>
         </div>
-      </div>
-    </Drawer>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {modifierGroups.map((modifiersGroups) => (
+            <ModifierGroupsDetails
+              key={modifiersGroups.id}
+              expanded={expanded[modifiersGroups.id]}
+              toggleModifiersGroups={toggleModifiersGroups}
+              modifiersGroups={modifiersGroups}
+            />
+          ))}
+        </div>
+      )}
+    </SideDrawer>
   );
 }

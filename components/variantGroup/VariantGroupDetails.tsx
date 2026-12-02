@@ -1,138 +1,83 @@
 "use client";
 
-import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  IconButton,
-  Box,
-} from "@mui/material";
-import { ExpandMore } from "@mui/icons-material";
-import { Grip, ClipboardList } from "lucide-react";
 import { Product, Variant } from "@/src/schemas";
-import { useActionState, useEffect, useState } from "react";
-import { updateProductOrder } from "@/actions/product/order-products";
+import { useEffect, useState } from "react";
 import InputVariant from "./variant/InputVariant";
 import BtnDeleteVariant from "./variant/BtnDeleteVariant";
 import { formatCurrency } from "@/src/utils";
 import { useUserStore } from "@/store/useUserStore";
 import InputVariantPrice from "./variant/InputVariantPrice";
 import RecipeManager from "../inventory/RecipeManager";
-import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import InputVariantGroup from "./InputVariantGroup";
+import BtnCreateVariant from "./variant/BtnCreateVariant";
+import { OptionGroupCard, OptionRow } from "../modifiersGroup/OptionGroupCard";
 
+/** Grupo de variantes del producto con el estilo del acordeón del sistema. */
 export function VariantGroupDetails({ product }: { product: Product }) {
   const user = useUserStore((state) => state.user);
-  const [items, setItems] = useState<Variant[]>(
-    product?.variantGroup?.variants ?? [],
-  );
-
-  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-  const toggleVariantGroup = (id: number) => {
-    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  const [items, setItems] = useState<Variant[]>(product?.variantGroup?.variants ?? []);
+  const [open, setOpen] = useState(true);
+  const [editing, setEditing] = useState<number | null>(null);
 
   // si las variantes vienen del server y pueden cambiar, sincroniza:
-  // efecto seguro
   useEffect(
     () => setItems(product?.variantGroup?.variants ?? []),
     [product?.variantGroup?.variants],
   );
 
-  // server action state
-  const [state] = useActionState(updateProductOrder, {
-    errors: [],
-    success: "",
-  });
-
-  useActionFeedback(state);
-
   const handleVariantPriceUpdated = (variantId: number, price: number) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === variantId ? { ...item, price } : item))
-    );
+    setItems((prev) => prev.map((item) => (item.id === variantId ? { ...item, price } : item)));
   };
 
-  return items.length ? (
-    items.map((variant) => (
-      <Accordion
-        key={variant.id}
-        expanded={!!expanded[variant.id]} // 👈 solo abre si está en true
-        sx={{
-          border: "1px solid rgb(240, 239, 239)",
-          // borderRadius: 2,
-          boxShadow: "0px 0px 0px rgba(0,0,0,0.1)",
-          overflow: "hidden",
-          m: 0,
-        }}
-      >
-        <AccordionSummary
-          sx={{
-            bgcolor: "#f4f6f8",
-            // borderBottom: "1px solid rgb(234, 233, 233)",
-            maxHeight: 4,
-            "& .MuiAccordionSummary-content": { margin: 0 },
-            "& .MuiAccordionSummary-content.Mui-expanded": { margin: 0 },
-            padding: "0px 0px",
-          }}
-          component="div"
-          expandIcon={
-            <IconButton
-              component="span"
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleVariantGroup(variant.id);
-              }}
-              className="rounded-xl"
+  const group = product?.variantGroup;
+
+  if (!group) {
+    return (
+      <p className="rounded-md border border-dashed border-line-strong px-4 py-5 text-center text-[13px] text-ink-secondary">
+        Preparando tus variantes…
+      </p>
+    );
+  }
+
+  return (
+    <OptionGroupCard
+      title={group.title || "Variantes"}
+      meta={`${items.length} ${items.length === 1 ? "opción" : "opciones"} · Obligatorio · Elige 1`}
+      count={items.length}
+      expanded={open}
+      onToggle={() => setOpen((v) => !v)}
+      footer={<BtnCreateVariant variantGroup={group} />}
+    >
+      <div className="px-3 pb-3 pt-3">
+        <InputVariantGroup variantGroup={group} />
+      </div>
+      {items.length ? (
+        <div className="border-t border-line">
+          {items.map((variant) => (
+            <OptionRow
+              key={variant.id}
+              name={variant.name}
+              price={formatCurrency(variant.price, user?.country || "")}
+              editing={editing === variant.id}
+              onEdit={() => setEditing((cur) => (cur === variant.id ? null : variant.id))}
+              deleteSlot={<BtnDeleteVariant variant={variant} />}
             >
-              <ExpandMore
-                style={{
-                  transform: expanded[variant.id]
-                    ? "rotate(180deg)"
-                    : "rotate(0deg)",
-                  transition: "transform 0.2s",
-                }}
-              />
-            </IconButton>
-          }
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex w-full items-center justify-between">
-            <div className="flex gap-2 items-center">
-              {/* Grip para mover */}
-              <IconButton component="span">
-                <Grip className="text-gray-400 size-5" strokeWidth={1.25} />
-              </IconButton>
-              <InputVariant variant={variant} />
-            </div>
-            <div className="flex items-center gap-2">
-              <p className="font-semibold text-sm">
-                {formatCurrency(variant.price, user!.country)}
-              </p>
-
-              <BtnDeleteVariant variant={variant} />
-            </div>
-          </div>
-        </AccordionSummary>
-
-        <AccordionDetails sx={{ borderRadius: 2, padding: "10px 20px 20px" }}>
-          <InputVariantPrice
-            variant={variant}
-            onPriceUpdated={(price) => handleVariantPriceUpdated(variant.id, price)}
-          />
-
-          <Box className="mt-4 pt-4 border-t border-gray-100">
-            <RecipeManager
-              variantId={variant.id}
-              initialRecipe={variant.recipeItems}
-            />
-          </Box>
-        </AccordionDetails>
-      </Accordion>
-    ))
-  ) : (
-    <p className="text-center p-3 font-bold text-md">
-      No hay variantes disponibles
-    </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_160px]">
+                <InputVariant variant={variant} />
+                <InputVariantPrice
+                  variant={variant}
+                  onPriceUpdated={(price) => handleVariantPriceUpdated(variant.id, price)}
+                />
+              </div>
+              <RecipeManager variantId={variant.id} initialRecipe={variant.recipeItems} compact />
+            </OptionRow>
+          ))}
+        </div>
+      ) : (
+        <p className="border-t border-line px-3 py-4 text-center text-[13px] text-ink-secondary">
+          Aún no tienes variantes. Agrega la primera, por ejemplo «Mediana».
+        </p>
+      )}
+    </OptionGroupCard>
   );
 }

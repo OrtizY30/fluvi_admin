@@ -6,6 +6,7 @@ import {
   ResetPasswordSchema,
   SuccessSchema,
 } from "@/src/schemas";
+import { API_URL } from "@/src/config/site";
 
 type ActionStateType = {
   errors: string[];
@@ -62,7 +63,7 @@ export async function resetPassword(
     };
   }
 
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/auth/reset-password/${token}`;
+  const url = `${API_URL}/auth/reset-password/${token}`;
 
   try {
     const req = await fetch(url, {

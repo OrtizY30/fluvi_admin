@@ -1,13 +1,13 @@
-import BannerContent from '@/components/banner/BannerContent'
-import HeaderBanner from '@/components/banner/HeaderBanner'
-import React from 'react'
+import BannerContent from "@/components/banner/BannerContent";
+import { PageContainer } from "@/components/ui/fluvi";
+import React from "react";
 
 export default function BannerPage() {
   return (
-       <div className="flex-1 bg-surface-base flex  flex-col overflow-hidden">
-        <HeaderBanner />
+    <div className="min-h-full flex-1 bg-surface-page">
+      <PageContainer>
         <BannerContent />
-       </div>
-
-  )
+      </PageContainer>
+    </div>
+  );
 }

@@ -1,6 +1,6 @@
 import { VariantGroup } from "@/src/schemas";
 import React, { startTransition, useActionState } from "react";
-import { CircularProgress } from "@mui/material";
+import { addOptionBtnCls } from "@/components/modifiersGroup/OptionGroupCard";
 import { createVariant } from "@/actions/variant/create-variant-action";
 import { Plus } from "lucide-react";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
@@ -25,15 +25,13 @@ export default function BtnCreateVariant({
     });
   };
   return (
-    <div className="w-full flex items-center justify-center">
-      <button
-        disabled={isPending}
-        onClick={handleCreate}
-        type="button"
-        className="font-semibold flex items-center justify-center   border-b border-transparent hover:border-brand-primary  w-32 text-center mt-4 cursor-pointer text-brand-primary transition-all"
-      >
-        {isPending ? <CircularProgress size="20px" /> : (<><Plus className="size-4" strokeWidth={1.5}/> Crear variante</>)}
-      </button>
-    </div>
+    <button disabled={isPending} onClick={handleCreate} type="button" className={addOptionBtnCls}>
+      {isPending ? (
+        <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      ) : (
+        <Plus className="size-4" strokeWidth={2.5} />
+      )}
+      Agregar variante
+    </button>
   );
 }

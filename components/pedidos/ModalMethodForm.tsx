@@ -1,95 +1,60 @@
+"use client";
+
 import { createMethod } from "@/actions/paymentMethod/create-method-action";
-import {
-    CircularProgress,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  TextField,
-} from "@mui/material";
-import { Plus, X } from "lucide-react";
-import React, { useActionState, useState } from "react";
+import { Wallet } from "lucide-react";
+import React, { useActionState } from "react";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Button, TextField } from "@/components/ui/fluvi";
+import DialogShell from "@/components/inventory/DialogShell";
 
-export default function ModalMethodForm() {
-  const [open, setOpen] = useState(false);
-
-  const handleOpen = () => {
-    setOpen(true);
-  };
-
-  const handleClose = () => {
-    setOpen(false);
-  };
-
+/** Modal "Nuevo método de pago". El estado de apertura lo controla PaymentMethod. */
+export default function ModalMethodForm({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
   const [state, dispatch, isPending] = useActionState(createMethod, {
-      errors: [],
-      success: "",
-      data: {
-        name: ''
-      },
-    });
-  
-    useActionFeedback(state, {
-      onSuccess: () => {
-        handleClose();
-      },
-    });
+    errors: [],
+    success: "",
+    data: {
+      name: "",
+    },
+  });
+
+  useActionFeedback(state, {
+    onSuccess: () => {
+      onClose();
+    },
+  });
+
   return (
-    <>
-      <button
-        type="button"
-        onClick={handleOpen}
-        className="cursor-pointer text-blue-600 font-semibold flex items-center gap-1 hover:underline text-sm pb-3"
-      >
-        <Plus className="size-4 " strokeWidth={2} /> Agregar método de pago
-      </button>
-      <Dialog
-        open={open}
-        onClose={handleClose}
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-description"
-        sx={{
-          borderRadius: 3,
-        }}
-      >
-        <DialogTitle>
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-black text-gray-800">
-              Nuevo método de pago
-            </p>
-            <IconButton onClick={handleClose}>
-              <X className="size-6" />
-            </IconButton>
-          </div>
-        </DialogTitle>
-        <DialogContent>
-          <form action={dispatch} className="space-y-4">
-            <TextField
-              className="w-full"
-              id="outlined-basic"
-              variant="outlined"
-              name="name"
-              label="Método de pago"
-              defaultValue={state.data.name || ''}
-              size="small"
-              sx={{
-                mt: 2,
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 4, // aquí se aplica el borderRadius al input
-                },
-              }}
-            />
-            <button
-            disabled={isPending}
-            type="submit" className="btn-form w-full mt-2 disabled:opacity-50">
-              {isPending ? (
-                <CircularProgress sx={{color: 'white'}} size={'20px'}/>
-              ): 'Guardar'}
-            </button>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
+    <DialogShell
+      open={open}
+      onClose={onClose}
+      disableClose={isPending}
+      icon={<Wallet className="size-5" />}
+      title="Nuevo método de pago"
+      description="Tus clientes lo verán como opción al pagar su pedido."
+    >
+      <form action={dispatch} className="flex flex-col gap-5">
+        <TextField
+          name="name"
+          label="Nombre del método"
+          placeholder="Ej. Nequi, Efectivo, Datáfono"
+          defaultValue={state.data.name || ""}
+          autoFocus
+        />
+        <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isPending}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={isPending}>
+            Guardar método
+          </Button>
+        </div>
+      </form>
+    </DialogShell>
   );
 }

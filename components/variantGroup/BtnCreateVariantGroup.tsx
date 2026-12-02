@@ -1,15 +1,17 @@
 import { createVariantGroup } from "@/actions/variantGroup/create-variantgroup-action";
 import { Product } from "@/src/schemas";
 import React, { startTransition, useActionState } from "react";
-import { CircularProgress } from "@mui/material";
+import { cn } from "@/components/ui/fluvi";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 export default function BtnCreateVariantGroup({
   product,
   onCreated,
+  active = false,
 }: {
   product: Product;
   onCreated: () => void;
+  active?: boolean;
 }) {
   const createVariantGroupWithProductId = createVariantGroup.bind(
     null,
@@ -39,12 +41,16 @@ export default function BtnCreateVariantGroup({
       disabled={isPending || !!product.variantGroup}
       onClick={handleCreate}
       type="button"
-      className="disabled:bg-[#E20A33] disabled:text-white disabled:shadow-md disabled:border disabled:border-transparent py-2 rounded-lg w-full cursor-pointer text-neutral-500 hover:bg-neutral-300 transition-all font-black text-xs uppercase"
+      aria-pressed={active}
+      className={cn(
+        "flex h-9 cursor-pointer items-center justify-center rounded-sm text-[13px] font-bold transition-colors disabled:cursor-default",
+        active ? "bg-surface-card text-ink shadow-soft" : "text-ink-secondary hover:text-ink",
+      )}
     >
       {isPending ? (
-        <CircularProgress size="16px" sx={{ color: "white" }} />
+        <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : (
-        "Variante"
+        "Con variantes"
       )}
     </button>
   );

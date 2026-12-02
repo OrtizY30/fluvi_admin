@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { updateCategoryOrder } from "@/actions/category/order-categories-action";
 import { useCategoriesStore } from "@/store/useCategoriesStore";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { menuItemCls } from "../products/menuStyles";
 
 
 type Props = {
@@ -58,18 +59,16 @@ export default function MoveCategoryButtons({ id }: Props) {
   };
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col md:hidden">
       {/* Botón para subir */}
       <MenuItem>
         <button
           type="button"
           // disabled={isPending || products.findIndex((p) => p.id === id) <= 0} // si está arriba del todo, no sube más
           onClick={(e) => handleMove("up", e)}
-          className={`text-xs ${
-            isPending && "opacity-10"
-          } font-semibold hover:bg-gray-200 border-b border-gray-300 p-4 md:hidden flex text-gray-700 items-center w-full gap-1 cursor-pointer`}
+          className={`${menuItemCls} md:hidden ${isPending ? "opacity-40" : ""}`}
         >
-          <ArrowUp className="size-4" strokeWidth={2} /> Mover hacia arriba
+          <ArrowUp className="size-4" strokeWidth={2} /> Mover arriba
         </button>
       </MenuItem>
       {/* Botón para bajar */}
@@ -78,11 +77,9 @@ export default function MoveCategoryButtons({ id }: Props) {
           type="button"
           //  disabled={isPending || products.findIndex((p) => p.id === id) === products.length - 1}
           onClick={(e) => handleMove("down", e)}
-          className={`text-xs md:hidden ${
-            isPending && "opacity-10"
-          } font-semibold hover:bg-gray-200 border-b border-gray-300 p-4 flex text-gray-700 items-center w-full gap-1 cursor-pointer`}
+          className={`${menuItemCls} md:hidden ${isPending ? "opacity-40" : ""}`}
         >
-          <ArrowDown className="size-4" strokeWidth={2} />Mover hacia abajo
+          <ArrowDown className="size-4" strokeWidth={2} /> Mover abajo
         </button>
       </MenuItem>
     </div>

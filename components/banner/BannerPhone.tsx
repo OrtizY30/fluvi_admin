@@ -1,94 +1,34 @@
 import Image from "next/image";
-import BannerResetForm from "./BannerResetForm";
-import { useUserStore } from "@/store/useUserStore";
-import { useEffect, useState } from "react";
+import { ImageIcon } from "lucide-react";
+import { Badge, Card } from "@/components/ui/fluvi";
 
 type BannerPhoneProps = {
   imageUrl: string;
-  setImageUrl: (url: string) => void;
 };
-export default function BannerPhone({
-  imageUrl,
-  setImageUrl,
-}: BannerPhoneProps) {
-  const [banner, setBanner] = useState("");
-  const user = useUserStore((state) => state.user);
-  const business = user?.business;
 
-  useEffect(() => {
-    if (business?.banner) {
-      setBanner(business.banner);
-    }
-  }, [business]);
-
+/** Vista previa del banner dentro de un teléfono. */
+export default function BannerPhone({ imageUrl }: BannerPhoneProps) {
   return (
-    <>
-      {/* Vista Previa del Celular */}
-      <div className="lg:col-span-1">
-        <div className="rounded-md shadow-md border border-gray-100 p-4 sticky top-0 space-y-2">
-          <h3 className="text-lg font-bold text-gray-900 text-center">
-            Vista previa del Menú Digital
-          </h3>
-
-          {/* Simulador de Celular */}
-          <div
-            className="relative mx-auto"
-            style={{ width: "280px", height: "400px" }}
-          >
-            {/* Marco del celular */}
-            <Image
-              src="/phone.png"
-              alt="Simulador de Celular"
-              layout="fill"
-              objectFit="contain"
-            />
-
-            {/* Contenido dentro del celular (ej: el banner) */}
-            <div
-              className="absolute"
-              style={{
-                top: "55px", // ajusta según tu diseño
-                left: "69px",
-                width: "140px",
-                height: "260px", // o la altura de tu banner
-                overflow: "hidden",
-                // borderRadius: "5px",
-              }}
-            >
-              {imageUrl && (
-                <Image
-                  src={imageUrl || banner}
-                  alt="Banner"
-                  layout="fill"
-                  objectFit="cover"
-                />
-              )}
+    <aside className="lg:sticky lg:top-0">
+      <Card
+        title="Vista previa"
+        description="Así verán tus clientes el banner."
+        actions={imageUrl ? <Badge tone="success">Con banner</Badge> : <Badge tone="neutral">Sin banner</Badge>}
+      >
+        <div
+          className="relative mx-auto overflow-hidden rounded-[36px] border-[7px] border-ink bg-ink shadow-card"
+          style={{ width: "250px", height: "500px" }}
+        >
+          {imageUrl ? (
+            <Image src={imageUrl} alt="Banner" fill sizes="250px" className="object-cover" />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-2 bg-surface-muted px-6 text-center text-ink-secondary">
+              <ImageIcon className="size-8" strokeWidth={1.75} />
+              <span className="text-xs font-semibold">Sube una imagen para ver cómo queda</span>
             </div>
-          </div>
-
-          {/* Información adicional */}
-          <div className="text-center">
-            <p className="text-xs text-gray-600">
-              Así se verá tu banner en el menú digital de tus clientes
-            </p>
-          </div>
-
-          {/* Botón para guardar banner*/}
-          <div className=" flex gap-2 mt-4">
-            <button
-              form="banner-form"
-              type="submit"
-              disabled={!imageUrl || imageUrl === banner}
-              className="btn-form disabled:opacity-30 w-full"
-            >
-              {/* <Save className="h-4 w-4 mr-2" /> */}
-              Guardar
-            </button>
-
-            <BannerResetForm imageUrl={imageUrl} setImageUrl={setImageUrl} />
-          </div>
+          )}
         </div>
-      </div>
-    </>
+      </Card>
+    </aside>
   );
 }

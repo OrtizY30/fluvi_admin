@@ -3,6 +3,7 @@
 import getToken from "@/src/auth/token";
 import { Order } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
+import { API_URL } from "@/src/config/site";
 
 export type MissingStockItem = {
   ingredient: string;
@@ -67,7 +68,7 @@ async function parseErrorResponse(res: Response): Promise<OrderActionError> {
 export async function confirmOrder(orderId: number): Promise<ConfirmOrderResult> {
   try {
     const token = await getToken();
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/v1/internal/${orderId}/confirm`;
+    const url = `${API_URL}/v1/internal/${orderId}/confirm`;
 
     const res = await fetch(url, {
       method: "POST",
@@ -96,7 +97,7 @@ export async function updateOrderStatus(
 ): Promise<UpdateOrderStatusResult> {
   try {
     const token = await getToken();
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/v1/internal/${orderId}/status`;
+    const url = `${API_URL}/v1/internal/${orderId}/status`;
 
     const res = await fetch(url, {
       method: "PUT",
@@ -129,7 +130,7 @@ export async function cancelOrder(
 ): Promise<UpdateOrderStatusResult> {
   try {
     const token = await getToken();
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/v1/internal/${orderId}/status`;
+    const url = `${API_URL}/v1/internal/${orderId}/status`;
 
     const trimmedReason = reason?.trim().slice(0, 200);
     const body = trimmedReason
@@ -171,7 +172,7 @@ export async function getOrders({
       params.set("page", String(page));
       params.set("limit", String(limit));
     }
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/v1/internal?${params.toString()}`;
+    const url = `${API_URL}/v1/internal?${params.toString()}`;
 
     const res = await fetch(url, {
       headers: {
@@ -212,7 +213,7 @@ export async function getOrders({
 export async function getOrderDetail(id: number): Promise<GetOrderDetailResult> {
   try {
     const token = await getToken();
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/v1/internal/${id}`;
+    const url = `${API_URL}/v1/internal/${id}`;
 
     const res = await fetch(url, {
       headers: {

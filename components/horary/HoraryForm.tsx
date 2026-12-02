@@ -1,19 +1,37 @@
 "use client";
-import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { CheckCircle, CloseOutlined } from "@mui/icons-material";
-import React, { useActionState, useState } from "react";
+import React, { startTransition, useActionState, useState } from "react";
 import { format, parse } from "date-fns";
+import { Check, Pencil, X } from "lucide-react";
 import { Horary } from "@/src/schemas";
 import { updateHorary } from "@/actions/horary/update-horary-action";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Switch } from "@/components/ui/fluvi";
 
 type HoraryFormProps = {
   horary: Horary;
 };
+
+// Convención del backend: un día cerrado se guarda como 00:00 - 00:00.
+const CLOSED_TIME = "00:00";
+// Horario sugerido al reabrir un día cerrado (solo precarga los campos; se guarda al confirmar).
+const SUGGESTED_OPEN = "09:00";
+const SUGGESTED_CLOSE = "22:00";
+
+const timeInput =
+  "h-9 rounded-sm border border-line-strong bg-surface-card px-2 text-sm text-ink shadow-soft " +
+  "focus:border-brand-primary focus:shadow-focus focus:outline-none";
+
+function formatTime(time: string) {
+  if (!time) return "";
+  const date = parse(time, "HH:mm", new Date());
+  return format(date, "hh:mm a");
+}
+
+/** Fila de un día del horario de atención: switch abierto/cerrado, apertura y cierre. */
 export default function HoraryForm({ horary }: HoraryFormProps) {
-  const [editingDay, setEditingDay] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const updateHoraryWithId = updateHorary.bind(null, horary.id);
-  const [state, dispatch] = useActionState(updateHoraryWithId, {
+  const [state, dispatch, isPending] = useActionState(updateHoraryWithId, {
     errors: [],
     success: "",
     data: {
@@ -25,116 +43,106 @@ export default function HoraryForm({ horary }: HoraryFormProps) {
 
   useActionFeedback(state, {
     onSuccess: () => {
-      setEditingDay(null);
+      setEditing(false);
     },
   });
 
-  function formatTime(time: string) {
-    if (!time) return "";
-    const date = parse(time, "HH:mm", new Date());
-    return format(date, "hh : mm a"); // ej: 10 : 00 am
-  }
+  const isClosed = horary.openTime === CLOSED_TIME && horary.closeTime === CLOSED_TIME;
+  const formId = `horary-form-${horary.id}`;
+
+  const handleToggle = (open: boolean) => {
+    if (open) {
+      // Abrir: muestra los campos para elegir el horario y guardar.
+      setEditing(true);
+      return;
+    }
+    setEditing(false);
+    const fd = new FormData();
+    fd.set("day", horary.day);
+    fd.set("openTime", CLOSED_TIME);
+    fd.set("closeTime", CLOSED_TIME);
+    startTransition(() => dispatch(fd));
+  };
 
   return (
-    <>
-      <div
-        key={horary.id}
-        className="py-3 px-1  hover:bg-gray-50 transition-colors box-content"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          
-            <div className="w-20">
-              <h3 className="text-xs font-bold text-gray-800">
-                {horary.day}
-              </h3>
-            </div>
-        
+    <div className="flex flex-col gap-2 border-b border-line py-3 last:border-0 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex items-center gap-3 sm:w-40">
+        <Switch
+          checked={editing || !isClosed}
+          onChange={handleToggle}
+          disabled={isPending}
+          aria-label={`${horary.day}: ${isClosed ? "cerrado" : "abierto"}`}
+        />
+        <span className="text-sm font-bold text-ink">{horary.day}</span>
+      </div>
 
-          {editingDay === horary.day ||
-          (horary.openTime !== "00:00" && horary.closeTime !== "00:00") ? (
-            <div className="flex items-center gap-4">
-              {editingDay === horary.day ? (
-                <div className="flex w-full justify-between items-center gap-3">
-                  <form
-                    action={dispatch}
-                    id={`horary-form-${horary.day}`}
-                    className="flex items-center gap-2 w-full"
-                  >
-                    <input
-                      name="day"
-                      type="hidden"
-                      defaultValue={horary.day || ""}
-                    />
-
-                    <input
-                      placeholder="00:00"
-                      name="openTime"
-                      type="time"
-                      defaultValue={horary.openTime || "00:00"}
-                      className=" text-sm border outline-none p-1 border-slate-300 rounded-md"
-                    />
-
-                    <span className="text-gray-500">-</span>
-                    <input
-                      placeholder="00:00"
-                      name="closeTime"
-                      type="time"
-                      defaultValue={horary.closeTime || "00:00"}
-                      className=" text-sm border outline-none p-1 border-slate-300 rounded-md"
-                    />
-                  </form>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="submit"
-                      form={`horary-form-${horary.day}`}
-                      title="Guardar"
-                      className="bg-green-600 cursor-pointer rounded-md hover:bg-green-700 text-white h-8 px-3"
-                    >
-                      <CheckCircle fontSize="small" />
-                    </button>
-                    <button
-                      title="Cancelar"
-                      onClick={() => setEditingDay(null)}
-                      className="h-8 cursor-pointer px-3 rounded-md border border-slate-200"
-                    >
-                      <CloseOutlined
-                        fontSize="small"
-                        className=" text-gray-400"
-                      />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-4 p-1">
-                  <div className="text-sm text-gray-700 min-w-0">
-                    {formatTime(horary.openTime)} -{" "}
-                    {formatTime(horary.closeTime)}
-                  </div>
-                  <button
-                    title="Editar"
-                    onClick={() => setEditingDay(horary.day)}
-                    className=" cursor-pointer p-2 rounded-lg text-slate-500 hover:bg-gray-300 hover:text-gray-700 transition-colors"
-                  >
-                    <PencilSquareIcon className="size-5" />
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-gray-500">Cerrado todo el día</span>
+      <div className="flex flex-1 items-center justify-between gap-3">
+        {editing ? (
+          <>
+            <form action={dispatch} id={formId} className="flex flex-wrap items-center gap-2">
+              <input name="day" type="hidden" defaultValue={horary.day || ""} />
+              <input
+                aria-label="Hora de apertura"
+                name="openTime"
+                type="time"
+                defaultValue={isClosed ? SUGGESTED_OPEN : horary.openTime || SUGGESTED_OPEN}
+                className={timeInput}
+              />
+              <span className="text-ink-secondary">a</span>
+              <input
+                aria-label="Hora de cierre"
+                name="closeTime"
+                type="time"
+                defaultValue={isClosed ? SUGGESTED_CLOSE : horary.closeTime || SUGGESTED_CLOSE}
+                className={timeInput}
+              />
+            </form>
+            <div className="flex items-center gap-1">
               <button
-                title="Editar"
-                onClick={() => setEditingDay(horary.day)}
-                className=" cursor-pointer p-2 rounded-lg text-slate-500 hover:bg-gray-300 hover:text-gray-700 transition-colors"
+                type="submit"
+                form={formId}
+                title="Guardar"
+                aria-label="Guardar horario"
+                disabled={isPending}
+                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-sm bg-success text-white transition hover:brightness-90 disabled:opacity-50"
               >
-                <PencilSquareIcon className="size-5" />
+                <Check className="size-4" />
+              </button>
+              <button
+                type="button"
+                title="Cancelar"
+                aria-label="Cancelar"
+                onClick={() => setEditing(false)}
+                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-sm border border-line-strong text-ink-secondary hover:bg-surface-muted"
+              >
+                <X className="size-4" />
               </button>
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            {isClosed ? (
+              <span className="rounded-full bg-surface-muted px-3 py-1 text-xs font-bold text-ink-secondary">
+                Cerrado todo el día
+              </span>
+            ) : (
+              <div className="flex items-center gap-2 text-sm text-ink">
+                <span className="rounded-sm border border-line px-2.5 py-1.5">{formatTime(horary.openTime)}</span>
+                <span className="text-ink-secondary">a</span>
+                <span className="rounded-sm border border-line px-2.5 py-1.5">{formatTime(horary.closeTime)}</span>
+              </div>
+            )}
+            <button
+              title="Editar"
+              aria-label={`Editar horario del ${horary.day}`}
+              onClick={() => setEditing(true)}
+              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-sm text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+            >
+              <Pencil className="size-4" />
+            </button>
+          </>
+        )}
       </div>
-    </>
+    </div>
   );
 }

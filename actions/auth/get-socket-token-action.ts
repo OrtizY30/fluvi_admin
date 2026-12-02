@@ -1,6 +1,7 @@
 "use server";
 
 import getToken from "@/src/auth/token";
+import { API_URL } from "@/src/config/site";
 
 export async function getSocketToken(): Promise<string | null> {
   const token = await getToken();
@@ -10,7 +11,7 @@ export async function getSocketToken(): Promise<string | null> {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/auth/socket-token`,
+      `${API_URL}/auth/socket-token`,
       {
         headers: {
           Authorization: `Bearer ${token}`,

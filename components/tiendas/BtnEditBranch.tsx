@@ -1,37 +1,29 @@
+"use client";
+
 import { Branch } from "@/src/schemas";
-import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import React, { useState } from "react";
+import { Pencil } from "lucide-react";
+import { Button } from "@/components/ui/fluvi";
 import StoreForm from "./StoreForm";
 
 type BtnEditBranchProps = {
   branch: Branch;
 };
 export default function BtnEditBranch({ branch }: BtnEditBranchProps) {
-   const [open, setOpen] = useState(false)
- 
-   const openForm = () => {
-     openDrawer(); // esta función actualiza la URL
-   };
- 
- 
-   const openDrawer = () => {
-     setOpen(true)
-   };
- 
-   const closeDrawer = () => {
-     setOpen(false)
-   };
+  const [open, setOpen] = useState(false);
+
   return (
     <>
-      <button
-        onClick={openForm}
-        title="Editar"
-        className=" cursor-pointer p-2 rounded-lg text-slate-500 hover:bg-gray-300 hover:text-gray-700 transition-colors"
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<Pencil className="size-4" />}
+        onClick={() => setOpen(true)}
       >
-        <PencilSquareIcon className="size-6" />
-      </button>
+        Editar
+      </Button>
 
-      <StoreForm open={open} onClose={closeDrawer} branch={branch} />
+      <StoreForm open={open} onClose={() => setOpen(false)} branch={branch} />
     </>
   );
 }

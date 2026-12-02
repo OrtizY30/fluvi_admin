@@ -2,6 +2,7 @@
 
 import { getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { RegisterShcema, SuccessSchema } from "@/src/schemas";
+import { API_URL } from "@/src/config/site";
 
 export type ActionStateType = {
   errors: string[];
@@ -55,7 +56,7 @@ export async function register(
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/auth/create-account`,
+      `${API_URL}/auth/create-account`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

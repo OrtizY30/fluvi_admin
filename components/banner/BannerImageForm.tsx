@@ -3,20 +3,23 @@
 import { uploadBanner } from "@/actions/profile/upload-banner-action";
 import { CldUploadWidget } from "next-cloudinary";
 import { useActionState } from "react";
-import { ImagePlus, Info } from "lucide-react";
+import Image from "next/image";
+import { ImageUp, Upload } from "lucide-react";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { Button, Card } from "@/components/ui/fluvi";
+import BannerResetForm from "./BannerResetForm";
 
 type BannerImageUploadProps = {
   imageUrl: string;
   setImageUrl: (url: string) => void;
-}
-export default function BannerImageForm({imageUrl, setImageUrl}: BannerImageUploadProps) {
-const [state, dispatch] = useActionState(uploadBanner, {
+};
+export default function BannerImageForm({ imageUrl, setImageUrl }: BannerImageUploadProps) {
+  const [state, dispatch] = useActionState(uploadBanner, {
     errors: [],
     success: "",
     data: {
       banner: imageUrl || "",
-    }, 
+    },
   });
 
   useActionFeedback(state);
@@ -27,8 +30,8 @@ const [state, dispatch] = useActionState(uploadBanner, {
         maxFiles: 1,
         cropping: true, // ✅ Activa recorte
         multiple: false, // importante
-        croppingAspectRatio: 9 / 16, // Opcional: 9/16 = vertical
-        showSkipCropButton: false, // Opcional: fuerza al usuario a recortar
+        croppingAspectRatio: 9 / 16, // 9/16 = vertical
+        showSkipCropButton: false, // fuerza al usuario a recortar
       }}
       onSuccess={(result, { widget }) => {
         if (result.event === "success") {
@@ -39,79 +42,59 @@ const [state, dispatch] = useActionState(uploadBanner, {
       }}
     >
       {({ open }) => (
-        <>
-          <form action={dispatch} id="banner-form" className=" rounded-md shadow-md border border-gray-50 p-6">
-            <div className="mb-6">
-              <h2 className="text-lg font-bold text-gray-900">
-                Subir Banner Promocional
-              </h2>
-              <p className="text-xs text-gray-600">
-                Sube una imagen que se mostrará como banner en tu menú digital
-              </p>
-            </div>
+        <Card title="Imagen del banner" description="Tamaño recomendado: 1080 × 1920 px (vertical, 9:16).">
+          {/* El botón "Guardar banner" del encabezado envía este formulario */}
+          <form action={dispatch} id="banner-form">
+            <input type="hidden" name="banner" value={imageUrl} readOnly />
+          </form>
 
-            <label htmlFor="image" className="label-input">
-              Imagen del Banner
-            </label>
-            <div
-              className="relative mt-2 cursor-pointer hover:opacity-70 transition p-10 border-2 border-dashed border-gray-300 rounded-md flex flex-col justify-center items-center gap-4 text-neutral-600 bg-slate-100 hover:bg-slate-200 w-full"
-              onClick={() => open()}
-            >
-             <ImagePlus className="size-10" strokeWidth={2} />
-              <p className="text-md font-semibold">Agregar Banner</p>
-
-              
-            </div>
-            {/* Recomendaciones */}
-            <div className="mt-4 mb-4 bg-amber-50 border border-amber-200 rounded-lg p-4">
-              <div className="flex items-start gap-3">
-               
-                <Info className="size-6 text-amber-600 mt-0.5 flex-shrink-0"  strokeWidth={2} />
+          {imageUrl ? (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              <div className="relative aspect-[9/16] w-32 shrink-0 overflow-hidden rounded-md border border-line bg-surface-muted">
+                <Image src={imageUrl} alt="Banner promocional" fill sizes="128px" className="object-cover" />
+              </div>
+              <div className="flex flex-col gap-3">
                 <div>
-                  <h4 className="text-xs font-medium text-amber-900 mb-2">
-                    Recomendaciones para tu Banner
-                  </h4>
-                  <ul className="text-xs text-amber-800 space-y-1">
-                    <li>
-                      • <strong>Dimensiones ideales:</strong> 1080 x 1920 px
-                      (formato vertical)
-                    </li>
-                    <li>
-                      • <strong>Texto legible:</strong> Usa fuentes grandes y
-                      colores contrastantes
-                    </li>
-                    <li>
-                      • <strong>Mensaje claro:</strong> Información concisa y
-                      llamativa
-                    </li>
-                    <li>
-                      • <strong>Calidad alta:</strong> Imagen nítida y
-                      profesional
-                    </li>
-                    <li>
-                      • <strong>Actualización:</strong> Cambia el banner
-                      regularmente para mantener interés
-                    </li>
-                  </ul>
+                  <p className="text-sm font-bold text-ink">Tu banner está listo</p>
+                  <p className="text-xs text-ink-secondary">
+                    Si lo cambias, recuerda tocar «Guardar banner» para publicarlo.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => open()}
+                    icon={<ImageUp className="size-4" strokeWidth={2} />}
+                  >
+                    Cambiar imagen
+                  </Button>
+                  <BannerResetForm imageUrl={imageUrl} setImageUrl={setImageUrl} />
                 </div>
               </div>
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => open()}
+              className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-strong bg-surface-card px-6 py-10 text-center transition-colors hover:border-brand-primary hover:bg-brand-soft/40"
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand-primary">
+                <Upload className="size-5" strokeWidth={2} />
+              </span>
+              <span className="text-sm font-bold text-ink">Sube la imagen de tu banner</span>
+              <span className="text-xs text-ink-secondary">JPG o PNG · 1080 × 1920 px</span>
+            </button>
+          )}
 
-            <input
-              type="hidden"
-              name="banner"
-              defaultValue={imageUrl}
-            />
-
-            {/* Botones de Acción */}
-
-           
-
-           
-          </form>
-
-         
-        </>
+          <ul className="mt-4 grid grid-cols-1 gap-1.5 text-xs text-ink-secondary sm:grid-cols-2">
+            <li>• Usa textos grandes y con buen contraste.</li>
+            <li>• Un mensaje corto y claro funciona mejor.</li>
+            <li>• Prefiere imágenes nítidas y bien iluminadas.</li>
+            <li>• Cámbialo seguido para mantener el interés.</li>
+          </ul>
+        </Card>
       )}
     </CldUploadWidget>
   );

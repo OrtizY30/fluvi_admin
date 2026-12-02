@@ -1,12 +1,17 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import { IconButton } from "@mui/material";
-import { Clock3,  Link2,  Palette, Settings, Settings2 } from "lucide-react";
+import { Clock3, ImageIcon, Link2, MoreHorizontal, Palette, Settings2 } from "lucide-react";
 import React, { useState } from "react";
 import ModifiersGroupDrawer from "../modifiersGroup/ModifiersGroupDrawer";
 import HoraryModal from "../horary/HoraryModal";
 import SocialmediaModal from "../sociales/SocialModal";
 import Link from "next/link";
+import MenuIdentityDrawer from "./MenuIdentityDrawer";
+import { menuItemCls, menuItemsCls } from "./menuStyles";
 
+/**
+ * "Más opciones" del menú (antes: engranaje sobre la portada).
+ * Conserva los accesos a modificadores, horarios, redes, apariencia, portada y logo.
+ */
 export default function SettingMenu() {
   //   Estado para el Drawer de modificadores
   const [openModifierDrawer, setOpenModifierDrawer] = useState(false);
@@ -14,75 +19,60 @@ export default function SettingMenu() {
   const [openModalHorary, setOpenModalHorary] = useState(false);
   //   Estado para controlar el Modal de Redes Sociales
   const [openModalSocialMedia, setOpenModalSocialMedia] = useState(false);
-
-  
-  const handleClickOpenModalHorary = () => {
-    setOpenModalHorary(true);
-  };
+  //   Portada y logo
+  const [openIdentity, setOpenIdentity] = useState(false);
 
   return (
     <>
-      <div className="absolute right-3 top-3 z-30 rounded-xl bg-white/90 backdrop-blur-sm border border-gray-200/50 shadow-lg transition-all hover:scale-105 hover:bg-white">
-        <Menu>
-          <MenuButton>
-            <IconButton aria-label="more" id="long-button" component="span">
-              <Settings className="size-6 text-gray-700 " />
-            </IconButton>
-          </MenuButton>
+      <Menu>
+        <MenuButton
+          aria-label="Más opciones del menú"
+          title="Más opciones"
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface-card text-ink transition-colors hover:bg-surface-muted focus-visible:shadow-focus focus-visible:outline-none"
+        >
+          <MoreHorizontal className="size-5" strokeWidth={2} />
+        </MenuButton>
 
-          <MenuItems
-            transition
-            anchor="bottom end"
-            className="bg-white/95 backdrop-blur-md p-2 mt-2 rounded-2xl border w-60 border-gray-200/60 shadow-xl z-50 focus:outline-none"
-          >
-            <MenuItem >
-              <Link
-            href="/admin/setting-theme"
-                className="hover:bg-gray-100 hover:shadow-md rounded-xl  p-3 flex gap-2 text-gray-700 items-center  cursor-pointer transition-all"
-              >
-                <Palette className="size-5" strokeWidth={1.5} />
-
-                <p className="text-sm font-semibold">Configuración de temas</p>
-              </Link>
-            </MenuItem>
-
-            <MenuItem>
-              <div
-                className="hover:bg-gray-100 hover:shadow-md rounded-xl p-3 flex gap-2 text-gray-700 items-center w-full cursor-pointer transition-all"
-                onClick={() => setOpenModifierDrawer(true)} // abrir diálogo al hacer click
-              >
-                <Settings2 className="size-5" strokeWidth={1.5} />
-                <p className="text-sm font-semibold">Modificadores</p>
-              </div>
-            </MenuItem>
-            <MenuItem>
-              <div
-                className="hover:bg-gray-100 hover:shadow-md rounded-xl p-3 flex gap-2 text-gray-700 items-center w-full cursor-pointer transition-all"
-                onClick={handleClickOpenModalHorary} // abrir diálogo al hacer click
-              >
-                <Clock3 className="size-5" strokeWidth={1.5} />
-                <p className="text-sm font-semibold">Horarios</p>
-              </div>
-            </MenuItem>
-
-            <MenuItem>
-              <div
-                className="hover:bg-gray-100 hover:shadow-md rounded-xl  p-3 flex gap-2 text-gray-700 items-center w-full cursor-pointer transition-all"
-                onClick={() => setOpenModalSocialMedia(true)} // abrir diálogo al hacer click
-              >
-                <Link2 className="size-5" strokeWidth={1.5} />
-
-                <p className="text-sm font-semibold">Redes sociales</p>
-              </div>
-            </MenuItem>
-          </MenuItems>
-        </Menu>
-      </div>
+        <MenuItems transition anchor="bottom end" className={`${menuItemsCls} w-60`}>
+          <MenuItem>
+            <button type="button" className={menuItemCls} onClick={() => setOpenModifierDrawer(true)}>
+              <Settings2 className="size-4" strokeWidth={2} />
+              Modificadores
+            </button>
+          </MenuItem>
+          <MenuItem>
+            <button type="button" className={menuItemCls} onClick={() => setOpenIdentity(true)}>
+              <ImageIcon className="size-4" strokeWidth={2} />
+              Portada y logo
+            </button>
+          </MenuItem>
+          <MenuItem>
+            <Link href="/admin/setting-theme" className={menuItemCls}>
+              <Palette className="size-4" strokeWidth={2} />
+              Apariencia del menú
+            </Link>
+          </MenuItem>
+          <MenuItem>
+            <button type="button" className={menuItemCls} onClick={() => setOpenModalHorary(true)}>
+              <Clock3 className="size-4" strokeWidth={2} />
+              Horarios
+            </button>
+          </MenuItem>
+          <MenuItem>
+            <button type="button" className={menuItemCls} onClick={() => setOpenModalSocialMedia(true)}>
+              <Link2 className="size-4" strokeWidth={2} />
+              Redes sociales
+            </button>
+          </MenuItem>
+        </MenuItems>
+      </Menu>
 
       <ModifiersGroupDrawer
         open={openModifierDrawer}
         setOpen={() => setOpenModifierDrawer(false)}
       />
+
+      <MenuIdentityDrawer open={openIdentity} onClose={() => setOpenIdentity(false)} />
 
       <HoraryModal
         open={openModalHorary}

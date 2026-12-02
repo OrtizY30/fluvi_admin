@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
-import Logotipo from "@/components/ui/Logotipo";
+import Link from "next/link";
+import AuthCard from "@/components/auth/AuthCard";
 
 export const metadata: Metadata = {
   title: "Fluvi - Recupera tu Contraseña",
@@ -20,12 +21,16 @@ export const metadata: Metadata = {
 };
 export default function forgotPasswordPage() {
   return (
-    <div className="flex flex-col pt-10 px-2 items-center justify-center gap-6 mx-auto w-full">
-      <Logotipo/>
-      <h1 className="text-2xl font-black text-white">
-        ¿Olvidaste tu Contraseña?
-      </h1>
+    <AuthCard
+      title="¿Olvidaste tu contraseña?"
+      subtitle="Escribe tu correo y te enviaremos un código para restablecerla."
+      footer={
+        <Link href="/auth/login" className="font-bold text-brand-primary hover:text-brand-hover">
+          Volver a iniciar sesión
+        </Link>
+      }
+    >
       <ForgotPasswordForm />
-    </div>
+    </AuthCard>
   );
 }

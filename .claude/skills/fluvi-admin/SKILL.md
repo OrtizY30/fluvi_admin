@@ -50,3 +50,10 @@ Si el cambio depende de un endpoint nuevo/modificado, coordinar con la skill `fl
 - No llamar `router.refresh()` si la action ya hace `revalidatePath`. Toggles y ediciones inline: UI optimista + store, sin revalidar.
 - Datos de sesión: `verifySession()` (cacheado con React `cache`) hace UNA llamada a `GET /auth/session`; las páginas reutilizan esos datos en lugar de volver a pedir user/business/categories.
 - Pedidos: con socket conectado no hay polling (solo al reconectar, al volver visible y máx. cada 5 min).
+
+## Configuración por entorno (regla obligatoria)
+- Ningún dominio, URL, ícono, imagen OG, número/correo de soporte o clave se escribe a mano en componentes.
+- Todo sale de `src/config/site.ts` (admin y menú), que lee variables `NEXT_PUBLIC_*`; ver `.env.example` del repo.
+- Menú de una tienda: `buildMenuUrl(domain)` / `menuHost(domain)` (admin) y `storeOrigin(slug)` (menú). API: `API_URL`; sockets: `SOCKET_URL`.
+- Las `NEXT_PUBLIC_*` se incrustan al compilar: cambiarlas exige recompilar la imagen (deploy/next.Dockerfile + build args en deploy/docker-compose.yml, derivadas de DEMO_DOMAIN).
+- Backend: CORS por `CORS_ROOT_DOMAINS`, enlaces de correo por `FRONTEND_URL`, certificados de tiendas por `TLS_ROOT_DOMAIN`.

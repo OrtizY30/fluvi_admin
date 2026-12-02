@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import {
   ActionStateType,
   register,
@@ -11,8 +11,9 @@ import { useRouter } from "next/navigation";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import CountrySelect from "../ui/CountrySelect";
-import { EyeSlashIcon } from "@heroicons/react/24/outline";
-import { EyeIcon } from "lucide-react";
+import { Mail } from "lucide-react";
+import { Button, TextField } from "@/components/ui/fluvi";
+import PasswordField from "./PasswordField";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 
 const initialState: ActionStateType = {
@@ -32,9 +33,6 @@ const initialState: ActionStateType = {
 export default function RegisterForm() {
   const router = useRouter();
   const [state, dispatch, isPending] = useActionState(register, initialState);
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleClickShowPassword = () => setShowPassword((show) => !show);
 
   useActionFeedback(state, {
     successToast: false,
@@ -50,193 +48,66 @@ export default function RegisterForm() {
   });
 
   return (
-    <div className=" w-full flex items-center justify-center">
-      <form
-        className="
-          w-full
-          space-y-5
-        "
-        noValidate
-        action={dispatch}
-      >
-        {/* Nombre */}
-        <div className="flex flex-col gap-1">
-          <label className="font-bold text-sm sm:text-base " htmlFor="name">
-            Nombre
-          </label>
-          <input
-            type="text"
-            className="border p-3 bg-white text-gray-700 rounded-3xl w-full border-gray-300 focus:outline-none"
-            name="name"
-            placeholder="Nombre del negocio"
-            defaultValue={state.data.name}
-          />
-        </div>
+    <form className="flex w-full flex-col gap-4" noValidate action={dispatch}>
+      <TextField
+        label="Nombre del negocio"
+        id="name"
+        type="text"
+        name="name"
+        placeholder="Ej: La Esquina Burger"
+        defaultValue={state.data.name}
+      />
 
-        {/* Email */}
-        <div className="flex flex-col gap-1">
-          <label className="label-input " htmlFor="email">
-            Correo
-          </label>
-          <input
-            className="border p-3 bg-white text-gray-700 rounded-3xl w-full border-gray-300 focus:outline-none"
-            type="text"
-            name="email"
-            placeholder="tucorreo@ejemplo.com"
-            defaultValue={state.data.email}
-          />
-          {/* <Input
-            type="text"
-            name="email"
-            placeholder="Email"
-            defaultValue={
-              typeof state.data.email === "string" ? state.data.email : ""
-            }
-          /> */}
-        </div>
+      <TextField
+        label="Correo"
+        id="email"
+        type="text"
+        name="email"
+        placeholder="tucorreo@ejemplo.com"
+        autoComplete="email"
+        icon={<Mail className="size-4" />}
+        defaultValue={state.data.email}
+      />
 
-        {/* Password */}
-        <div className="flex flex-col gap-1">
-          <label className="font-bold text-sm sm:text-base " htmlFor="password">
-            Contraseña
-          </label>
-
-          <div className="border flex items-center rounded-3xl  w-full bg-white  border-gray-300 focus:outline-none pr-2">
-            <input
-              className="border-none text-gray-800 p-3  rounded-3xl bg-white w-full focus:outline-none"
-              type={showPassword ? "text" : "password"}
-              name="password"
-              placeholder="*********"
-              defaultValue={state.data.password}
-            />
-            <div
-              onClick={handleClickShowPassword}
-              className="pr-2 cursor-pointer"
-            >
-              {showPassword ? (
-                <EyeIcon className="text-gray-400 size-5" />
-              ) : (
-                <EyeSlashIcon className="text-gray-400 size-5" />
-              )}
-            </div>
-          </div>
-          {/* <Input
-            type="password"
-            name="password"
-            placeholder="Contraseña"
-            defaultValue={
-              typeof state.data.password === "string" ? state.data.password : ""
-            }
-          /> */}
-        </div>
-
-        {/* Confirmar contraseña */}
-
-        <div className="flex flex-col gap-2">
-          <label
-            className="font-bold text-sm sm:text-base "
-            htmlFor="password_confirmation"
-          >
-            Repetir contraseña
-          </label>
-
-          <div className="border flex items-center rounded-3xl  w-full bg-white  border-gray-300 focus:outline-none pr-2">
-            <input
-              className="border-none text-gray-800 p-3 rounded-3xl bg-white  w-full focus:outline-none"
-              type={showPassword ? "text" : "password"}
-              name="password_confirmation"
-              placeholder="*********"
-              defaultValue={state.data.password_confirmation}
-            />
-            <div
-              onClick={handleClickShowPassword}
-              className="pr-2 cursor-pointer"
-            >
-              {showPassword ? (
-                <EyeIcon className="text-gray-400 size-5" />
-              ) : (
-                <EyeSlashIcon className="text-gray-400 size-5" />
-              )}
-            </div>
-          </div>
-
-          {/* <Input
-            type="password"
-            name="password_confirmation"
-            placeholder="Confirmar contraseña"
-            defaultValue={
-              typeof state.data.password_confirmation === "string"
-                ? state.data.password_confirmation
-                : ""
-            }
-          /> */}
-        </div>
-
-        {/* Tipo de suscripción */}
-        <div className="flex flex-col gap-1">
-          <label
-            className="font-bold text-sm sm:text-base "
-            htmlFor="subscriptionType"
-          >
-            Tipo de Suscripción
-          </label>
-          <select
-            id="subscriptionType"
-            name="subscriptionType"
-            className="w-full border text-[16px] border-gray-300 bg-white p-3 rounded-3xl"
-            required
-            defaultValue={state.data.subscriptionType}
-          >
-            <option value="">Selecciona una opción</option>
-            <option value="FREE">Free</option>
-            <option value="BASIC">Basic</option>
-            <option value="PREMIUM">Premium</option>
-          </select>
-        </div>
-
-        {/* Teléfono */}
-        <div className="flex flex-col gap-1">
-          <label className="font-bold text-sm sm:text-base " htmlFor="phone">
-            Teléfono
-          </label>
-          <PhoneInput
-            name="phone"
-            defaultCountry="CO"
-            international
-            defaultValue={state.data.phone}
-            className="w-full border border-gray-300 text-[16px] bg-white p-3 rounded-3xl focus:outline-none"
-            onChange={() => { }}
-          />
-        </div>
-
-        {/* País */}
-        <div className="flex flex-col gap-1">
-          <CountrySelect
-            defaultValue={state.data.country || ""}
-            name="country"
-          />
-        </div>
-
-        {/* Botón */}
-        <input
-          disabled={isPending}
-          type="submit"
-          value={isPending ? "Cargando..." : "Registrarme"}
-          className={`
-            bg-brand-primary
-            ${isPending ? "opacity-50 cursor-not-allowed" : ""}
-            hover:bg-red-800
-            w-full
-            disabled:opacity-60
-            p-3
-            rounded-3xl
-            text-white
-            font-semibold
-            text-sm sm:text-base
-            cursor-pointer
-          `}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <PasswordField
+          label="Contraseña"
+          id="password"
+          name="password"
+          placeholder="••••••••"
+          autoComplete="new-password"
+          defaultValue={state.data.password}
         />
-      </form>
-    </div>
+        <PasswordField
+          label="Repetir contraseña"
+          id="password_confirmation"
+          name="password_confirmation"
+          placeholder="••••••••"
+          autoComplete="new-password"
+          defaultValue={state.data.password_confirmation}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label className="text-[13px] font-bold text-ink" htmlFor="phone">
+          Teléfono
+        </label>
+        <PhoneInput
+          id="phone"
+          name="phone"
+          defaultCountry="CO"
+          international
+          defaultValue={state.data.phone}
+          className="flex h-11 w-full items-center rounded-sm border border-line-strong bg-surface-card px-3 text-base text-ink shadow-soft focus-within:border-brand-primary focus-within:shadow-focus [&_input]:bg-transparent [&_input]:outline-none"
+          onChange={() => {}}
+        />
+      </div>
+
+      <CountrySelect defaultValue={state.data.country || ""} name="country" />
+
+      <Button type="submit" size="lg" fullWidth loading={isPending}>
+        {isPending ? "Cargando..." : "Crear mi cuenta"}
+      </Button>
+    </form>
   );
 }

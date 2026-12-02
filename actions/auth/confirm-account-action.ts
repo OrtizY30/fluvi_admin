@@ -6,6 +6,7 @@ import {
   SuccessSchema,
   TokenSchema,
 } from "@/src/schemas";
+import { API_URL } from "@/src/config/site";
 
 type ActionStateType = {
   errors: string[];
@@ -44,7 +45,7 @@ export async function confirmAccount(
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/auth/confirm-account`,
+      `${API_URL}/auth/confirm-account`,
       {
         method: "POST",
         headers: {

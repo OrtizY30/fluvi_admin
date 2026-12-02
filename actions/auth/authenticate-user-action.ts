@@ -4,6 +4,7 @@ import { getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { LoginSchema } from "@/src/schemas";
 import { cookies } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
+import { API_URL } from "@/src/config/site";
 
 type ActionStateType = {
   errors: string[];
@@ -29,7 +30,7 @@ export async function authenticate(
   }
 
   const normalizedEmail = auth.data.email.trim().toLowerCase();
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/auth/login`;
+  const url = `${API_URL}/auth/login`;
 
   try {
     const req = await fetch(url, {

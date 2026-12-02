@@ -7,14 +7,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  IconButton,
-} from "@mui/material";
-import { ExpandMore } from "@mui/icons-material";
-import { Grip } from "lucide-react";
+import { ChevronDown, GripVertical } from "lucide-react";
 import InputCategory from "../categories/InputCategory";
 import BtnNewProduct from "../products/BtnNewProduct";
 import { Category, Product } from "@/src/schemas";
@@ -24,6 +17,7 @@ import {
   useActionState,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { DndContext, DragEndEvent } from "@dnd-kit/core";
@@ -31,29 +25,40 @@ import { updateProductOrder } from "@/actions/product/order-products";
 import dynamic from "next/dynamic";
 import BtnNewProductText from "../products/BtnNewProductText";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
+import { cn } from "@/components/ui/fluvi";
 
-// Import dinámico para evitar hydration issues de dnd-kit/MUI
+// Import dinámico para evitar hydration issues de dnd-kit
 const SortableProduct = dynamic(() => import("../products/SortableProduct"), {
   ssr: false,
 });
 
+export type CategoryStats = { total: number; hidden: number };
+
+/**
+ * Card acordeón de categoría (Figma: "Anatomía del acordeón").
+ * Handle de arrastre · chevron · nombre editable · pill de productos · "+ Producto" · menú.
+ */
 export function SortableCategory({
   category,
   expanded,
   toggleCategory,
+  stats,
+  dragDisabled = false,
 }: {
   category: Category;
   expanded: boolean;
   toggleCategory: (id: number) => void;
+  stats?: CategoryStats;
+  dragDisabled?: boolean;
 }) {
   const [items, setItems] = useState<Product[]>(category.products);
-  const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id: category.id });
+  const nameRef = useRef<HTMLInputElement>(null);
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: category.id, disabled: dragDisabled });
 
   // si las categorías vienen del server y pueden cambiar, sincroniza:
   useEffect(() => setItems(category.products), [category.products]);
 
-  
   // server action state
   const [state, dispatch] = useActionState(updateProductOrder, {
     errors: [],
@@ -71,7 +76,7 @@ export function SortableCategory({
     (event: DragEndEvent) => {
       const { active, over } = event;
       if (!over) return;
-      if (active.id === over.id) return; 
+      if (active.id === over.id) return;
 
       // calcula usando el estado actual (fuera del updater)
       const oldIndex = items.findIndex((it) => it.id === active.id);
@@ -96,91 +101,109 @@ export function SortableCategory({
     [items, dispatch]
   );
 
+  const total = stats?.total ?? category.products.length;
+  const hidden = stats?.hidden ?? category.products.filter((p) => !p.isAvailable).length;
+  const panelId = `category-panel-${category.id}`;
+
+  const handleRename = () => {
+    if (!expanded) toggleCategory(category.id);
+    // espera a que el menú se cierre antes de enfocar
+    setTimeout(() => {
+      nameRef.current?.focus();
+      nameRef.current?.select();
+    }, 50);
+  };
+
   return (
-    <Accordion
+    <section
       ref={setNodeRef}
       style={style}
-      expanded={!!expanded}
-      onChange={() => {}}
-      sx={{
-        border: "1px solid rgb(240, 239, 239)",
-        borderRadius: 2,
-        boxShadow: "0px 0px 0px rgba(0,0,0,0.1)",
-        overflow: "hidden",
-      }}
+      className={cn(
+        "overflow-hidden rounded-lg border border-line bg-surface-card shadow-soft",
+        isDragging && "relative z-20 shadow-overlay",
+      )}
     >
-      <AccordionSummary
-        sx={{
-          bgcolor: "#f4f6f8",
-          borderBottom: "1px solid rgb(234, 233, 233)",
-          minHeight: 32,
-          "& .MuiAccordionSummary-content": { margin: 0 },
-          "& .MuiAccordionSummary-content.Mui-expanded": { margin: 0 },
-          padding: "5px 8px",
-        }}
-        component="div"
-        expandIcon={
-          <IconButton
-            component="span"
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleCategory(category.id);
-            }}
-            className="rounded-xl"
+      {/* Encabezado */}
+      <div className="flex min-h-[60px] items-center gap-2 px-3 py-2.5 md:gap-3 md:px-4">
+        {!dragDisabled && (
+          <button
+            type="button"
+            aria-label={`Arrastrar categoría ${category.name}`}
+            className="hidden cursor-grab touch-none text-ink-disabled hover:text-ink-secondary active:cursor-grabbing md:flex"
+            {...attributes}
+            {...listeners}
           >
-            <ExpandMore
-              style={{
-                transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
-                transition: "transform 0.2s",
-              }}
-            />
-          </IconButton>
-        }
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex w-full gap-3 items-center justify-between">
-          <div className="w-full gap-2 items-center flex">
-            {/* Grip para mover */}
-            <div className="md:flex hidden" {...attributes} {...listeners}>
-              <Grip
-                className="text-btn-secondary cursor-grab active:cursor-grabbing size-5"
-                strokeWidth={2}
-              />
-            </div>
-            <InputCategory category={category} />
+            <GripVertical className="size-5" strokeWidth={2} />
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => toggleCategory(category.id)}
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          aria-label={expanded ? "Contraer categoría" : "Expandir categoría"}
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm text-ink-secondary hover:bg-surface-muted hover:text-ink"
+        >
+          <ChevronDown
+            className={cn("size-5 transition-transform", !expanded && "-rotate-90")}
+            strokeWidth={2}
+          />
+        </button>
+
+        <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:gap-3">
+          <div className="min-w-0 md:max-w-[50%] md:flex-initial">
+            <InputCategory category={category} inputRef={nameRef} />
           </div>
-          <div className="flex items-center gap-2">
-            <div className=" rounded-md h-6 w-6 justify-center shadow-md border border-gray-100 flex items-center font-bold text-sm text-white bg-brand-primary">
-              {category.products.length}
-            </div>
-            <BtnNewProduct category={category} />
-            <DeleteCategory  category={category} />
+          <div className="flex items-center gap-1.5 px-1.5 text-xs md:px-0">
+            <span className="whitespace-nowrap rounded-full bg-surface-muted px-2 py-0.5 font-bold text-ink-secondary">
+              {total} {total === 1 ? "producto" : "productos"}
+            </span>
+            {hidden > 0 && (
+              <span className="whitespace-nowrap font-bold text-warning">
+                · {hidden} {hidden === 1 ? "oculto" : "ocultos"}
+              </span>
+            )}
           </div>
         </div>
-      </AccordionSummary>
 
-      <AccordionDetails sx={{ borderRadius: 2, padding: "0px" }}>
-        
+        {/* TODO(diseño): requiere backend — switch "Visible" por categoría (la API no expone visibilidad de categorías). */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <BtnNewProduct category={category} />
+          <DeleteCategory category={category} onRename={handleRename} />
+        </div>
+      </div>
+
+      {/* Contenido */}
+      {expanded && (
+        <div id={panelId}>
+          {items.length ? (
+            <DndContext onDragEnd={handleDragEnd}>
+              <SortableContext
+                items={items.map((c) => c.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {items.map((product) => (
+                  <SortableProduct
+                    category={category}
+                    key={product.id}
+                    product={product}
+                    dragDisabled={dragDisabled}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
+          ) : (
+            <p className="border-t border-line px-5 py-5 text-center text-[13px] text-ink-secondary">
+              {dragDisabled
+                ? "Ningún producto de esta categoría coincide con el filtro."
+                : "Esta categoría aún no tiene productos."}
+            </p>
+          )}
+
           <BtnNewProductText category={category} />
-       
-        {items.length ? (
-          <DndContext onDragEnd={handleDragEnd}>
-            <SortableContext
-              items={items.map((c) => c.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              {items.map((product) => (
-                <SortableProduct category={category} key={product.id} product={product}  />
-              ))}
-            </SortableContext>
-          </DndContext>
-        ) : (
-          <p className="text-center p-3 font-bold text-md">
-            No hay productos disponibles
-          </p>
-        )}
-      </AccordionDetails>
-    </Accordion>
+        </div>
+      )}
+    </section>
   );
 }
