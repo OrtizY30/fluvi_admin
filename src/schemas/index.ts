@@ -147,11 +147,20 @@ export const DraftThemeSchema = z.object({
     .min(1, { message: "El color secundario es obligatorio." }),
 });
 
+export const BANNER_DELAY_DEFAULT = 3;
+export const BANNER_DELAY_MAX = 60;
+
 export const DraftBannerSchema = z.object({
   banner: z
     .string()
     .nullable() // acepta null
     .or(z.literal("")), // acepta string vacío
+  bannerDelaySeconds: z.coerce
+    .number({ invalid_type_error: "Los segundos deben ser un número." })
+    .int("Los segundos deben ser un número entero.")
+    .min(0, "Los segundos no pueden ser negativos.")
+    .max(BANNER_DELAY_MAX, `El máximo es ${BANNER_DELAY_MAX} segundos.`)
+    .optional(),
 });
 
 export const PasswordValidationSchema = z
@@ -171,6 +180,7 @@ export const businessSchema = z.object({
   // ✅ No usamos .url() porque si el backend devuelve un string vacío falla.
   image: z.string().optional().nullable(),
   banner: z.string().optional().nullable(),
+  bannerDelaySeconds: z.number().int().optional(),
   popups: z.string().optional().nullable(),
   logo: z.string().optional().nullable(),
   description: z.string().optional().nullable(),

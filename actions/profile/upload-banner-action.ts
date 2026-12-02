@@ -20,6 +20,10 @@ export async function uploadBanner(
 
   const bannerProfile = DraftBannerSchema.safeParse({
     banner,
+    // Solo el formulario principal envía los segundos; «Eliminar» deja los que había.
+    bannerDelaySeconds: formData.has("bannerDelaySeconds")
+      ? formData.get("bannerDelaySeconds")?.toString()
+      : undefined,
   });
 
   if (!bannerProfile.success) {
@@ -40,6 +44,7 @@ export async function uploadBanner(
     },
     body: JSON.stringify({
       banner: bannerProfile.data.banner,
+      bannerDelaySeconds: bannerProfile.data.bannerDelaySeconds,
     }),
   });
 

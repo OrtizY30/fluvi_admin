@@ -7,11 +7,14 @@ import BannerPhone from "./BannerPhone";
 import HeaderBanner from "./HeaderBanner";
 import { useUserStore } from "@/store/useUserStore";
 import { Button } from "@/components/ui/fluvi";
+import { BANNER_DELAY_DEFAULT } from "@/src/schemas";
 
 export default function BannerContent() {
   const user = useUserStore((state) => state.user);
   const business = user?.business;
   const [imageUrl, setImageUrl] = useState("");
+  const savedDelay = business?.bannerDelaySeconds ?? BANNER_DELAY_DEFAULT;
+  const [delaySeconds, setDelaySeconds] = useState(savedDelay);
 
   // Cuando cambia el banner del negocio, actualiza imageUrl
   useEffect(() => {
@@ -20,18 +23,23 @@ export default function BannerContent() {
     }
   }, [business?.banner]);
 
+  useEffect(() => {
+    setDelaySeconds(savedDelay);
+  }, [savedDelay]);
+
   const savedBanner = business?.banner || "";
+  const hasChanges = imageUrl !== savedBanner || delaySeconds !== savedDelay;
 
   return (
     <>
       <HeaderBanner
         actions={
-          // Envía el formulario "banner-form" (misma server action uploadBanner de siempre)
+          // Envía el formulario "banner-form" (imagen + segundos)
           <Button
             type="submit"
             form="banner-form"
             variant="primary"
-            disabled={!imageUrl || imageUrl === savedBanner}
+            disabled={!imageUrl || !hasChanges}
             icon={<Save className="size-4" strokeWidth={2} />}
           >
             Guardar banner
@@ -47,17 +55,23 @@ export default function BannerContent() {
             <div className="text-[13px] text-info">
               <p className="font-bold">¿Para qué sirve el banner?</p>
               <p className="mt-1">
-                Es una imagen vertical que tus clientes ven al abrir tu menú digital. Úsala para destacar
+                Es una imagen vertical que aparece como ventana emergente sobre tu menú digital, unos
+                segundos después de que el cliente lo abre (una vez por visita). Úsala para destacar
                 promociones, el plato del día, horarios especiales o eventos.
               </p>
             </div>
           </div>
 
-          <BannerImageForm imageUrl={imageUrl} setImageUrl={setImageUrl} />
+          <BannerImageForm
+            imageUrl={imageUrl}
+            setImageUrl={setImageUrl}
+            delaySeconds={delaySeconds}
+            setDelaySeconds={setDelaySeconds}
+          />
         </div>
 
         {/* Vista previa del banner en el teléfono */}
-        <BannerPhone imageUrl={imageUrl} />
+        <BannerPhone imageUrl={imageUrl} delaySeconds={delaySeconds} />
       </div>
     </>
   );
