@@ -1,30 +1,17 @@
 "use client";
 
-import { Info, Lock, Phone } from "lucide-react";
+import { Lock, Store, User } from "lucide-react";
+import PhoneInput from "react-phone-number-input";
+import "react-phone-number-input/style.css";
 import Link from "next/link";
-import React from "react";
+import React, { useActionState, useEffect, useState } from "react";
+import CountrySelect from "@/components/ui/CountrySelect";
+import { updateAccount } from "@/actions/profile/update-account-action";
+import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 import { useUserStore } from "@/store/useUserStore";
 import { useBusinessStore } from "@/store/useBusinessStore";
-import { Badge, Button, Card, SelectField, TextField } from "@/components/ui/fluvi";
+import { Badge, Button, Card, TextField } from "@/components/ui/fluvi";
 import { menuHost } from "@/components/dashboard/format";
-
-const countries = [
-  { value: "colombia", label: "Colombia", flag: "🇨🇴" },
-  { value: "mexico", label: "México", flag: "🇲🇽" },
-  { value: "argentina", label: "Argentina", flag: "🇦🇷" },
-  { value: "chile", label: "Chile", flag: "🇨🇱" },
-  { value: "peru", label: "Perú", flag: "🇵🇪" },
-  { value: "ecuador", label: "Ecuador", flag: "🇪🇨" },
-];
-
-const businessTypes = [
-  { value: "restaurant", label: "Restaurante" },
-  { value: "cafe", label: "Cafetería" },
-  { value: "bar", label: "Bar" },
-  { value: "bakery", label: "Panadería" },
-  { value: "fastfood", label: "Comida rápida" },
-  { value: "other", label: "Otro" },
-];
 
 // TODO(diseño): confirmar con negocio el nombre comercial de cada plan (BASIC ↔ "Emprende").
 export const PLAN_LABELS: Record<string, string> = {
@@ -48,43 +35,50 @@ export default function ConfigurationForm() {
   const planLabel = user?.subscriptionType ? PLAN_LABELS[user.subscriptionType] : null;
   const subscriptionEnd = formatDate(user?.subscriptionEnd);
 
+  // El campo de celular espera el formato +573001234567 (sin espacios ni guiones).
+  const toE164 = (value?: string | null) => (value ?? "").replace(/[^\d+]/g, "");
+  const [phone, setPhone] = useState(toE164(user?.phone));
+  useEffect(() => setPhone(toE164(user?.phone)), [user?.phone]);
+
+  const [state, dispatch, isPending] = useActionState(updateAccount, { errors: [], success: "" });
+  useActionFeedback(state, { errorToast: false });
+
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       <Card
         title="Información de la cuenta"
-        description="Los datos con los que identificamos tu negocio en Fluvi."
+        description="Tus datos de contacto. Los usamos para avisarte de tu cuenta y tus pagos."
         className="lg:col-span-2"
       >
-        <div className="mb-5 flex gap-2.5 rounded-md bg-warning-soft p-3 text-xs text-warning">
-          <Info className="mt-0.5 size-4 shrink-0" />
-          <p>
-            Los cambios en esta sección pueden tardar hasta <span className="font-bold">24 horas</span> en verse en tu
-            menú. Si tienes dudas, escríbenos a{" "}
-            <Link href="/admin/soporte" className="font-bold underline">
-              soporte
-            </Link>
-            .
-          </p>
-        </div>
-
-        {/* TODO(diseño): requiere backend — no existe una acción para actualizar estos datos de la cuenta;
-            hoy se solicitan a soporte. El formulario queda listo pero sin envío. */}
-        <form key={key} className="flex flex-col gap-5" onSubmit={(e) => e.preventDefault()}>
+        <form key={key} className="flex flex-col gap-5" action={dispatch}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <TextField
-              label="Nombre del negocio"
-              name="name"
-              id="name"
-              placeholder="Nombre del negocio"
-              defaultValue={business?.name ?? user?.business?.name ?? ""}
+              label="Tu nombre"
+              name="ownerName"
+              id="ownerName"
+              icon={<User className="size-4" />}
+              placeholder="Ej: Carlos Pérez"
+              autoComplete="name"
+              defaultValue={user?.ownerName ?? ""}
             />
-            <SelectField label="Tipo de negocio" name="businessType" defaultValue="restaurant">
-              {businessTypes.map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
-            </SelectField>
+            <TextField
+              label="Nombre del negocio"
+              name="businessName"
+              id="businessName"
+              icon={<Store className="size-4" />}
+              defaultValue={business?.name ?? user?.business?.name ?? ""}
+              readOnly
+              disabled
+              help={
+                <>
+                  Se cambia en{" "}
+                  <Link href="/admin/setting-business" className="font-bold text-brand-primary underline">
+                    Información del negocio
+                  </Link>
+                  , junto con el logo y la portada.
+                </>
+              }
+            />
             <TextField
               label="Dominio de tu menú"
               name="domain"
@@ -115,29 +109,35 @@ export default function ConfigurationForm() {
               readOnly
               disabled
               help="Es tu usuario para entrar. Para cambiarlo, escríbenos a soporte."
+              className="md:col-span-2"
             />
-            <TextField
-              label="Teléfono"
-              name="phone"
-              id="phone"
-              icon={<Phone className="size-4" />}
-              placeholder="321 1234567"
-              defaultValue={user?.phone ?? ""}
-            />
-            <SelectField label="País" name="country" defaultValue={user?.country?.toLowerCase() ?? "colombia"}>
-              {countries.map((country) => (
-                <option key={country.value} value={country.value}>
-                  {country.flag} {country.label}
-                </option>
-              ))}
-            </SelectField>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-bold text-ink" htmlFor="phone">
+                Celular
+              </label>
+              <PhoneInput
+                id="phone"
+                name="phone"
+                defaultCountry="CO"
+                international
+                value={phone}
+                onChange={(v) => setPhone(v ?? "")}
+                className="flex h-11 w-full items-center rounded-sm border border-line-strong bg-surface-card px-3 text-sm text-ink shadow-soft focus-within:border-brand-primary focus-within:shadow-focus [&_input]:bg-transparent [&_input]:outline-none"
+              />
+            </div>
+            <CountrySelect defaultValue={user?.country?.toLowerCase() ?? ""} name="country" />
           </div>
 
-          <div className="flex flex-col items-end gap-1.5">
-            <Button type="submit" disabled title="Por ahora estos datos se actualizan a través de soporte">
-              Guardar cambios
+          {state.errors.length > 0 && (
+            <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">
+              {state.errors[0]}
+            </p>
+          )}
+
+          <div className="flex justify-end">
+            <Button type="submit" loading={isPending}>
+              {isPending ? "Guardando..." : "Guardar cambios"}
             </Button>
-            <p className="text-xs text-ink-secondary">Por ahora, estos cambios se solicitan a soporte.</p>
           </div>
         </form>
       </Card>

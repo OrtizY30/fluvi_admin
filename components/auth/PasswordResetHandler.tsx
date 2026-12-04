@@ -6,13 +6,16 @@ import ResetPasswordForm from "./ResetPasswordForm";
 
 type PasswordResetHandlerProps = {
   initialEmail?: string;
+  /** Viene del botón del correo: el código se llena y se valida solo. */
+  initialCode?: string;
 };
 
 export default function PasswordRestHandler({
   initialEmail = "",
+  initialCode = "",
 }: PasswordResetHandlerProps) {
   const [email, setEmail] = useState(initialEmail);
-  const [token, setToken] = useState("");
+  const [token, setToken] = useState(initialCode);
   const [isValidToken, setIsValidToken] = useState(false);
 
   return (
@@ -25,6 +28,7 @@ export default function PasswordRestHandler({
           token={token}
           setToken={setToken}
           setIsValidToken={setIsValidToken}
+          autoSubmit={!!initialEmail && initialCode.length === 6}
         />
       ) : (
         <ResetPasswordForm email={email} token={token} />

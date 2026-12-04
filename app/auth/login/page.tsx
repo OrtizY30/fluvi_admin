@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import LoginForm from "@/components/auth/LoginForm";
 import { supportWhatsappLink } from "@/src/config/site";
+import DeactivatedNotice from "@/components/auth/DeactivatedNotice";
 import AuthCard, { AuthNotice } from "@/components/auth/AuthCard";
 
 export const metadata: Metadata = {
@@ -59,7 +60,11 @@ export default async function loginPage({
         </>
       }
     >
-      {banner && <AuthNotice tone={banner.tone}>{banner.text}</AuthNotice>}
+      {reason === "deactivated" ? (
+        <DeactivatedNotice />
+      ) : (
+        banner && <AuthNotice tone={banner.tone}>{banner.text}</AuthNotice>
+      )}
       <LoginForm />
     </AuthCard>
   );

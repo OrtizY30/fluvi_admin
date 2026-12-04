@@ -22,6 +22,7 @@ type ValidateTokenFormProps = {
   setIsValidToken: Dispatch<SetStateAction<boolean>>;
   token: string;
   setToken: Dispatch<SetStateAction<string>>;
+  autoSubmit?: boolean;
 };
 
 export default function ValidateTokenForm({
@@ -31,8 +32,10 @@ export default function ValidateTokenForm({
   setIsValidToken,
   token,
   setToken,
+  autoSubmit = false,
 }: ValidateTokenFormProps) {
-  const [isComplete, setIsComplete] = useState(false);
+  // Con el código del correo, se valida solo al abrir la página.
+  const [isComplete, setIsComplete] = useState(autoSubmit);
 
   const validateTokenInput = validateToken.bind(null, email, token);
   const [state, dispatch, isPending] = useActionState(validateTokenInput, {

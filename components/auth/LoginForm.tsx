@@ -7,6 +7,7 @@ import { Mail } from "lucide-react";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 import { Button, TextField } from "@/components/ui/fluvi";
 import PasswordField from "./PasswordField";
+import DeactivatedNotice from "./DeactivatedNotice";
 
 export default function LoginForm() {
   const [state, dispatch, isPending] = useActionState(authenticate, {
@@ -16,10 +17,13 @@ export default function LoginForm() {
     },
   });
 
-  useActionFeedback(state);
+  // Cuenta desactivada (403 del backend): aviso fijo con el enlace a soporte en vez de un toast.
+  const isDeactivated = state.errors.some((e) => /desactivad/i.test(e));
+  useActionFeedback(state, { errorToast: !isDeactivated });
 
   return (
     <form action={dispatch} className="flex w-full flex-col gap-4" noValidate>
+      {isDeactivated && <DeactivatedNotice />}
       <TextField
         label="Correo"
         id="email"

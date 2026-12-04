@@ -4,9 +4,10 @@ import { uploadBanner } from "@/actions/profile/upload-banner-action";
 import { CldUploadWidget } from "next-cloudinary";
 import { useActionState } from "react";
 import Image from "next/image";
-import { ImageUp, Timer, Upload } from "lucide-react";
+import { ImageUp, MousePointerClick, Timer, Upload } from "lucide-react";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
-import { Button, Card, TextField, cn } from "@/components/ui/fluvi";
+import { Button, Card, SelectField, TextField, cn } from "@/components/ui/fluvi";
+import type { BannerProductGroup } from "./BannerContent";
 import { useUserStore } from "@/store/useUserStore";
 import { BANNER_DELAY_MAX } from "@/src/schemas";
 import BannerResetForm from "./BannerResetForm";
@@ -16,6 +17,9 @@ type BannerImageUploadProps = {
   setImageUrl: (url: string) => void;
   delaySeconds: number;
   setDelaySeconds: (seconds: number) => void;
+  productId: number | null;
+  setProductId: (id: number | null) => void;
+  productGroups: BannerProductGroup[];
 };
 
 const DELAY_PRESETS = [0, 3, 5, 10];
@@ -25,6 +29,9 @@ export default function BannerImageForm({
   setImageUrl,
   delaySeconds,
   setDelaySeconds,
+  productId,
+  setProductId,
+  productGroups,
 }: BannerImageUploadProps) {
   const user = useUserStore((state) => state.user);
   const setUser = useUserStore((state) => state.setUser);
@@ -42,7 +49,12 @@ export default function BannerImageForm({
       if (user?.business) {
         setUser({
           ...user,
-          business: { ...user.business, banner: imageUrl, bannerDelaySeconds: delaySeconds },
+          business: {
+            ...user.business,
+            banner: imageUrl,
+            bannerDelaySeconds: delaySeconds,
+            bannerProductId: productId,
+          },
         });
       }
     },
@@ -79,6 +91,7 @@ export default function BannerImageForm({
           <form action={dispatch} id="banner-form">
             <input type="hidden" name="banner" value={imageUrl} readOnly />
             <input type="hidden" name="bannerDelaySeconds" value={delaySeconds} readOnly />
+            <input type="hidden" name="bannerProductId" value={productId ?? ""} readOnly />
           </form>
 
           {imageUrl ? (
@@ -162,6 +175,34 @@ export default function BannerImageForm({
                 <span className="text-xs text-ink-secondary">segundos (máx. {BANNER_DELAY_MAX})</span>
               </div>
             </div>
+          </div>
+
+          {/* Producto que se abre al tocar el banner */}
+          <div className="mt-5 border-t border-line pt-5">
+            <div className="flex items-center gap-2">
+              <MousePointerClick className="size-4 text-brand-primary" strokeWidth={2} />
+              <p className="text-sm font-bold text-ink">¿Qué pasa al tocarlo?</p>
+            </div>
+            <p className="mt-1 text-xs text-ink-secondary">
+              Elige un producto y, cuando el cliente toque el banner, se abre ese producto en tu menú.
+            </p>
+            <SelectField
+              aria-label="Producto del banner"
+              className="mt-3 max-w-md"
+              value={productId ?? ""}
+              onChange={(e) => setProductId(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">Nada, solo se cierra</option>
+              {productGroups.map((group) => (
+                <optgroup key={group.name} label={group.name}>
+                  {group.products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </SelectField>
           </div>
 
           <ul className="mt-4 grid grid-cols-1 gap-1.5 text-xs text-ink-secondary sm:grid-cols-2">

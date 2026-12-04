@@ -24,6 +24,9 @@ export async function uploadBanner(
     bannerDelaySeconds: formData.has("bannerDelaySeconds")
       ? formData.get("bannerDelaySeconds")?.toString()
       : undefined,
+    bannerProductId: formData.has("bannerProductId")
+      ? Number(formData.get("bannerProductId")) || null
+      : undefined,
   });
 
   if (!bannerProfile.success) {
@@ -45,6 +48,7 @@ export async function uploadBanner(
     body: JSON.stringify({
       banner: bannerProfile.data.banner,
       bannerDelaySeconds: bannerProfile.data.bannerDelaySeconds,
+      bannerProductId: bannerProfile.data.bannerProductId,
     }),
   });
 

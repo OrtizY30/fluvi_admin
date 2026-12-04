@@ -7,6 +7,9 @@ import BottomBar from "@/components/admin/BottomBar";
 import SocketNotifier from "@/components/admin/SocketNotifier";
 import Header from "@/components/admin/Header";
 import Link from "next/link";
+import AccountStatusBanner from "@/components/admin/AccountStatusBanner";
+import HelpButton from "@/components/help/HelpButton";
+import HelpDrawer from "@/components/help/HelpDrawer";
 import { BRAND_ICON, OG_IMAGE, SITE_URL, siteUrl } from "@/src/config/site";
 
 export const metadata: Metadata = {
@@ -92,6 +95,12 @@ export default async function RootLayout({
         <Sidebar initialIsOpen={initialIsOpen} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header initialIsOpen={initialIsOpen} />
+          <AccountStatusBanner
+            isSuspended={business.isSuspended}
+            suspendedReason={business.suspendedReason}
+            subscriptionType={user.subscriptionType}
+            subscriptionEnd={user.subscriptionEnd}
+          />
           <main className="custom-scroll flex-1 overflow-auto pb-16 md:pb-0">
             {children}
           </main>
@@ -101,6 +110,9 @@ export default async function RootLayout({
 
       <ToastNotification withBottomBar withOrdersContainer />
       <SocketNotifier businessId={business.id} />
+      {/* Ayuda contextual: guías del Centro de ayuda para la pantalla actual */}
+      <HelpButton />
+      <HelpDrawer />
     </div>
   );
 }

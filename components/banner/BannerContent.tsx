@@ -9,12 +9,19 @@ import { useUserStore } from "@/store/useUserStore";
 import { Button } from "@/components/ui/fluvi";
 import { BANNER_DELAY_DEFAULT } from "@/src/schemas";
 
-export default function BannerContent() {
+export type BannerProductGroup = { name: string; products: { id: number; name: string }[] };
+
+export default function BannerContent({ productGroups }: { productGroups: BannerProductGroup[] }) {
   const user = useUserStore((state) => state.user);
   const business = user?.business;
   const [imageUrl, setImageUrl] = useState("");
   const savedDelay = business?.bannerDelaySeconds ?? BANNER_DELAY_DEFAULT;
   const [delaySeconds, setDelaySeconds] = useState(savedDelay);
+  const savedProductId = business?.bannerProductId ?? null;
+  const [productId, setProductId] = useState<number | null>(savedProductId);
+  useEffect(() => {
+    setProductId(savedProductId);
+  }, [savedProductId]);
 
   // Cuando cambia el banner del negocio, actualiza imageUrl
   useEffect(() => {
@@ -28,7 +35,10 @@ export default function BannerContent() {
   }, [savedDelay]);
 
   const savedBanner = business?.banner || "";
-  const hasChanges = imageUrl !== savedBanner || delaySeconds !== savedDelay;
+  const hasChanges =
+    imageUrl !== savedBanner || delaySeconds !== savedDelay || productId !== savedProductId;
+  const productName =
+    productGroups.flatMap((g) => g.products).find((p) => p.id === productId)?.name ?? null;
 
   return (
     <>
@@ -67,11 +77,14 @@ export default function BannerContent() {
             setImageUrl={setImageUrl}
             delaySeconds={delaySeconds}
             setDelaySeconds={setDelaySeconds}
+            productId={productId}
+            setProductId={setProductId}
+            productGroups={productGroups}
           />
         </div>
 
         {/* Vista previa del banner en el teléfono */}
-        <BannerPhone imageUrl={imageUrl} delaySeconds={delaySeconds} />
+        <BannerPhone imageUrl={imageUrl} delaySeconds={delaySeconds} productName={productName} />
       </div>
     </>
   );

@@ -3,7 +3,7 @@
 import { toPng } from "html-to-image";
 import React, { useEffect, useRef, useState } from "react";
 import { toast } from "@/src/lib/toast";
-import { Download, ExternalLink } from "lucide-react";
+import { Bike, Download, ExternalLink, Utensils } from "lucide-react";
 import { FluviToast } from "../ui/FluviToast";
 import QrPanel from "./QrPanel";
 import { useUserStore } from "@/store/useUserStore";
@@ -23,19 +23,50 @@ function isDark(hex: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 150;
 }
 
+type QrMode = "delivery" | "local";
+
+const MODES: Record<QrMode, { label: string; help: string; caption: string; file: string }> = {
+  delivery: {
+    label: "Para pedidos y domicilios",
+    help: "Tus clientes ven el menú y hacen su pedido desde el celular. Úsalo en redes, empaques y volantes.",
+    caption: "Escanea y pide desde tu celular",
+    file: "qr-pedidos.png",
+  },
+  local: {
+    label: "Para las mesas (solo carta)",
+    help: "Solo muestra la carta, sin carrito ni pedidos. Ideal para las mesas: el cliente mira y le pide al mesero.",
+    caption: "Escanea para ver nuestra carta",
+    file: "qr-mesas.png",
+  },
+};
+
+/** Enlace del menú según el modo: el de mesas lleva ?modo=local. */
+const menuUrlFor = (domain: string, mode: QrMode) => {
+  const base = buildMenuUrl(domain);
+  if (mode === "delivery" || !base) return base;
+  return `${base}${base.includes("?") ? "&" : "?"}modo=local`;
+};
+
 export default function QrContent() {
   const user = useUserStore((state) => state.user);
   const qrRef = useRef<HTMLDivElement>(null);
   const [qrUrl, setQrUrl] = useState("");
   const [backgroundColor, setBackgroundColor] = useState("#FFFFFF");
   const [codeColor, setCodeColor] = useState("#1E1B1A");
-  const [caption, setCaption] = useState("Escanea y pide desde tu celular");
+  const [mode, setMode] = useState<QrMode>("delivery");
+  const [caption, setCaption] = useState(MODES.delivery.caption);
 
   useEffect(() => {
     if (user?.domain) {
-      setQrUrl(buildMenuUrl(user.domain));
+      setQrUrl(menuUrlFor(user.domain, mode));
     }
-  }, [user]);
+  }, [user, mode]);
+
+  const changeMode = (next: QrMode) => {
+    // Si el texto era el sugerido, se cambia por el del otro modo; si lo personalizó, se respeta.
+    if (caption === MODES[mode].caption) setCaption(MODES[next].caption);
+    setMode(next);
+  };
 
   const downloadImage = () => {
     if (qrRef.current === null) return;
@@ -43,7 +74,7 @@ export default function QrContent() {
     toPng(qrRef.current, { cacheBust: true, pixelRatio: 3 })
       .then((dataUrl) => {
         const link = document.createElement("a");
-        link.download = "qr-fluvi.png";
+        link.download = MODES[mode].file;
         link.href = dataUrl;
         link.click();
       })
@@ -73,6 +104,35 @@ export default function QrContent() {
           ) : null
         }
       />
+
+      <Card title="¿Dónde lo vas a usar?">
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de QR">
+            {(Object.keys(MODES) as QrMode[]).map((key) => {
+              const Icon = key === "local" ? Utensils : Bike;
+              const active = mode === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => changeMode(key)}
+                  className={`flex cursor-pointer items-center gap-3 rounded-md border px-4 py-3 text-left transition-colors ${
+                    active
+                      ? "border-brand-primary bg-brand-soft text-ink"
+                      : "border-line-strong bg-surface-card text-ink-secondary hover:bg-surface-muted"
+                  }`}
+                >
+                  <Icon className={`size-5 shrink-0 ${active ? "text-brand-primary" : ""}`} />
+                  <span className="text-sm font-bold">{MODES[key].label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-ink-secondary">{MODES[mode].help}</p>
+        </div>
+      </Card>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
         <div className="lg:col-span-3">

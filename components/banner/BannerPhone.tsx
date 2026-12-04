@@ -5,14 +5,16 @@ import { Badge, Card } from "@/components/ui/fluvi";
 type BannerPhoneProps = {
   imageUrl: string;
   delaySeconds: number;
+  productName?: string | null;
 };
 
 /** Vista previa del banner emergente dentro de un teléfono. */
-export default function BannerPhone({ imageUrl, delaySeconds }: BannerPhoneProps) {
+export default function BannerPhone({ imageUrl, delaySeconds, productName }: BannerPhoneProps) {
   const timing =
-    delaySeconds === 0
+    (delaySeconds === 0
       ? "Aparece apenas el cliente abre tu menú."
-      : `Aparece ${delaySeconds} s después de abrir tu menú.`;
+      : `Aparece ${delaySeconds} s después de abrir tu menú.`) +
+    (productName ? ` Al tocarlo abre «${productName}».` : "");
 
   return (
     <aside className="lg:sticky lg:top-0">

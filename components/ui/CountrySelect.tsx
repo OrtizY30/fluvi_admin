@@ -49,6 +49,8 @@ export default function CountrySelect({
       </label>
       <Select
         isSearchable={false}
+        // id fijo: evita el error de hidratación de react-select (ids distintos en servidor y cliente)
+        instanceId={`country-${name ?? "select"}`}
         inputId={name}
         name={name}
         placeholder="Selecciona un país"

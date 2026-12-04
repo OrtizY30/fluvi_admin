@@ -5,6 +5,16 @@ import { redirect } from "next/navigation";
 import getToken from "@/src/auth/token";
 import { API_URL } from "@/src/config/site";
 
+/** ¿El 403 es "Tu cuenta está desactivada"? Lee una copia para no consumir la respuesta. */
+async function isDeactivatedResponse(res: Response): Promise<boolean> {
+  try {
+    const body = (await res.clone().json()) as { error?: unknown } | null;
+    return typeof body?.error === "string" && /desactivad/i.test(body.error);
+  } catch {
+    return false;
+  }
+}
+
 export async function apiFetch(
   path: string,
   init: RequestInit = {}
@@ -24,6 +34,17 @@ export async function apiFetch(
     ...init,
     headers,
   });
+
+  // Cuenta desactivada desde Fluvi Central mientras tenía la sesión abierta.
+  if (res.status === 403 && (await isDeactivatedResponse(res))) {
+    try {
+      const cookieStore = await cookies();
+      cookieStore.delete("FLUVI_AUTH_TOKEN");
+    } catch {
+      // En render de Server Component no se pueden mutar cookies; el login la reemplaza.
+    }
+    redirect("/auth/login?reason=deactivated");
+  }
 
   if (res.status === 401) {
     try {

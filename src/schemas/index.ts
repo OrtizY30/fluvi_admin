@@ -162,6 +162,8 @@ export const DraftBannerSchema = z.object({
     .min(0, "Los segundos no pueden ser negativos.")
     .max(BANNER_DELAY_MAX, `El máximo es ${BANNER_DELAY_MAX} segundos.`)
     .optional(),
+  // Producto que se abre al tocar el banner (null = ninguno).
+  bannerProductId: z.number().int().positive().nullable().optional(),
 });
 
 export const PasswordValidationSchema = z
@@ -182,6 +184,7 @@ export const businessSchema = z.object({
   image: z.string().optional().nullable(),
   banner: z.string().optional().nullable(),
   bannerDelaySeconds: z.number().int().optional(),
+  bannerProductId: z.number().int().nullable().optional(),
   popups: z.string().optional().nullable(),
   logo: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
@@ -189,6 +192,10 @@ export const businessSchema = z.object({
   // ✅ Permite que el backend envíe null, sino z.boolean() falla
   isOpen: z.boolean().nullable().optional().default(true),
   timezone: z.string().optional(),
+  // Suspendido desde Fluvi Central (menú fuera de línea y sin pedidos).
+  isSuspended: z.boolean().optional().default(false),
+  suspendedAt: z.coerce.date().nullable().optional(),
+  suspendedReason: z.string().nullable().optional(),
 
   // ✅ Si el backend devuelve "1" como string, no fallará
   userId: z.union([z.number().int(), z.string()]),
@@ -423,6 +430,7 @@ export const SubscriptionTypeEnum = z.enum(["FREE", "BASIC", "PREMIUM"]);
 export const UserSchema = z.object({
   id: z.number(),
   name: z.string(),
+  ownerName: z.string().nullable().optional(),
   domain: z.string(),
   email: z.string().email(),
   phone: z.string(),

@@ -27,6 +27,9 @@ export const SITE_URL =
 export const BRAND_URL =
   clean(process.env.NEXT_PUBLIC_BRAND_URL) || `https://${ROOT_DOMAIN}`;
 
+/** Centro de ayuda público (fluvi.shop/ayuda). Los artículos viven en `${HELP_CENTER_URL}/<categoría>/<artículo>`. */
+export const HELP_CENTER_URL = clean(process.env.NEXT_PUBLIC_HELP_URL) || `${BRAND_URL}/ayuda`;
+
 /** API REST (incluye el sufijo /api). */
 export const API_URL =
   clean(process.env.NEXT_PUBLIC_API_URL) || `https://api.${ROOT_DOMAIN}/api`;

@@ -6,6 +6,8 @@ import { useBusinessStore } from "@/store/useBusinessStore";
 import { useUserStore } from "@/store/useUserStore";
 import { useHorariesStore } from "@/store/useHorariesStore";
 import BtnEditStore from "./BtnEditStore";
+import ImageProfileUpload from "../profile/ImageProfileUpload";
+import LogoProfileUpload from "../profile/LogoProfileUpload";
 import HoraryForm from "../horary/HoraryForm";
 import SocialMediaForm from "../sociales/SocialMediaForm";
 import { FluviToast } from "../ui/FluviToast";
@@ -44,6 +46,8 @@ type ContentTiendaProps = {
 
 export default function InfoBusiness({ branches }: ContentTiendaProps) {
   const business = useBusinessStore((state) => state.business);
+  // Portada y logo vienen del negocio de la sesión (igual que en Productos).
+  const identity = useUserStore((state) => state.user?.business);
   const setTimezone = useBusinessStore((state) => state.setTimezone);
   const horaries = useHorariesStore((state) => state.horaries);
   const [formData, setFormData] = useState({
@@ -166,9 +170,23 @@ export default function InfoBusiness({ branches }: ContentTiendaProps) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="flex flex-col gap-5 lg:col-span-2">
           <Card title="Identidad" description="Así se presenta tu negocio en el menú.">
-            {/* TODO(diseño): el diseño incluye logo y portada en esta card; la edición de logo/portada
-                vive hoy en Productos (MenuIdentityDrawer). Se agregará aquí cuando se unifique. */}
             <div className="flex flex-col gap-4">
+              {/* Portada y logo: se guardan solos al subirlos (mismos componentes que Productos). */}
+              <div>
+                <p className="mb-1.5 text-[13px] font-bold text-ink">Portada y logo</p>
+                <div className="relative">
+                  <div className="relative h-40 w-full overflow-hidden rounded-md bg-surface-muted sm:h-48">
+                    <ImageProfileUpload image={identity?.image} />
+                  </div>
+                  <div className="absolute -bottom-10 left-4 z-10">
+                    <LogoProfileUpload image={identity?.logo} />
+                  </div>
+                </div>
+                <p className="mt-14 pl-36 text-xs text-ink-secondary md:pl-40">
+                  La portada va arriba en tu menú (horizontal, 16:9). El logo, cuadrado y con fondo. Toca la
+                  cámara para cambiarlos.
+                </p>
+              </div>
               <TextField
                 label="Nombre del negocio"
                 name="name"
