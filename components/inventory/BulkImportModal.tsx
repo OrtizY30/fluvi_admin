@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FileJson } from "lucide-react";
 import { bulkImportIngredients } from "@/actions/inventory/ingredients-actions";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import { Button, TextAreaField } from "@/components/ui/fluvi";
 import DialogShell from "./DialogShell";

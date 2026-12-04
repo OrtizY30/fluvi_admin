@@ -18,7 +18,7 @@ import {
   addIngredientToRecipe,
   deleteRecipeItem,
 } from "@/actions/inventory/recipes-actions";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import { Button, TextField, cn } from "@/components/ui/fluvi";
 

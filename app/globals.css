@@ -134,3 +134,40 @@ body {
 .custom-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--color-ink-disabled);
 }
+
+/* Avisos (react-toastify): píldora compacta abajo al centro, tipo "toast de Android". */
+.fluvi-toasts {
+  --toastify-toast-width: auto;
+  --toastify-toast-min-height: 0px;
+  --toastify-toast-padding: 10px 16px;
+  --toastify-toast-bd-radius: 999px;
+  --toastify-toast-bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fluvi-toasts .fluvi-toast {
+  width: auto;
+  max-width: min(420px, calc(100vw - 32px));
+  margin: 6px auto 0;
+  background: var(--color-ink);
+  color: #fff;
+  box-shadow: var(--shadow-overlay);
+  font-family: inherit;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  /* Por encima de la barra inferior del panel (h-16 + área segura). */
+  .fluvi-toasts--bottombar {
+    --toastify-toast-bottom: calc(4rem + env(safe-area-inset-bottom) + 12px);
+  }
+}
+@media only screen and (max-width: 480px) {
+  .fluvi-toasts.Toastify__toast-container--bottom-center {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: auto;
+    padding: 0;
+  }
+}

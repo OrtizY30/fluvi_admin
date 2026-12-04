@@ -23,7 +23,7 @@ import {
   MissingStockItem,
 } from "@/actions/orders/order-actions";
 import { useBusinessStore } from "@/store/useBusinessStore";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import OrderDetailsDrawer from "./OrderDetailsDrawer";
 import CancelOrderDialog from "./CancelOrderDialog";

@@ -23,7 +23,7 @@ import BulkImportModal from "./BulkImportModal";
 import MovementsHistoryModal from "./MovementsHistoryModal";
 import DialogShell from "./DialogShell";
 import { deleteIngredient } from "@/actions/inventory/ingredients-actions";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import {
   Badge,

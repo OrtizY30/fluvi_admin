@@ -99,7 +99,7 @@ export default async function RootLayout({
         <BottomBar initialIsOpen={initialIsOpen} />
       </div>
 
-      <ToastNotification />
+      <ToastNotification withBottomBar withOrdersContainer />
       <SocketNotifier businessId={business.id} />
     </div>
   );

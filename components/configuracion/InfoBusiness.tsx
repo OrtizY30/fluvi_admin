@@ -9,7 +9,7 @@ import BtnEditStore from "./BtnEditStore";
 import HoraryForm from "../horary/HoraryForm";
 import SocialMediaForm from "../sociales/SocialMediaForm";
 import { FluviToast } from "../ui/FluviToast";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { updateProfile } from "@/actions/profile/update-profile-action";
 import { ArrowRight, Check, Globe, Loader2, MapPin } from "lucide-react";

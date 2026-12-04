@@ -6,7 +6,7 @@ import {
   createIngredient,
   updateIngredient,
 } from "@/actions/inventory/ingredients-actions";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import { Ingredient } from "@/src/schemas";
 import { Button, SelectField, SideDrawer, TextField } from "@/components/ui/fluvi";

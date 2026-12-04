@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Clock } from "lucide-react";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { setStoreStatus } from "@/actions/horary/set-store-status-action";
 import { useBusinessStore } from "@/store/useBusinessStore";
 import { useHorariesStore } from "@/store/useHorariesStore";

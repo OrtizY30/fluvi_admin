@@ -1,6 +1,6 @@
 "use client";
 
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { Copy, Link2 } from "lucide-react";
 import { PiWhatsappLogo } from "react-icons/pi";
 import { FluviToast } from "../ui/FluviToast";

@@ -1,31 +1,41 @@
 import type { Metadata } from "next";
-import RegisterForm from "@/components/auth/RegisterForm";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import RegisterForm from "@/components/auth/RegisterForm";
 import AuthCard from "@/components/auth/AuthCard";
+import { checkRegistrationLink } from "@/actions/auth/create-account-action";
 
 export const metadata: Metadata = {
-  title: "Fluvi | Crear Cuenta – Empieza a Vender con tu Menú Digital",
-  description:
-    "Regístrate en Fluvi y gestiona tu restaurante con un panel administrativo completo. Crea tu menú digital y recibe pedidos por WhatsApp fácil y rápido.",
-  keywords: [
-    "registro restaurante",
-    "menú digital",
-    "ventas por WhatsApp",
-    "fluvi",
-    "panel administrativo restaurante",
-    "software para restaurantes",
-    "crear menú digital",
-  ],
+  title: "Fluvi | Crear Cuenta",
+  description: "Crea tu cuenta de Fluvi con el link de registro que te enviamos.",
+  robots: { index: false, follow: false },
   icons: {
     icon: "/logo_fluvi.svg",
   },
 };
 
-export default function RegisterPage() {
+export const dynamic = "force-dynamic";
+
+/**
+ * El registro solo funciona con un link de Fluvi Central (?invite=...). Sin link, o con uno
+ * usado/anulado, se manda al login. El correo del email de verificación trae ?email=&code=
+ * para llenar el código y enviarlo solo.
+ */
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ invite?: string; email?: string; code?: string }>;
+}) {
+  const { invite = "", email = "", code = "" } = await searchParams;
+  if (!invite) redirect("/auth/login");
+
+  const link = await checkRegistrationLink(invite);
+  if (!link.valid) redirect("/auth/login?reason=invalid-invite");
+
   return (
     <AuthCard
       title="Crea tu cuenta"
-      subtitle="Empieza a recibir pedidos por WhatsApp con tu menú digital."
+      subtitle="Empieza a recibir pedidos con tu menú digital."
       footer={
         <>
           ¿Ya tienes una cuenta?{" "}
@@ -35,7 +45,12 @@ export default function RegisterPage() {
         </>
       }
     >
-      <RegisterForm />
+      <RegisterForm
+        invite={invite}
+        verifiedEmail={link.verifiedEmail}
+        initialEmail={email}
+        initialCode={/^\d{6}$/.test(code) ? code : ""}
+      />
     </AuthCard>
   );
 }

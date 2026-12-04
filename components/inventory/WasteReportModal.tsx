@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { recordWaste } from "@/actions/inventory/ingredients-actions";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import { Scale, Trash2 } from "lucide-react";
 import { Button, TextAreaField, TextField } from "@/components/ui/fluvi";

@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, Mail, Phone } from "lucide-react";
+import { Info, Lock, Phone } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { useUserStore } from "@/store/useUserStore";
@@ -92,9 +92,13 @@ export default function ConfigurationForm() {
               // Se muestra la dirección real del menú (sale de NEXT_PUBLIC_MENU_URL, igual que el QR).
               defaultValue={user?.domain ?? ""}
               placeholder="tu-negocio"
+              // El dominio no se cambia desde aquí: rompería el QR impreso y los enlaces compartidos.
+              readOnly
+              disabled
+              icon={<Lock className="size-4" />}
               help={
                 user?.domain
-                  ? `Tu menú está en ${menuHost(user.domain)}`
+                  ? `Tu menú está en ${menuHost(user.domain)}. Para cambiarlo, escríbenos a soporte.`
                   : "Es la dirección con la que tus clientes encuentran tu menú."
               }
               className="md:col-span-2"
@@ -104,9 +108,13 @@ export default function ConfigurationForm() {
               name="email"
               id="email"
               type="email"
-              icon={<Mail className="size-4" />}
+              icon={<Lock className="size-4" />}
               placeholder="micorreo@gmail.com"
               defaultValue={user?.email ?? ""}
+              // El correo es el usuario de acceso: solo se cambia a través de soporte.
+              readOnly
+              disabled
+              help="Es tu usuario para entrar. Para cambiarlo, escríbenos a soporte."
             />
             <TextField
               label="Teléfono"

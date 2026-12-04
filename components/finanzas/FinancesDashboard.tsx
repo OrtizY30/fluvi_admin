@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useUserStore } from "@/store/useUserStore";
 import { useBusinessStore } from "@/store/useBusinessStore";
 import { formatCurrency } from "@/src/utils";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import {
   getFinanceSummary,
   getExpenses,

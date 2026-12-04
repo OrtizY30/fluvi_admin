@@ -6,7 +6,7 @@ import { Lock, LogOut } from "lucide-react";
 import React, { useActionState, useState, useTransition } from "react";
 import PasswordField from "../auth/PasswordField";
 import { Button, Card } from "@/components/ui/fluvi";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 

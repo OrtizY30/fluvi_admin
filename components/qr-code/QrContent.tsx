@@ -2,7 +2,7 @@
 
 import { toPng } from "html-to-image";
 import React, { useEffect, useRef, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/src/lib/toast";
 import { Download, ExternalLink } from "lucide-react";
 import { FluviToast } from "../ui/FluviToast";
 import QrPanel from "./QrPanel";

@@ -40,6 +40,9 @@ export const MENU_URL_TEMPLATE =
   (process.env.NEXT_PUBLIC_MENU_URL ?? "").trim() ||
   `https://{{domain}}.${ROOT_DOMAIN}/menu`;
 
+/** Términos y condiciones (enlace en el registro). Vacío = se muestra el texto sin enlace. */
+export const TERMS_URL = (process.env.NEXT_PUBLIC_TERMS_URL ?? "").trim();
+
 /** Marca */
 export const BRAND_NAME = (process.env.NEXT_PUBLIC_BRAND_NAME ?? "").trim() || "Fluvi";
 export const BRAND_ICON = (process.env.NEXT_PUBLIC_BRAND_ICON ?? "").trim() || "/brand/gota.svg";

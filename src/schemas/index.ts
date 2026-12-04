@@ -2,25 +2,26 @@ import { string, z } from "zod";
 
 export const RegisterShcema = z
   .object({
-    name: z.string().min(1, { message: "Tu Nombre no puede ir vacío." }),
-    email: z
+    ownerName: z.string().min(1, { message: "Escribe tu nombre." }),
+    businessName: z
       .string()
-      .min(1, { message: "El Email es obligatorio." })
-      .email({ message: "Email no valido." }),
+      .min(1, { message: "Escribe el nombre de tu negocio." })
+      .max(60, { message: "El nombre del negocio es muy largo." }),
     password: z
       .string()
-      .min(8, { message: "Tu contraseña debe tener minimo 8 caracteres." }),
+      .min(8, { message: "Tu contraseña debe tener mínimo 8 caracteres." }),
     password_confirmation: z.string(),
-    // El plan lo asigna el backend (SIGNUP_PLAN); el formulario ya no lo envía.
-    subscriptionType: z.string().optional(),
     phone: z
       .string()
-      .min(1, { message: "Tu número de telefono es obligatorio." }),
+      .min(1, { message: "Tu número de celular es obligatorio." }),
     country: z.string().min(1, { message: "Elige un país" }),
+    acceptTerms: z.literal(true, {
+      errorMap: () => ({ message: "Debes aceptar los términos y condiciones." }),
+    }),
   })
   .refine((data) => data.password === data.password_confirmation, {
     message: "Las contraseñas no coinciden.",
-    path: ["password_confirmation."],
+    path: ["password_confirmation"],
   });
 
 export const TokenSchema = z

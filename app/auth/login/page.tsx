@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import LoginForm from "@/components/auth/LoginForm";
-import Link from "next/link";
+import { supportWhatsappLink } from "@/src/config/site";
 import AuthCard, { AuthNotice } from "@/components/auth/AuthCard";
 
 export const metadata: Metadata = {
@@ -31,6 +31,10 @@ export default async function loginPage({
   const banner: { text: string; tone: "success" | "warning" } | null =
     reason === "password-updated"
       ? { text: "Contraseña actualizada, inicia sesión de nuevo", tone: "success" }
+      : reason === "registered"
+        ? { text: "Tu cuenta quedó creada, inicia sesión", tone: "success" }
+      : reason === "invalid-invite"
+        ? { text: "Ese link de registro no es válido o ya fue usado. Pídele uno nuevo a Fluvi.", tone: "warning" }
       : reason === "logout-all"
         ? { text: "Cerraste sesión en todos los dispositivos, inicia sesión de nuevo", tone: "success" }
         : isExpired
@@ -43,10 +47,15 @@ export default async function loginPage({
       subtitle="Ingresa a tu panel para gestionar tu restaurante."
       footer={
         <>
-          ¿No tienes una cuenta?{" "}
-          <Link href="/auth/register" className="font-bold text-brand-primary hover:text-brand-hover">
-            Regístrate
-          </Link>
+          ¿Aún no tienes cuenta?{" "}
+          <a
+            href={supportWhatsappLink("Hola, quiero crear mi cuenta en Fluvi")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-brand-primary hover:text-brand-hover"
+          >
+            Escríbenos
+          </a>
         </>
       }
     >

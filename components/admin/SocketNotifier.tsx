@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { toast } from "react-toastify";
+import { ORDERS_TOAST_CONTAINER } from "@/src/lib/toast";
 import { Volume2, WifiOff } from "lucide-react";
 import { getSocketToken } from "@/actions/auth/get-socket-token-action";
 import { getOrders } from "@/actions/orders/order-actions";
@@ -293,6 +294,9 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
       const msg = `🛒 ¡Nuevo ${identifier}! ${customer} por ${total}`;
 
       toast.success(msg, {
+        // Contenedor propio: no lo reemplazan ni lo apilan los avisos de confirmación.
+        containerId: ORDERS_TOAST_CONTAINER,
+        toastId: `order-${order.id ?? identifier}`,
         position: "top-right",
         autoClose: false,
         closeOnClick: true,
