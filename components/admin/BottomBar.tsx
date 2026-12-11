@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Drawer } from "@mui/material";
-import { ConciergeBell, LayoutGrid, Menu, Package, ShoppingCart, X } from "lucide-react";
+import { ConciergeBell, LayoutGrid, Menu, Package, Palette, QrCode, ShoppingCart, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Logotipo, cn } from "@/components/ui/fluvi";
 import BusinessCard from "./BusinessCard";
@@ -14,20 +14,34 @@ import { HelpCard } from "./Sidebar";
 import { isPathWithin } from "./nav-config";
 import { usePendingOrdersCount } from "./usePendingOrdersCount";
 
-type Tab = { label: string; href: string; icon: LucideIcon; match: string[]; pending?: boolean };
+type Tab = { label: string; href: string; icon: LucideIcon; match: string[]; pending?: boolean; operations?: boolean };
 
 const TABS: Tab[] = [
   { label: "Inicio", href: "/admin", icon: LayoutGrid, match: ["/admin"] },
-  { label: "Pedidos", href: "/admin/lista-pedidos", icon: ShoppingCart, match: ["/admin/lista-pedidos"], pending: true },
+  { label: "Pedidos", href: "/admin/lista-pedidos", icon: ShoppingCart, match: ["/admin/lista-pedidos"], pending: true, operations: true },
   { label: "Menú", href: "/admin/productos", icon: ConciergeBell, match: ["/admin/productos", "/admin/setting-theme", "/admin/banner"] },
-  { label: "Inventario", href: "/admin/inventario", icon: Package, match: ["/admin/inventario"] },
+  { label: "Inventario", href: "/admin/inventario", icon: Package, match: ["/admin/inventario"], operations: true },
+];
+
+/** Sin pedidos en línea: Inicio, Menú, Apariencia y QR. */
+const TABS_WITHOUT_OPERATIONS: Tab[] = [
+  TABS[0],
+  { ...TABS[2], match: ["/admin/productos", "/admin/banner"] },
+  { label: "Apariencia", href: "/admin/setting-theme", icon: Palette, match: ["/admin/setting-theme"] },
+  { label: "QR", href: "/admin/qr-code", icon: QrCode, match: ["/admin/qr-code"] },
 ];
 
 const tabClass =
   "flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[11px] transition-colors focus-visible:bg-surface-muted focus-visible:outline-none";
 
 /** Barra inferior móvil (<md) + hoja con la navegación completa ("Más"). */
-export default function BottomBar({ initialIsOpen = true }: { initialIsOpen?: boolean }) {
+export default function BottomBar({
+  initialIsOpen = true,
+  canOperate = true,
+}: {
+  initialIsOpen?: boolean;
+  canOperate?: boolean;
+}) {
   const pathname = usePathname() ?? "/admin";
   const pendingCount = usePendingOrdersCount();
   const [open, setOpen] = useState(false);
@@ -47,7 +61,7 @@ export default function BottomBar({ initialIsOpen = true }: { initialIsOpen?: bo
         aria-label="Navegación móvil"
         className="fixed bottom-0 left-0 z-40 flex h-16 w-full items-stretch border-t border-line bg-surface-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {TABS.map((tab) => {
+        {(canOperate ? TABS : TABS_WITHOUT_OPERATIONS).map((tab) => {
           const active = tab.match.some((href) => isPathWithin(pathname, href));
           const Icon = tab.icon;
           const showDot = tab.pending && typeof pendingCount === "number" && pendingCount > 0;
@@ -112,7 +126,7 @@ export default function BottomBar({ initialIsOpen = true }: { initialIsOpen?: bo
             <BusinessCard initialIsOpen={initialIsOpen} />
           </div>
           <div className="custom-scroll -mx-2 mt-5 flex-1 overflow-y-auto px-2">
-            <SidebarNav onNavigate={close} />
+            <SidebarNav onNavigate={close} canOperate={canOperate} />
           </div>
           <div className="mt-4 flex flex-col gap-4">
             <HelpCard onNavigate={close} />

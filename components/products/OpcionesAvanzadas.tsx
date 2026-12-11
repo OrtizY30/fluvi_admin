@@ -6,6 +6,7 @@ import OpenDrawerModifiersGroup from "../modifiersGroup/OpenDrawerModifiersGroup
 import { useModifiersStore } from "@/store/useModifiersStore";
 import ModifiersDetail from "../modifiersGroup/Modifiers/ModifiersDetail";
 import RecipeManager from "../inventory/RecipeManager";
+import { useCanOperate } from "@/store/usePlanStore";
 type modifiersGroup = {
   id: number;
   name: string;
@@ -47,6 +48,7 @@ export default function OpcionesAvanzadas({
   product,
 }: Props) {
   const modifiersGroup = useModifiersStore((state) => state.modifierGroups);
+  const canOperate = useCanOperate();
 
   const handleSaleChange = (checked: boolean) => {
     setFormData((prev: FormData) => ({
@@ -118,14 +120,16 @@ export default function OpcionesAvanzadas({
         )}
       </section>
 
-      {/* Receta y costeo */}
-      <section className="rounded-lg border border-line bg-surface-card p-5">
-        <RecipeManager
-          productId={product.id}
-          initialRecipe={product.recipeItems}
-          productPrice={formData.price}
-        />
-      </section>
+      {/* Receta y costeo (solo con pedidos en línea: el inventario se descuenta con cada pedido) */}
+      {canOperate && (
+        <section className="rounded-lg border border-line bg-surface-card p-5">
+          <RecipeManager
+            productId={product.id}
+            initialRecipe={product.recipeItems}
+            productPrice={formData.price}
+          />
+        </section>
+      )}
     </>
   );
 }

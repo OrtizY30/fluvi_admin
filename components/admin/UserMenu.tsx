@@ -6,6 +6,7 @@ import { CreditCard, EllipsisVertical, ExternalLink, Headset, LogOut, QrCode } f
 import type { LucideIcon } from "lucide-react";
 import { logout } from "@/actions/auth/logout-user-action";
 import { useUserStore } from "@/store/useUserStore";
+import { useBusinessStore } from "@/store/useBusinessStore";
 import { Badge, cn, type BadgeTone } from "@/components/ui/fluvi";
 import { getInitials } from "./nav-config";
 import { buildMenuUrl } from "@/components/dashboard/format";
@@ -16,7 +17,29 @@ const PLAN_BADGE: Record<string, { label: string; tone: BadgeTone }> = {
   PREMIUM: { label: "Premium", tone: "brand" },
 };
 
-export function UserAvatar({ name, className }: { name?: string | null; className?: string }) {
+/** Avatar de la cuenta: el logo del restaurante; si no tiene, sus iniciales. */
+export function UserAvatar({
+  name,
+  logo,
+  className,
+}: {
+  name?: string | null;
+  logo?: string | null;
+  className?: string;
+}) {
+  const [broken, setBroken] = useState(false);
+  if (logo && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={logo}
+        alt=""
+        aria-hidden="true"
+        onError={() => setBroken(true)}
+        className={cn("size-9 shrink-0 rounded-full border border-line bg-surface-card object-cover", className)}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -64,6 +87,8 @@ function MenuLink({
 /** Fila de usuario al pie del sidebar + menú de usuario (popover). */
 export default function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const user = useUserStore((state) => state.user);
+  const storeBusiness = useBusinessStore((state) => state.business);
+  const logo = (storeBusiness ?? user?.business)?.logo || null;
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -115,7 +140,7 @@ export default function UserMenu({ collapsed = false }: { collapsed?: boolean })
           )}
         >
           <div className="flex items-center gap-3 px-3 pb-3 pt-2">
-            <UserAvatar name={user?.name} />
+            <UserAvatar name={user?.name} logo={logo} />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-ink">{user?.name ?? "Mi cuenta"}</p>
               {user?.email && <p className="truncate text-xs text-ink-secondary">{user.email}</p>}
@@ -158,11 +183,11 @@ export default function UserMenu({ collapsed = false }: { collapsed?: boolean })
           onClick={() => setOpen((prev) => !prev)}
           className="mx-auto flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:shadow-focus focus-visible:outline-none"
         >
-          <UserAvatar name={user?.name} />
+          <UserAvatar name={user?.name} logo={logo} />
         </button>
       ) : (
         <div className="flex items-center gap-3 px-1">
-          <UserAvatar name={user?.name} />
+          <UserAvatar name={user?.name} logo={logo} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-bold text-ink">{user?.name ?? ""}</p>
             {/* TODO(diseño): el diseño muestra el rol ("Administrador"); la API no lo expone, se usa el correo. */}

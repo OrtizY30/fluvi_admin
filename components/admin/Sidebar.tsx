@@ -57,7 +57,13 @@ export function HelpCard({ collapsed = false, onNavigate }: { collapsed?: boolea
 }
 
 /** Sidebar del admin — "Propuesta A · Claro" (264px; colapsado 76px). Oculto en móvil. */
-export default function Sidebar({ initialIsOpen = true }: { initialIsOpen?: boolean }) {
+export default function Sidebar({
+  initialIsOpen = true,
+  canOperate = true,
+}: {
+  initialIsOpen?: boolean;
+  canOperate?: boolean;
+}) {
   const [collapsed, setCollapsed] = useState(false);
 
   // La preferencia se lee tras montar para no desajustar la hidratación.
@@ -101,7 +107,7 @@ export default function Sidebar({ initialIsOpen = true }: { initialIsOpen?: bool
       </div>
 
       <div className="custom-scroll -mx-2 mt-5 flex-1 overflow-y-auto overflow-x-hidden px-2">
-        <SidebarNav collapsed={collapsed} />
+        <SidebarNav collapsed={collapsed} canOperate={canOperate} />
       </div>
 
       <div className="mt-4 flex flex-col gap-4">

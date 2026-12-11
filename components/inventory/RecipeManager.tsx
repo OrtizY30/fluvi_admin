@@ -21,6 +21,7 @@ import {
 import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import { Button, TextField, cn } from "@/components/ui/fluvi";
+import { useCanOperate } from "@/store/usePlanStore";
 
 type RecipeManagerProps = {
   productId?: number;
@@ -46,7 +47,7 @@ const autocompleteSx = {
   },
 };
 
-export default function RecipeManager({
+function RecipeManagerInner({
   productId,
   variantId,
   modifierId,
@@ -323,4 +324,11 @@ export default function RecipeManager({
       </Dialog>
     </div>
   );
+}
+
+/** Recetas y costeo solo con pedidos en línea: el inventario se descuenta con los pedidos de Fluvi. */
+export default function RecipeManager(props: RecipeManagerProps) {
+  const canOperate = useCanOperate();
+  if (!canOperate) return null;
+  return <RecipeManagerInner {...props} />;
 }

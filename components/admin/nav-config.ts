@@ -11,10 +11,14 @@ import {
 /** Badge dinámico que puede mostrar un item (hoy solo el conteo de pedidos pendientes). */
 export type NavBadge = "pendingOrders";
 
+/** Módulos que dependen del plan: "operations" = pedidos en línea, inventario y finanzas. */
+export type NavRequirement = "operations";
+
 export type NavLeaf = {
   label: string;
   href: string;
   badge?: NavBadge;
+  requires?: NavRequirement;
 };
 
 export type NavLink = {
@@ -24,6 +28,7 @@ export type NavLink = {
   href: string;
   icon: LucideIcon;
   badge?: NavBadge;
+  requires?: NavRequirement;
 };
 
 export type NavGroup = {
@@ -33,6 +38,9 @@ export type NavGroup = {
   icon: LucideIcon;
   /** Badge que se muestra en el padre cuando el grupo está cerrado. */
   badge?: NavBadge;
+  requires?: NavRequirement;
+  /** Nombre del grupo cuando el plan no incluye pedidos en línea. */
+  labelWithoutOperations?: string;
   children: NavLeaf[];
 };
 
@@ -71,10 +79,11 @@ export const NAV_SECTIONS: NavSection[] = [
         type: "group",
         id: "pedidos",
         label: "Pedidos",
+        labelWithoutOperations: "Pedidos por WhatsApp",
         icon: ShoppingCart,
         badge: "pendingOrders",
         children: [
-          { label: "Listado de pedidos", href: "/admin/lista-pedidos", badge: "pendingOrders" },
+          { label: "Listado de pedidos", href: "/admin/lista-pedidos", badge: "pendingOrders", requires: "operations" },
           { label: "Métodos de pago", href: "/admin/pedidos" },
           { label: "Tiendas", href: "/admin/tiendas" },
         ],
@@ -84,12 +93,13 @@ export const NAV_SECTIONS: NavSection[] = [
         id: "inventario",
         label: "Inventario",
         icon: Package,
+        requires: "operations",
         children: [
           { label: "Control de insumos", href: "/admin/inventario" },
           { label: "Movimientos", href: "/admin/inventario/movimientos" },
         ],
       },
-      { type: "link", id: "finanzas", label: "Finanzas", href: "/admin/finanzas", icon: TrendingUp },
+      { type: "link", id: "finanzas", label: "Finanzas", href: "/admin/finanzas", icon: TrendingUp, requires: "operations" },
     ],
   },
   {
@@ -109,6 +119,33 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ];
+
+/**
+ * Navegación según el plan. Sin pedidos en línea (pedidos por WhatsApp) se ocultan el listado
+ * de pedidos, inventario y finanzas: esos módulos solo tienen datos cuando el pedido pasa por Fluvi.
+ */
+export function navSectionsFor(canOperate: boolean): NavSection[] {
+  if (canOperate) return NAV_SECTIONS;
+  return NAV_SECTIONS.map((section) => ({
+    ...section,
+    entries: section.entries
+      .filter((entry) => entry.requires !== "operations")
+      .map((entry): NavEntry =>
+        entry.type === "group"
+          ? {
+              ...entry,
+              label: entry.labelWithoutOperations ?? entry.label,
+              badge: undefined,
+              children: entry.children.filter((child) => child.requires !== "operations"),
+            }
+          : entry,
+      )
+      .filter((entry) => entry.type === "link" || entry.children.length > 0),
+  })).filter((section) => section.entries.length > 0);
+}
+
+/** Rutas que solo existen con pedidos en línea (para el guard de las páginas). */
+export const OPERATIONS_PATHS = ["/admin/lista-pedidos", "/admin/inventario", "/admin/finanzas"];
 
 /** Coincidencia exacta de ruta (evita que /admin/inventario marque Movimientos y viceversa). */
 export function isPathActive(pathname: string, href: string): boolean {

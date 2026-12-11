@@ -5,19 +5,22 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/components/ui/fluvi";
 import NavItem from "@/components/ui/NavItem";
 import SidebarGroup from "./SidebarGroup";
-import { NAV_SECTIONS, activeLeafHref, groupForPath, isPathWithin } from "./nav-config";
+import { activeLeafHref, groupForPath, isPathWithin, navSectionsFor } from "./nav-config";
 import { usePendingOrdersCount } from "./usePendingOrdersCount";
 
 type SidebarNavProps = {
   collapsed?: boolean;
+  /** El plan incluye pedidos en línea, inventario y finanzas. */
+  canOperate?: boolean;
   /** Se llama al navegar (p. ej. para cerrar el drawer móvil). */
   onNavigate?: () => void;
 };
 
 /** Navegación por secciones del admin. Solo un grupo abierto; se abre el de la ruta actual. */
-export default function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
+export default function SidebarNav({ collapsed = false, canOperate = true, onNavigate }: SidebarNavProps) {
   const pathname = usePathname() ?? "/admin";
   const pendingCount = usePendingOrdersCount();
+  const sections = navSectionsFor(canOperate);
 
   const [openId, setOpenId] = useState<string | null>(() => groupForPath(pathname));
   const [prevPath, setPrevPath] = useState(pathname);
@@ -29,7 +32,7 @@ export default function SidebarNav({ collapsed = false, onNavigate }: SidebarNav
 
   return (
     <nav aria-label="Navegación principal" className="flex flex-col gap-4">
-      {NAV_SECTIONS.map((section, index) => (
+      {sections.map((section, index) => (
         <div key={section.title} className="flex flex-col gap-0.5">
           {collapsed ? (
             index > 0 && <span aria-hidden="true" className="mx-auto mb-1 h-px w-6 bg-line" />

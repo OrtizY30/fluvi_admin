@@ -10,6 +10,7 @@ import InventoryAlertsCard from "@/components/dashboard/InventoryAlertsCard";
 import MenuCard from "@/components/dashboard/MenuCard";
 import { CardSkeleton, KpiSkeleton } from "@/components/dashboard/Skeletons";
 import { buildMenuUrl } from "@/components/dashboard/format";
+import BasicHome from "@/components/dashboard/BasicHome";
 
 function branchLabel(branches: unknown): string | null {
   if (!Array.isArray(branches) || branches.length === 0) return null;
@@ -22,7 +23,7 @@ function branchLabel(branches: unknown): string | null {
 
 export default async function AdminHomePage() {
   // verifySession está cacheado por request: reutiliza la sesión ya cargada en el layout.
-  const { user, business, categories } = await verifySession();
+  const { user, plan, business, categories } = await verifySession();
   const country = user.country;
   const menuUrl = buildMenuUrl(user.domain);
   const firstName = user.name?.trim().split(/\s+/)[0] || business?.name || "";
@@ -36,6 +37,16 @@ export default async function AdminHomePage() {
         initialIsOpen={Boolean(business?.isOpen ?? true)}
       />
 
+      {/* Pedidos por WhatsApp: no hay ventas ni pedidos en Fluvi, el inicio se centra en el menú. */}
+      {!plan.onlineOrders ? (
+        <BasicHome
+          categories={categories}
+          menuUrl={menuUrl}
+          businessName={business?.name}
+          branches={Array.isArray(business?.branches) ? business.branches : []}
+        />
+      ) : (
+        <>
       <Suspense fallback={<KpiSkeleton />}>
         <KpiSection country={country} categories={categories} />
       </Suspense>
@@ -60,6 +71,8 @@ export default async function AdminHomePage() {
           <MenuCard menuUrl={menuUrl} />
         </div>
       </div>
+        </>
+      )}
     </PageContainer>
   );
 }

@@ -51,8 +51,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { user, modifiers, horaries, socialMedia, business, categories } =
+  const { user, plan, modifiers, horaries, socialMedia, business, categories } =
     await verifySession();
+  // Pedidos en línea, inventario y finanzas solo con planes que reciben pedidos en Fluvi.
+  const canOperate = plan.onlineOrders;
 
   if (!business) {
     return (
@@ -84,6 +86,7 @@ export default async function RootLayout({
     <div className="relative flex h-dvh max-h-dvh flex-col overflow-hidden bg-surface-page">
       <SetUserClient
         categories={categories}
+        plan={plan}
         business={business}
         socialMedia={socialMedia}
         horaries={horaries}
@@ -92,7 +95,7 @@ export default async function RootLayout({
       />
 
       <div className="flex w-full flex-1 overflow-hidden">
-        <Sidebar initialIsOpen={initialIsOpen} />
+        <Sidebar initialIsOpen={initialIsOpen} canOperate={canOperate} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header initialIsOpen={initialIsOpen} />
           <AccountStatusBanner
@@ -105,11 +108,11 @@ export default async function RootLayout({
             {children}
           </main>
         </div>
-        <BottomBar initialIsOpen={initialIsOpen} />
+        <BottomBar initialIsOpen={initialIsOpen} canOperate={canOperate} />
       </div>
 
       <ToastNotification withBottomBar withOrdersContainer />
-      <SocketNotifier businessId={business.id} />
+      {canOperate && <SocketNotifier businessId={business.id} />}
       {/* Ayuda contextual: guías del Centro de ayuda para la pantalla actual */}
       <HelpButton />
       <HelpDrawer />

@@ -9,6 +9,8 @@ import {
   businessSchema,
   SocialMediaApiResponseSchema,
   CategoriesAPIResponseSchema,
+  SessionPlanSchema,
+  type SessionPlan,
 } from "../schemas";
 import getToken from "./token";
 import { apiFetch, readJsonSafe } from "../lib/api";
@@ -29,6 +31,7 @@ export const verifySession = cache(async () => {
 
   const {
     user: userJson,
+    plan: planJson,
     business: businessJson,
     modifierGroups: modifiersJson,
     horary: horariesJson,
@@ -36,6 +39,7 @@ export const verifySession = cache(async () => {
     categories: categoriesJson,
   } = sessionJson as {
     user?: unknown;
+    plan?: unknown;
     business?: unknown;
     modifierGroups?: unknown;
     horary?: unknown;
@@ -82,9 +86,19 @@ export const verifySession = cache(async () => {
     console.error("Error al parsear categories:", parseCategories.error);
   }
 
+  const parsedPlan = SessionPlanSchema.safeParse(planJson);
+  const plan: SessionPlan = parsedPlan.success
+    ? parsedPlan.data
+    : {
+        code: parsedUser.data.subscriptionType,
+        onlineOrders: parsedUser.data.subscriptionType === "PREMIUM",
+        maxBranches: parsedUser.data.subscriptionType === "PREMIUM" ? null : 1,
+      };
+
   return {
     isAuth: true,
     user: parsedUser.data,
+    plan,
     business: parsedBusiness.data,
     modifiers: parsedModifiers.success ? parsedModifiers.data : [],
     horaries: parsedHoraries.success ? parsedHoraries.data : [],

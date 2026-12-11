@@ -441,6 +441,14 @@ export const UserSchema = z.object({
   business: businessSchema,
 });
 
+/** Plan que aplica hoy (con la gracia) y lo que incluye. Lo manda GET /auth/session. */
+export const SessionPlanSchema = z.object({
+  code: SubscriptionTypeEnum,
+  onlineOrders: z.boolean(),
+  maxBranches: z.number().nullable(),
+});
+export type SessionPlan = z.infer<typeof SessionPlanSchema>;
+
 export const BranchAPIResponseSchema = z.object({
   id: z.number(),
   name: string(),
