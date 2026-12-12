@@ -1,8 +1,9 @@
 "use client";
 
-import { BookOpen, LayoutGrid } from "lucide-react";
+import { BookOpen, Download, LayoutGrid } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card, Switch, cn } from "@/components/ui/fluvi";
+import { useMenuUrl } from "@/components/ui/ContainerPhone";
 
 export type CartaConfig = {
   cartaEnabled: boolean;
@@ -76,6 +77,9 @@ export default function CartaSettings({
   disabled?: boolean;
 }) {
   const off = !value.cartaEnabled;
+  const { url: menuUrl, ready } = useMenuUrl();
+  // El menú genera el PDF al abrir la carta con ?pdf=1 (mismo PDF que descargan los clientes)
+  const pdfUrl = `${menuUrl}${menuUrl.includes("?") ? "&" : "?"}vista=carta&pdf=1`;
   return (
     <Card
       title="Carta estilo PDF"
@@ -108,6 +112,21 @@ export default function CartaSettings({
           onChange={(next) => onChange({ cartaPhotos: next })}
           aria-label="Mostrar fotos en la carta"
         />
+      </Row>
+      <Row title="Carta en PDF" help="Para imprimirla en el local o enviarla. Incluye un QR para pedir y la fecha de los precios.">
+        <a
+          href={off || !ready ? undefined : pdfUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={off || !ready}
+          className={cn(
+            "inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-surface-card px-3 text-[13px] font-bold text-ink transition-colors",
+            off || !ready ? "pointer-events-none opacity-50" : "hover:bg-surface-muted",
+          )}
+        >
+          <Download className="size-4" strokeWidth={2} />
+          Descargar PDF
+        </a>
       </Row>
       <Row title="Columnas" help="Dos columnas se parece más a una carta impresa; una se lee mejor en el celular.">
         <Segmented
