@@ -16,6 +16,8 @@ import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 import { Badge, Button, Card, cn } from "@/components/ui/fluvi";
 import ContainerPhone from "../ui/ContainerPhone";
 import HeaderTheme from "./HeaderTheme";
+import CartaSettings, { Segmented, type CartaConfig } from "./CartaSettings";
+import { BookOpen, LayoutGrid } from "lucide-react";
 
 type ThemeProfileProps = {
   theme: Theme;
@@ -145,6 +147,16 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
     backgroundColor: theme.backgroundColor || "",
     cardContrastColor: theme.cardContrastColor || "",
   });
+  const [carta, setCarta] = useState<CartaConfig>({
+    cartaEnabled: theme.cartaEnabled ?? false,
+    defaultView: theme.defaultView ?? "menu",
+    cartaPhotos: theme.cartaPhotos ?? false,
+    cartaColumns: theme.cartaColumns ?? 1,
+  });
+  // Vista que muestra el celular de la vista previa
+  const [previewView, setPreviewView] = useState<"menu" | "carta">(
+    theme.cartaEnabled && theme.defaultView === "carta" ? "carta" : "menu",
+  );
   // Tema sugerido aplicado en cliente y aún sin guardar
   const [dirty, setDirty] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -198,6 +210,16 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
     setDirty(false);
     startTransition(() => {
       dispatch(formData);
+    });
+  };
+
+  // Carta estilo PDF: se guarda al instante y la vista previa salta a la carta
+  const handleCarta = (patch: Partial<CartaConfig>) => {
+    setCarta((prev) => ({ ...prev, ...patch }));
+    if (patch.cartaEnabled === false) setPreviewView("menu");
+    else setPreviewView("carta");
+    startTransition(() => {
+      dispatch(patch);
     });
   };
 
@@ -272,6 +294,8 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
             )}
           </Card>
 
+          <CartaSettings value={carta} onChange={handleCarta} disabled={isPending} />
+
           {/* General */}
           <Card title="General" description="Textos de tu menú.">
             <ColorField
@@ -342,7 +366,18 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
             description="Se actualiza al guardar cada cambio."
             actions={<Badge tone="success">En vivo</Badge>}
           >
-            <ContainerPhone refreshKey={refreshKey} />
+            <div className="mb-4 flex justify-center">
+              <Segmented
+                ariaLabel="Vista de la vista previa"
+                value={previewView}
+                onChange={setPreviewView}
+                options={[
+                  { value: "menu", label: <><LayoutGrid className="size-4" strokeWidth={2} />Menú</> },
+                  { value: "carta", label: <><BookOpen className="size-4" strokeWidth={2} />Carta</> },
+                ]}
+              />
+            </div>
+            <ContainerPhone refreshKey={refreshKey} vista={previewView} />
           </Card>
         </aside>
       </div>

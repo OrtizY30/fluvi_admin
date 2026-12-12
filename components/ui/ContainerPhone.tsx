@@ -22,13 +22,17 @@ export default function ContainerPhone({
   className,
   showActions = true,
   refreshKey,
+  vista,
 }: {
   className?: string;
   showActions?: boolean;
   refreshKey?: number;
+  /** "carta" abre la carta estilo PDF (?vista=carta); "menu" fuerza el menú normal. */
+  vista?: "menu" | "carta";
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const { url: domainUrl, ready } = useMenuUrl();
+  const { url: baseUrl, ready } = useMenuUrl();
+  const domainUrl = vista ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}vista=${vista}` : baseUrl;
 
   const handleRefresh = () => {
     if (iframeRef.current) {

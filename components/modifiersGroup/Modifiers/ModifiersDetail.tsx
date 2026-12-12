@@ -90,9 +90,8 @@ export default function ModifiersDetail({ modifiersGroup, product }: Props) {
                       name: modifiersGroup.name,
                       required: modifiersGroup.required,
                       position: 0,
-                      maxSelections: Number.isFinite(modifiersGroup.maxSelections)
-                        ? modifiersGroup.maxSelections
-                        : 1,
+                      // Infinity = sin límite (mismo criterio que el esquema de grupos)
+                      maxSelections: modifiersGroup.maxSelections,
                       modifiers: modifiersGroup.modifiers,
                     },
                   },

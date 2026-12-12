@@ -272,7 +272,13 @@ export const ProductAPIResponseSchema = z.object({
         name: z.string(),
         required: z.boolean(),
         position: z.number(),
-        maxSelections: z.number().int(),
+        // null = sin límite (grupos de selección múltiple). Antes se exigía número y un solo
+        // producto con un grupo así hacía descartar TODAS las categorías en el admin.
+        maxSelections: z
+          .number()
+          .int()
+          .nullable()
+          .transform((val) => val ?? Infinity),
         modifiers: z.array(
           z.object({
             id: z.number(),
@@ -473,6 +479,12 @@ export const ThemeApiResponseSchema = z.object({
   buttonTextColor: z.string(),
   backgroundColor: z.string(),
   cardContrastColor: z.string(),
+  // Carta estilo PDF (opcionales para no romper con un backend viejo)
+  cartaEnabled: z.boolean().optional().default(false),
+  defaultView: z.enum(["menu", "carta"]).catch("menu").optional().default("menu"),
+  cartaStyle: z.string().optional().default("clasica"),
+  cartaPhotos: z.boolean().optional().default(false),
+  cartaColumns: z.number().int().optional().default(1),
   businessId: z.number(),
 });
 
