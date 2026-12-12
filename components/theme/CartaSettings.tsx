@@ -10,7 +10,37 @@ export type CartaConfig = {
   defaultView: "menu" | "carta";
   cartaPhotos: boolean;
   cartaColumns: number;
+  cartaStyle: "clasica" | "moderna" | "pizarra";
 };
+
+/** Plantillas de la carta (mismas que el menú y el PDF). */
+const STYLES: { value: CartaConfig["cartaStyle"]; name: string; help: string }[] = [
+  { value: "clasica", name: "Clásica", help: "Centrada, con puntos guía" },
+  { value: "moderna", name: "Moderna", help: "Títulos en etiqueta de color" },
+  { value: "pizarra", name: "Pizarra", help: "Tiza sobre pizarra oscura" },
+];
+
+/** Mini vista de cada plantilla para el selector. */
+function StyleThumb({ style }: { style: CartaConfig["cartaStyle"] }) {
+  const dark = style === "pizarra";
+  const line = dark ? "bg-white/50" : "bg-ink/25";
+  return (
+    <span className={cn("flex h-16 flex-col gap-1 rounded-sm p-2", dark ? "bg-[#24292b]" : "bg-surface-page")}>
+      {style === "moderna" ? (
+        <span className="h-2 w-10 rounded-[2px] bg-brand-primary" />
+      ) : (
+        <span className={cn("mx-auto h-1.5 w-12 rounded-full", dark ? "bg-[#f2c14e]" : "bg-brand-primary")} />
+      )}
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="flex items-center gap-1">
+          <span className={cn("h-1 w-8 rounded-full", line)} />
+          <span className={cn("h-px flex-1", style === "moderna" ? "" : dark ? "border-b border-dashed border-white/30" : "border-b border-dotted border-ink/30")} />
+          <span className={cn("h-1 w-3 rounded-full", style === "moderna" ? "bg-brand-primary" : line)} />
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /** Selector de dos opciones con el estilo de los temas sugeridos. */
 export function Segmented<T extends string | number>({
@@ -105,6 +135,33 @@ export default function CartaSettings({
           ]}
         />
       </Row>
+      <div className="border-b border-line py-3">
+        <p className="text-sm font-semibold text-ink">Plantilla</p>
+        <p className="mb-2.5 text-xs text-ink-secondary">El estilo de la hoja, en pantalla y en el PDF.</p>
+        <div role="radiogroup" aria-label="Plantilla de la carta" className="grid grid-cols-3 gap-2.5">
+          {STYLES.map((st) => {
+            const active = value.cartaStyle === st.value;
+            return (
+              <button
+                key={st.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={disabled || off}
+                onClick={() => onChange({ cartaStyle: st.value })}
+                className={cn(
+                  "flex cursor-pointer flex-col gap-1.5 rounded-md border p-2 text-left transition-colors hover:bg-surface-page disabled:cursor-not-allowed disabled:opacity-50",
+                  active ? "border-brand-primary shadow-focus" : "border-line",
+                )}
+              >
+                <StyleThumb style={st.value} />
+                <span className="text-[13px] font-bold text-ink">{st.name}</span>
+                <span className="text-[11px] leading-tight text-ink-secondary">{st.help}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <Row title="Fotos de los platos" help="Una miniatura al lado de cada plato.">
         <Switch
           checked={value.cartaPhotos}

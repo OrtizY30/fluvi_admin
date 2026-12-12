@@ -492,6 +492,9 @@ export const CategoryAPIResponseSchema = z.object({
   id: z.number(),
   name: z.string(),
   position: z.number(),
+  // Carta estilo PDF: nota de la sección y si se oculta en la carta
+  note: z.string().nullable().optional(),
+  hideInCarta: z.boolean().optional().default(false),
   businessId: z.number(),
   products: z.array(ProductAPIResponseSchema),
 });

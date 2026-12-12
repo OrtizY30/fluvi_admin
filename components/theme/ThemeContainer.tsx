@@ -17,6 +17,8 @@ import { Badge, Button, Card, cn } from "@/components/ui/fluvi";
 import ContainerPhone from "../ui/ContainerPhone";
 import HeaderTheme from "./HeaderTheme";
 import CartaSettings, { Segmented, type CartaConfig } from "./CartaSettings";
+import CartaSections from "./CartaSections";
+import CartaStatsCard from "./CartaStatsCard";
 import { BookOpen, LayoutGrid } from "lucide-react";
 
 type ThemeProfileProps = {
@@ -152,6 +154,7 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
     defaultView: theme.defaultView ?? "menu",
     cartaPhotos: theme.cartaPhotos ?? false,
     cartaColumns: theme.cartaColumns ?? 1,
+    cartaStyle: (["clasica", "moderna", "pizarra"].includes(theme.cartaStyle ?? "") ? theme.cartaStyle : "clasica") as CartaConfig["cartaStyle"],
   });
   // Vista que muestra el celular de la vista previa
   const [previewView, setPreviewView] = useState<"menu" | "carta">(
@@ -295,6 +298,12 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
           </Card>
 
           <CartaSettings value={carta} onChange={handleCarta} disabled={isPending} />
+          {carta.cartaEnabled && (
+            <>
+              <CartaSections onSaved={() => { setPreviewView("carta"); setRefreshKey((k) => k + 1); }} />
+              <CartaStatsCard />
+            </>
+          )}
 
           {/* General */}
           <Card title="General" description="Textos de tu menú.">
