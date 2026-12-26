@@ -12,6 +12,7 @@ import { Wallet } from "lucide-react";
 import { toogleActiveMethod } from "@/actions/paymentMethod/toogle-active-method-action";
 import { useActionFeedback } from "@/src/hooks/useActionFeedback";
 import { Badge, Switch } from "@/components/ui/fluvi";
+import { PAYMENT_TYPE_INFO, maskValue } from "./paymentTypes";
 
 export default function BtnToogleActiveMethod({ method }: { method: Methods }) {
   const [isChecked, setIsChecked] = useState(method.active);
@@ -51,9 +52,19 @@ export default function BtnToogleActiveMethod({ method }: { method: Methods }) {
       <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-brand-soft text-brand-primary">
         <Wallet className="size-5" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-        <span className="truncate text-sm font-bold capitalize text-ink">{method.name}</span>
-        <Badge tone={isChecked ? "success" : "neutral"}>{isChecked ? "Activo" : "Inactivo"}</Badge>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="truncate text-sm font-bold capitalize text-ink">{method.name}</span>
+          <Badge tone={isChecked ? "success" : "neutral"}>{isChecked ? "Activo" : "Inactivo"}</Badge>
+        </div>
+        <p className="truncate text-xs text-ink-secondary">
+          {[
+            PAYMENT_TYPE_INFO[method.type]?.label,
+            method.accountValue ? maskValue(method.accountValue) : PAYMENT_TYPE_INFO[method.type]?.valueRequired ? "Falta el número o la llave" : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       </div>
       <Switch
         checked={isChecked}

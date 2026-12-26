@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Info, Plus, Wallet } from "lucide-react";
+import { Info, Pencil, Plus, ShieldCheck, Wallet } from "lucide-react";
 import { Methods } from "@/src/schemas";
 import { Button, Card, PageHeader } from "@/components/ui/fluvi";
 import BtnToogleActiveMethod from "./BtnToogleActiveMethod";
@@ -11,6 +11,11 @@ import ModalMethodForm from "./ModalMethodForm";
 
 export default function PaymentMethod({ methods }: { methods: Methods[] }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Methods | null>(null);
+  const closeModal = () => {
+    setOpen(false);
+    setEditing(null);
+  };
   const activeCount = methods.filter((m) => m.active).length;
 
   return (
@@ -40,6 +45,18 @@ export default function PaymentMethod({ methods }: { methods: Methods[] }) {
               methods.map((method) => (
                 <li key={method.id} className="flex items-center gap-3 py-3 first:pt-0">
                   <BtnToogleActiveMethod method={method} />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(method);
+                      setOpen(true);
+                    }}
+                    aria-label={`Editar ${method.name}`}
+                    title="Editar"
+                    className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+                  >
+                    <Pencil className="size-4" />
+                  </button>
                   <BtnDeleteMethod methodId={method.id} />
                 </li>
               ))
@@ -50,7 +67,7 @@ export default function PaymentMethod({ methods }: { methods: Methods[] }) {
                 </span>
                 <p className="text-sm font-bold text-ink">Agrega tu primer método de pago</p>
                 <p className="text-xs text-ink-secondary">
-                  Por ejemplo: efectivo, transferencia o datáfono.
+                  Por ejemplo: efectivo, Nequi, llave Bre-B o datáfono.
                 </p>
               </li>
             )}
@@ -66,6 +83,14 @@ export default function PaymentMethod({ methods }: { methods: Methods[] }) {
           </button>
         </Card>
 
+        <div className="flex flex-col gap-4">
+        <aside className="flex h-fit items-start gap-3 rounded-lg bg-success-soft p-4 text-sm text-success">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+          <p>
+            Tus números de Nequi, Daviplata, llaves Bre-B y cuentas están protegidos: el cliente debe escribir su
+            nombre, correo y celular para verlos, y cada consulta queda registrada.
+          </p>
+        </aside>
         <aside className="flex h-fit items-start gap-3 rounded-lg bg-info-soft p-4 text-sm text-info">
           <Info className="mt-0.5 size-4 shrink-0" />
           <p>
@@ -76,9 +101,12 @@ export default function PaymentMethod({ methods }: { methods: Methods[] }) {
             .
           </p>
         </aside>
+        </div>
       </div>
 
-      <ModalMethodForm open={open} onClose={() => setOpen(false)} />
+      {open ? (
+        <ModalMethodForm key={editing?.id ?? "new"} open={open} onClose={closeModal} method={editing} />
+      ) : null}
     </>
   );
 }

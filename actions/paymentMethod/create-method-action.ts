@@ -4,37 +4,52 @@ import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { SuccessSchema } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
 
+export type MethodFormData = {
+  name: string;
+  type: string;
+  accountValue: string;
+  holderName: string;
+  bankName: string;
+  accountType: string;
+  instructions: string;
+};
+
 type ActionStateType = {
   errors: string[];
   success: string;
-  data: {
-    name: string;
-  };
+  data: MethodFormData;
 };
 
-export async function createMethod(
-  prevState: ActionStateType,
-  formData: FormData
-): Promise<ActionStateType> {
-  const name = formData.get("name")?.toString().trim() || "";
+const read = (formData: FormData, key: string) => formData.get(key)?.toString().trim() || "";
 
-  if (!name) {
-    return {
-      errors: ["El campo nombre es obligatorio"],
-      success: "",
-      data: {
-        name,
-      },
-    };
+/** Crea un método de pago o, si llega `id`, lo actualiza. */
+export async function createMethod(prevState: ActionStateType, formData: FormData): Promise<ActionStateType> {
+  const id = Number(read(formData, "id"));
+  const data: MethodFormData = {
+    name: read(formData, "name"),
+    type: read(formData, "type") || "OTHER",
+    accountValue: read(formData, "accountValue"),
+    holderName: read(formData, "holderName"),
+    bankName: read(formData, "bankName"),
+    accountType: read(formData, "accountType"),
+    instructions: read(formData, "instructions"),
+  };
+
+  if (!data.name) {
+    return { errors: ["El campo nombre es obligatorio"], success: "", data };
   }
 
-  const req = await apiFetch("/business/payment-method/", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+  const isEdit = Number.isInteger(id) && id > 0;
+  const req = await apiFetch(isEdit ? `/business/payment-method/${id}` : "/business/payment-method/", {
+    method: isEdit ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      name,
+      ...data,
+      accountValue: data.accountValue || null,
+      holderName: data.holderName || null,
+      bankName: data.bankName || null,
+      accountType: data.accountType || null,
+      instructions: data.instructions || null,
     }),
   });
 
@@ -43,23 +58,14 @@ export async function createMethod(
   if (!req.ok) {
     return {
       ...prevState,
-      errors: [getApiErrorMessage(json, "Error al crear el método de pago")],
+      errors: [getApiErrorMessage(json, "Error al guardar el método de pago")],
       success: "",
-      data: {
-        name,
-      },
+      data,
     };
   }
 
   revalidatePath("/admin/pedidos");
   const success = SuccessSchema.parse(json);
 
-  return {
-    ...prevState,
-    errors: [],
-    success,
-    data: {
-      name: "",
-    },
-  };
+  return { ...prevState, errors: [], success, data };
 }

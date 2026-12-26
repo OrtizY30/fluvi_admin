@@ -413,6 +413,8 @@ export const OrderSchema = z.object({
     .optional(),
   publicToken: z.string().optional(),
   total: z.number(),
+  deliveryFee: z.number().optional().default(0),
+  deliveryDistanceKm: z.number().nullable().optional(),
   customerName: z.string().nullable().optional(),
   customerPhone: z.string().nullable().optional(),
   customerEmail: z.string().nullable().optional(),
@@ -461,13 +463,37 @@ export const BranchAPIResponseSchema = z.object({
   address: z.string(),
   phone: z.string(),
   businessId: z.number(),
+  latitude: z.number().nullable().optional(),
+  longitude: z.number().nullable().optional(),
 });
+
+/** Domicilio por distancia (GET/PUT /business/delivery). */
+export const DeliveryConfigSchema = z.object({
+  deliveryByDistance: z.boolean(),
+  deliveryPricePerKm: z.number(),
+  deliveryBaseFee: z.number(),
+  deliveryMinFee: z.number(),
+  deliveryRoundTo: z.number(),
+  deliveryRouteFactor: z.number(),
+  deliveryMaxKm: z.number().nullable(),
+  deliveryFreeFrom: z.number().nullable(),
+});
+export type DeliveryConfig = z.infer<typeof DeliveryConfigSchema>;
+
+export const PAYMENT_METHOD_TYPES = ["CASH", "CARD", "NEQUI", "DAVIPLATA", "BREB", "TRANSFER", "OTHER"] as const;
+export type PaymentMethodType = (typeof PAYMENT_METHOD_TYPES)[number];
 
 export const MethodApiResponse = z.object({
   id: z.number(),
   name: z.string(),
   active: z.boolean(),
   businessId: z.number(),
+  type: z.enum(PAYMENT_METHOD_TYPES).catch("OTHER").default("OTHER"),
+  accountValue: z.string().nullable().optional(),
+  holderName: z.string().nullable().optional(),
+  bankName: z.string().nullable().optional(),
+  accountType: z.string().nullable().optional(),
+  instructions: z.string().nullable().optional(),
 });
 
 export const ThemeApiResponseSchema = z.object({

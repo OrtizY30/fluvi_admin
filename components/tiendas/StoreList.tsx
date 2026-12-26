@@ -2,10 +2,11 @@
 
 import { MapPin, Phone, Store } from "lucide-react";
 import { Branch } from "@/src/schemas";
-import { Badge, PageHeader } from "@/components/ui/fluvi";
+import { PageHeader } from "@/components/ui/fluvi";
 import BtnEditBranch from "./BtnEditBranch";
 import BtnDeleteBranch from "./BtnDeleteBranch";
 import BtnNewStore from "./BtnNewStore";
+import BranchLocation, { BranchLocationBadge } from "./BranchLocation";
 
 /** Página "Tiendas" (antes vivía dentro de /admin/pedidos). */
 export default function StoreList({ branches }: { branches: Branch[] }) {
@@ -32,10 +33,7 @@ export default function StoreList({ branches }: { branches: Branch[] }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-lg font-bold leading-6 text-ink">{branch.name}</h3>
-                    {/* TODO(diseño): requiere backend — la API no expone estado abierto/cerrado por tienda. */}
-                    <Badge tone="success" className="mt-1">
-                      Disponible
-                    </Badge>
+                    <BranchLocationBadge branch={branch} />
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 text-sm text-ink-secondary">
@@ -51,6 +49,7 @@ export default function StoreList({ branches }: { branches: Branch[] }) {
               </div>
               <footer className="flex items-center gap-2 border-t border-line px-5 py-3">
                 <BtnEditBranch branch={branch} />
+                <BranchLocation branch={branch} />
                 <BtnDeleteBranch branchId={branch.id} branchName={branch.name} />
               </footer>
             </article>

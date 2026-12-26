@@ -316,6 +316,15 @@ export default function OrderTicketPrint({
         }}
       />
 
+      {(order.deliveryFee ?? 0) > 0 && (
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "15px", fontWeight: 700 }}>
+          <span>
+            DOMICILIO{order.deliveryDistanceKm != null ? ` (${order.deliveryDistanceKm.toLocaleString("es-CO")} km)` : ""}
+          </span>
+          <span>${(order.deliveryFee ?? 0).toLocaleString()}</span>
+        </div>
+      )}
+
       {/* Total */}
       <div
         style={{

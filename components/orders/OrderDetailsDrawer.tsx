@@ -307,7 +307,10 @@ export default function OrderDetailsDrawer({
     movementsSaleCost > 0
       ? movementsSaleCost
       : itemsCost;
-  const profit = displayOrder.total - totalCost;
+  // El domicilio no es venta del restaurante (normalmente es del domiciliario): fuera de la ganancia
+  const deliveryFee = displayOrder.deliveryFee ?? 0;
+  const salesTotal = displayOrder.total - deliveryFee;
+  const profit = salesTotal - totalCost;
 
   const handlePrintTicket = () => {
     window.print();
@@ -322,7 +325,7 @@ export default function OrderDetailsDrawer({
     .join(" · ");
 
   const marginPercent =
-    displayOrder.total > 0 ? ((profit / displayOrder.total) * 100).toFixed(0) : "0";
+    salesTotal > 0 ? ((profit / salesTotal) * 100).toFixed(0) : "0";
 
   const footer = (
     <>
@@ -543,8 +546,18 @@ export default function OrderDetailsDrawer({
               })}
             </ul>
 
-            {/* TODO(diseño): requiere backend — el pedido no expone costo de domicilio por separado. */}
-            <div className="mt-4 flex items-center justify-between border-t border-dashed border-line-strong pt-4">
+            {deliveryFee > 0 ? (
+              <div className="mt-4 flex items-center justify-between border-t border-dashed border-line-strong pt-4 text-sm">
+                <span className="font-bold text-ink-secondary">
+                  Domicilio
+                  {displayOrder.deliveryDistanceKm != null ? (
+                    <span className="font-normal"> · {displayOrder.deliveryDistanceKm.toLocaleString("es-CO")} km aprox.</span>
+                  ) : null}
+                </span>
+                <span className="font-bold text-ink">{money(deliveryFee)}</span>
+              </div>
+            ) : null}
+            <div className={`${deliveryFee > 0 ? "mt-2 pt-2" : "mt-4 border-t border-dashed border-line-strong pt-4"} flex items-center justify-between`}>
               <span className="text-sm font-bold text-ink-secondary">Total</span>
               <span className="text-2xl font-extrabold text-ink">{money(displayOrder.total)}</span>
             </div>
