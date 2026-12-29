@@ -1,5 +1,6 @@
 "use server";
 
+import { apiAction, type ActionResult } from "@/src/lib/api-action";
 import getToken from "@/src/auth/token";
 import { Order } from "@/src/schemas";
 import { revalidatePath } from "next/cache";
@@ -273,4 +274,15 @@ export async function updateOrderPayment(
   action: "requested" | "paid" | "unpaid"
 ): Promise<OrderPatchResult> {
   return patchOrder(`${orderId}/payment`, "PUT", { action });
+}
+
+/** Borra pedidos de prueba y devuelve sus insumos. El servidor acepta hasta 200 por llamada. */
+export async function deleteOrders(ids: number[]): Promise<ActionResult<{ ids: number[] }>> {
+  const deleted: number[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const res = await apiAction<{ ids: number[] }>("POST", "/v1/internal/delete", { ids: ids.slice(i, i + 200) });
+    if (!res.ok) return deleted.length > 0 ? { ok: true, data: { ids: deleted } } : res;
+    deleted.push(...res.data.ids);
+  }
+  return { ok: true, data: { ids: deleted } };
 }

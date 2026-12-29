@@ -426,6 +426,11 @@ export const OrderSchema = z.object({
   proofRequestedAt: z.string().nullable().optional(),
   paidAt: z.string().nullable().optional(),
   alertSnoozedUntil: z.string().nullable().optional(),
+  // Pedido de mesa; la cuenta sigue abierta mientras no haya tableClosedAt
+  tableId: z.number().nullable().optional(),
+  tableName: z.string().nullable().optional(),
+  guests: z.number().nullable().optional(),
+  tableClosedAt: z.string().nullable().optional(),
   confirmedAt: z.string().nullable().optional(),
   preparingAt: z.string().nullable().optional(),
   deliveredAt: z.string().nullable().optional(),
@@ -516,6 +521,7 @@ export const ThemeApiResponseSchema = z.object({
   cartaStyle: z.string().optional().default("clasica"),
   cartaPhotos: z.boolean().optional().default(false),
   cartaColumns: z.number().int().optional().default(1),
+  sectionStyle: z.enum(["simple", "franja", "portada"]).catch("simple").optional().default("simple"),
   businessId: z.number(),
 });
 
@@ -526,6 +532,7 @@ export const CategoryAPIResponseSchema = z.object({
   // Carta estilo PDF: nota de la sección y si se oculta en la carta
   note: z.string().nullable().optional(),
   hideInCarta: z.boolean().optional().default(false),
+  image: z.string().nullable().optional(),
   businessId: z.number(),
   products: z.array(ProductAPIResponseSchema),
 });

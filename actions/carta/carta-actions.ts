@@ -2,10 +2,10 @@
 
 import { apiFetch, getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 
-/** Nota o visibilidad en la carta de una sección (categoría). */
+/** Nota, foto o visibilidad en la carta de una sección (categoría). */
 export async function updateCategoryCarta(
   categoryId: number,
-  field: "note" | "hideInCarta",
+  field: "note" | "hideInCarta" | "image",
   value: string | boolean | null
 ): Promise<{ ok: boolean; error?: string }> {
   const req = await apiFetch(`/categories/${categoryId}/field`, {

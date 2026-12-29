@@ -77,7 +77,7 @@ export default async function AuthLayout({
           <div className="mb-8 lg:hidden">
             <Logotipo className="h-9" />
           </div>
-          <div className="w-full max-w-md">{children}</div>
+          <div className="w-full max-w-md has-data-wide:md:max-w-3xl">{children}</div>
         </main>
       </div>
 

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Check,
   CheckSquare,
+  Trash2,
   ChefHat,
   XCircle,
   ChevronDown,
@@ -49,6 +50,7 @@ type OrderDetailsDrawerProps = {
   handleConfirm: (id: number) => Promise<boolean>;
   handleUpdateStatus: (id: number, status: string) => Promise<boolean>;
   onRequestCancel: (order: Order) => void;
+  onRequestDelete: (order: Order) => void;
   proofUrl: string | null;
   onPayment: (action: "requested" | "paid" | "unpaid") => void;
 };
@@ -168,6 +170,7 @@ export default function OrderDetailsDrawer({
   handleConfirm,
   handleUpdateStatus,
   onRequestCancel,
+  onRequestDelete,
   proofUrl,
   onPayment,
 }: OrderDetailsDrawerProps) {
@@ -717,6 +720,17 @@ export default function OrderDetailsDrawer({
               </div>
             )}
           </Card>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Trash2 className="size-4" />}
+            onClick={() => onRequestDelete(displayOrder)}
+            disabled={isLoading}
+            className="self-center text-danger"
+          >
+            Eliminar pedido de prueba
+          </Button>
         </div>
       </SideDrawer>
 

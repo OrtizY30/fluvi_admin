@@ -66,6 +66,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: ConciergeBell,
         children: [
           { label: "Productos y categorías", href: "/admin/productos" },
+          { label: "Ofertas sugeridas", href: "/admin/ofertas", requires: "operations" },
           { label: "Apariencia del menú", href: "/admin/setting-theme" },
           { label: "Banner promocional", href: "/admin/banner" },
         ],
@@ -84,6 +85,7 @@ export const NAV_SECTIONS: NavSection[] = [
         badge: "pendingOrders",
         children: [
           { label: "Listado de pedidos", href: "/admin/lista-pedidos", badge: "pendingOrders", requires: "operations" },
+          { label: "Mesas", href: "/admin/mesas", requires: "operations" },
           { label: "Métodos de pago", href: "/admin/pedidos" },
           { label: "Tiendas", href: "/admin/tiendas" },
         ],
@@ -114,6 +116,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { label: "Información del negocio", href: "/admin/setting-business" },
           { label: "Código QR", href: "/admin/qr-code" },
           { label: "Cuenta y plan", href: "/admin/configuracion" },
+          { label: "Iniciar sesión en un PC", href: "/admin/vincular" },
         ],
       },
     ],
@@ -145,7 +148,7 @@ export function navSectionsFor(canOperate: boolean): NavSection[] {
 }
 
 /** Rutas que solo existen con pedidos en línea (para el guard de las páginas). */
-export const OPERATIONS_PATHS = ["/admin/lista-pedidos", "/admin/inventario", "/admin/finanzas"];
+export const OPERATIONS_PATHS = ["/admin/lista-pedidos", "/admin/mesas", "/admin/ofertas", "/admin/inventario", "/admin/finanzas"];
 
 /** Coincidencia exacta de ruta (evita que /admin/inventario marque Movimientos y viceversa). */
 export function isPathActive(pathname: string, href: string): boolean {

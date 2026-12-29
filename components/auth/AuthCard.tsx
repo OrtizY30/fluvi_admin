@@ -6,19 +6,27 @@ export default function AuthCard({
   subtitle,
   children,
   footer,
+  aside,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** Segunda columna de la card (de tablet en adelante). */
+  aside?: ReactNode;
 }) {
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full flex-col gap-5" data-wide={aside ? "" : undefined}>
       <div className="text-center lg:text-left">
         <h1 className="text-2xl font-extrabold text-ink md:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-ink-secondary">{subtitle}</p>}
       </div>
-      <section className="rounded-lg border border-line bg-surface-card p-6 shadow-card sm:p-7">{children}</section>
+      <section
+        className={`rounded-lg border border-line bg-surface-card p-6 shadow-card sm:p-7 ${aside ? "md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-7" : ""}`}
+      >
+        <div className="min-w-0">{children}</div>
+        {aside}
+      </section>
       {footer && <div className="text-center text-sm text-ink-secondary">{footer}</div>}
     </div>
   );

@@ -58,7 +58,8 @@ export default function OrderAlertBar({
         onClick={() => setExpanded(true)}
         aria-label={`Ver avisos de pedidos: ${alerts.length}`}
         className={cn(
-          "fixed right-3 top-[60px] z-[1250] flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold text-white shadow-overlay md:right-6 md:top-4",
+          // Debajo de los paneles (1200): recogido no debe tapar precios ni botones
+          "fixed right-3 top-[60px] z-[1100] flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold text-white shadow-overlay md:right-6 md:top-4",
           kind === "late" ? "bg-warning" : "bg-ink",
         )}
       >

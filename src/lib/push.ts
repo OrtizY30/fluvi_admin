@@ -73,3 +73,13 @@ export async function disablePush(): Promise<void> {
   await removePushSubscription(subscription.endpoint);
   await subscription.unsubscribe();
 }
+
+/** Este dispositivo, para no avisarle de lo que él mismo acaba de hacer. */
+export async function getPushEndpoint(): Promise<string | undefined> {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration("/");
+    return (await registration?.pushManager?.getSubscription())?.endpoint;
+  } catch {
+    return undefined;
+  }
+}

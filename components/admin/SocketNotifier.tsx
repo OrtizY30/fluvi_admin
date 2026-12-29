@@ -14,6 +14,7 @@ import {
 } from "@/actions/orders/order-actions";
 import { alertDueAt, isActiveStatus } from "@/components/orders/order-status";
 import type { Order } from "@/src/schemas";
+import { ownTableOrders } from "@/src/lib/table-orders";
 import OrderAlertBar, { type OrderAlert } from "./OrderAlertBar";
 import { useUserStore } from "@/store/useUserStore";
 import { formatCurrency } from "@/src/utils";
@@ -309,7 +310,10 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
       ordersRef.current ??= new Map();
       ordersRef.current.set(order.id, order);
       publishCount();
-      raise("new", [order]);
+      // Quien tomó el pedido en la mesa ya lo sabe: solo suena en los demás dispositivos
+      setTimeout(() => {
+        if (!ownTableOrders.has(order.id)) raise("new", [order]);
+      }, order.tableName ? 1500 : 0);
       window.dispatchEvent(new CustomEvent("newOrderReceived", { detail: order }));
     });
 
@@ -318,6 +322,20 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
       window.dispatchEvent(new CustomEvent("orderUpdated", { detail }));
       if (typeof detail?.id === "number") applyUpdate(detail);
     });
+
+    // Pedidos de prueba borrados aquí, en otro dispositivo o desde Central
+    socket.on("orders_deleted", ({ ids }: { ids: number[] }) => {
+      if (!Array.isArray(ids)) return;
+      ids.forEach((id) => {
+        silenceOrder(id);
+        ordersRef.current?.delete(id);
+      });
+      publishCount();
+      window.dispatchEvent(new CustomEvent("ordersDeleted", { detail: { ids } }));
+    });
+
+    // Mesas creadas, ocupadas o cerradas en otro dispositivo
+    socket.on("tables_updated", () => window.dispatchEvent(new CustomEvent("tablesUpdated")));
 
     // Contrato C6: cambio de estado abierto/cerrado del negocio
     socket.on("business_status", (detail: { isOpen: boolean }) => {
@@ -332,7 +350,7 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
       hasConnectedOnceRef.current = false;
       emitSocketStatus(false);
     };
-  }, [applyUpdate, businessId, publishCount, raise, syncOrders]);
+  }, [applyUpdate, businessId, publishCount, raise, silenceOrder, syncOrders]);
 
   const handleUnlockAudio = async () => {
     const audio = audioRef.current;

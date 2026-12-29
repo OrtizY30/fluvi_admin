@@ -19,6 +19,7 @@ import HeaderTheme from "./HeaderTheme";
 import CartaSettings, { Segmented, type CartaConfig } from "./CartaSettings";
 import CartaSections from "./CartaSections";
 import CartaStatsCard from "./CartaStatsCard";
+import MenuSections, { type SectionStyle } from "./MenuSections";
 import { BookOpen, LayoutGrid } from "lucide-react";
 
 type ThemeProfileProps = {
@@ -156,6 +157,7 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
     cartaColumns: theme.cartaColumns ?? 1,
     cartaStyle: (["clasica", "moderna", "pizarra"].includes(theme.cartaStyle ?? "") ? theme.cartaStyle : "clasica") as CartaConfig["cartaStyle"],
   });
+  const [sectionStyle, setSectionStyle] = useState<SectionStyle>(theme.sectionStyle ?? "simple");
   // Vista que muestra el celular de la vista previa
   const [previewView, setPreviewView] = useState<"menu" | "carta">(
     theme.cartaEnabled && theme.defaultView === "carta" ? "carta" : "menu",
@@ -223,6 +225,15 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
     else setPreviewView("carta");
     startTransition(() => {
       dispatch(patch);
+    });
+  };
+
+  // Secciones del menú: se guarda al instante y la vista previa muestra el menú
+  const handleSectionStyle = (next: SectionStyle) => {
+    setSectionStyle(next);
+    setPreviewView("menu");
+    startTransition(() => {
+      dispatch({ sectionStyle: next });
     });
   };
 
@@ -296,6 +307,14 @@ export default function ThemeContainer({ theme }: ThemeProfileProps) {
               </p>
             )}
           </Card>
+
+          <MenuSections
+            value={sectionStyle}
+            color={formData.buttonBgColor || DEFAULT_THEME.buttonBgColor}
+            onChange={handleSectionStyle}
+            onSaved={() => { setPreviewView("menu"); setRefreshKey((k) => k + 1); }}
+            disabled={isPending}
+          />
 
           <CartaSettings value={carta} onChange={handleCarta} disabled={isPending} />
           {carta.cartaEnabled && (

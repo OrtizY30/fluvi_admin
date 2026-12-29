@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { CircleHelp } from "lucide-react";
 import { Logotipo } from "@/components/ui/fluvi";
 import { useHelpPanel } from "@/src/lib/help";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import MobileMenu from "./MobileMenu";
 import StoreStatusToggle from "./StoreStatusToggle";
 
@@ -27,8 +28,9 @@ export default function Header({
       <Link href="/admin" aria-label="Fluvi · Inicio" className="shrink-0">
         <Logotipo className="h-auto w-[72px]" />
       </Link>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center">
         {showToggle && <StoreStatusToggle initialIsOpen={initialIsOpen} compact />}
+        {canOperate && <NotificationBell className="size-11" />}
         <button
           type="button"
           onClick={() => openHelp()}

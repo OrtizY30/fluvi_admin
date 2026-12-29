@@ -18,11 +18,14 @@ import {
   ChefHat,
   Clock,
   Wallet,
+  ListChecks,
+  Trash2,
 } from "lucide-react";
 import {
   confirmOrder,
   updateOrderStatus,
   cancelOrder,
+  deleteOrders,
   getOrders,
   snoozeOrderAlert,
   updateOrderPayment,
@@ -33,6 +36,7 @@ import { toast } from "@/src/lib/toast";
 import { FluviToast } from "../ui/FluviToast";
 import OrderDetailsDrawer from "./OrderDetailsDrawer";
 import CancelOrderDialog from "./CancelOrderDialog";
+import DeleteOrdersDialog from "./DeleteOrdersDialog";
 import { getSocketConnected } from "../admin/SocketNotifier";
 import {
   Badge,
@@ -161,6 +165,7 @@ function OrderCard({
             {getOrderTicketLabel(order)}
           </h3>
           <Badge tone={status.tone}>{status.label}</Badge>
+          {order.tableName && <Badge tone="ink" dot={false}>{order.tableName}</Badge>}
           {payment && <Badge tone={payment.tone}>{payment.label}</Badge>}
         </div>
         <span className="shrink-0 text-xs font-semibold text-ink-secondary">
@@ -473,6 +478,47 @@ export default function OrderList({
 
   // Pedido sin pago confirmado que se intenta tomar
   const [unpaidOrderId, setUnpaidOrderId] = useState<number | null>(null);
+
+  // Borrar pedidos de prueba: null = sin modo selección
+  const [selection, setSelection] = useState<Set<number> | null>(null);
+  const [deleteIds, setDeleteIds] = useState<number[]>([]);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const removeOrders = useCallback((ids: number[]) => {
+    const gone = new Set(ids);
+    setOrders((prev) => prev.filter((o) => !gone.has(o.id)));
+    setSelection((prev) => prev && new Set([...prev].filter((id) => !gone.has(id))));
+    // El historial se corre hacia atrás: se vuelve a pedir desde antes para no saltarse pedidos.
+    setHistoryPage((page) => Math.max(0, page - Math.ceil(ids.length / 50)));
+  }, []);
+
+  useEffect(() => {
+    const onDeleted = (e: Event) => removeOrders((e as CustomEvent<{ ids: number[] }>).detail.ids);
+    window.addEventListener("ordersDeleted", onDeleted);
+    return () => window.removeEventListener("ordersDeleted", onDeleted);
+  }, [removeOrders]);
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      const res = await deleteOrders(deleteIds);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      const n = res.data.ids.length;
+      window.dispatchEvent(new CustomEvent("ordersDeleted", { detail: { ids: deleteIds } }));
+      res.data.ids.forEach((id) => window.dispatchEvent(new CustomEvent("orderSilenced", { detail: { id, status: "CANCELLED" } })));
+      toast.success(n === 1 ? "Pedido eliminado" : `${n} pedidos eliminados`);
+      if (selectedOrderId !== null && deleteIds.includes(selectedOrderId)) setDrawerOpen(false);
+      setDeleteIds([]);
+      setSelection(null);
+    } catch {
+      toast.error("No se pudieron eliminar los pedidos");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const selectedOrder =
     selectedOrderId !== null
@@ -1062,7 +1108,44 @@ export default function OrderList({
   const getGroupLabel = (dateStr: string) =>
     getGroupDateLabel(dateStr, businessTimezone, referenceDate);
 
-  const renderOrderCard = (order: Order) => (
+  const toggleSelected = (id: number) =>
+    setSelection((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const visibleIds = filteredOrders.map((o) => o.id);
+  // Solo cuenta lo que se está viendo: nada se borra por estar marcado en otra pestaña.
+  const chosenIds = selection ? visibleIds.filter((id) => selection.has(id)) : [];
+
+  const renderOrderCard = (order: Order) => {
+    if (!selection) return orderCard(order);
+    const checked = selection.has(order.id);
+    return (
+      <div key={order.id} className={cn("relative rounded-lg", checked && "ring-2 ring-brand-primary")}>
+        <div inert className="h-full [&>article]:h-full">{orderCard(order)}</div>
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={checked}
+          aria-label={`Seleccionar ${getOrderTicketLabel(order)}`}
+          onClick={() => toggleSelected(order.id)}
+          className={cn("absolute inset-0 cursor-pointer rounded-lg", checked ? "bg-brand-primary/5" : "bg-surface-page/40")}
+        >
+          <span
+            className={cn(
+              "absolute right-3 top-10 flex size-7 items-center justify-center rounded-full border-2",
+              checked ? "border-brand-primary bg-brand-primary text-white" : "border-line-strong bg-surface-card",
+            )}
+          >
+            {checked && <Check className="size-4" strokeWidth={3} />}
+          </span>
+        </button>
+      </div>
+    );
+  };
+
+  const orderCard = (order: Order) => (
     <OrderCard
       key={order.id}
       order={order}
@@ -1165,6 +1248,17 @@ export default function OrderList({
               </option>
             ))}
           </SelectField>
+        )}
+        {!selection && orders.length > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<ListChecks className="size-4" />}
+            onClick={() => setSelection(new Set())}
+            className="self-start md:self-center"
+          >
+            Eliminar pedidos de prueba
+          </Button>
         )}
         {socketLive && (
           <span className="hidden h-9 items-center gap-2 self-start rounded-full bg-success-soft px-3 text-xs font-bold text-success md:ml-auto md:inline-flex md:self-center">
@@ -1308,6 +1402,45 @@ export default function OrderList({
         </>
       )}
 
+      {/* Barra del modo selección */}
+      {selection && (
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-card p-3 shadow-overlay">
+          <p className="mr-auto text-sm font-bold text-ink">
+            {chosenIds.length === 0
+              ? "Toca los de prueba"
+              : `${chosenIds.length} ${chosenIds.length === 1 ? "seleccionado" : "seleccionados"}`}
+          </p>
+          <Button variant="ghost" size="sm" onClick={() => setSelection(null)}>
+            Salir
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={visibleIds.length === 0}
+            onClick={() => setSelection(new Set(chosenIds.length === visibleIds.length ? [] : visibleIds))}
+          >
+            {chosenIds.length > 0 && chosenIds.length === visibleIds.length ? "Ninguno" : "Todos"}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            icon={<Trash2 className="size-4" />}
+            disabled={chosenIds.length === 0}
+            onClick={() => setDeleteIds(chosenIds)}
+          >
+            Eliminar
+          </Button>
+        </div>
+      )}
+
+      <DeleteOrdersDialog
+        count={deleteIds.length}
+        total={money(orders.filter((o) => deleteIds.includes(o.id)).reduce((sum, o) => sum + o.total, 0))}
+        loading={isDeleting}
+        onClose={() => setDeleteIds([])}
+        onConfirm={() => void handleDelete()}
+      />
+
       {/* Drawer lateral del detalle del pedido */}
       <OrderDetailsDrawer
         open={drawerOpen}
@@ -1320,6 +1453,7 @@ export default function OrderList({
         onPayment={(action) => selectedOrder && handlePayment(selectedOrder.id, action)}
         handleUpdateStatus={handleUpdateStatus}
         onRequestCancel={(order) => setCancelTargetOrderId(order.id)}
+        onRequestDelete={(order) => setDeleteIds([order.id])}
       />
 
       {/* Aviso: pago por transferencia sin comprobante */}

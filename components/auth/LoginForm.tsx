@@ -9,7 +9,7 @@ import { Button, TextField } from "@/components/ui/fluvi";
 import PasswordField from "./PasswordField";
 import DeactivatedNotice from "./DeactivatedNotice";
 
-export default function LoginForm() {
+export default function LoginForm({ loginCode }: { loginCode?: string | null }) {
   const [state, dispatch, isPending] = useActionState(authenticate, {
     errors: [],
     data: {
@@ -24,6 +24,7 @@ export default function LoginForm() {
   return (
     <form action={dispatch} className="flex w-full flex-col gap-4" noValidate>
       {isDeactivated && <DeactivatedNotice />}
+      {loginCode && <input type="hidden" name="loginCode" value={loginCode} />}
       <TextField
         label="Correo"
         id="email"

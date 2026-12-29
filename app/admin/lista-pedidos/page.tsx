@@ -1,23 +1,7 @@
 import OrderList from "@/components/orders/OrderList";
 import { getOrders } from "@/actions/orders/order-actions";
 import { PageContainer } from "@/components/ui/fluvi";
-import getToken from "@/src/auth/token";
-import { API_URL } from "@/src/config/site";
-import { MethodsApiResponse, type MethodsApiResponseType } from "@/src/schemas";
-
-/** Datos de pago para el mensaje de "Pedir comprobante". Si fallan, el mensaje sale sin la cuenta. */
-async function getPaymentMethods(): Promise<MethodsApiResponseType> {
-  try {
-    const token = await getToken();
-    const res = await fetch(`${API_URL}/business/payment-method`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    return res.ok ? MethodsApiResponse.parse(await res.json()) : [];
-  } catch {
-    return [];
-  }
-}
+import { getPaymentMethods } from "@/src/data/payment-methods";
 
 export default async function OrderListPage() {
   const [result, paymentMethods] = await Promise.all([getOrders({ view: "active" }), getPaymentMethods()]);

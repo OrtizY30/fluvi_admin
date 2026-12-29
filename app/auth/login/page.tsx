@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import LoginForm from "@/components/auth/LoginForm";
+import LoginQr from "@/components/auth/LoginQr";
+import { parseLoginCode } from "@/src/lib/login-qr";
 import { supportWhatsappLink } from "@/src/config/site";
 import DeactivatedNotice from "@/components/auth/DeactivatedNotice";
 import AuthCard, { AuthNotice } from "@/components/auth/AuthCard";
@@ -24,13 +26,17 @@ export const metadata: Metadata = {
 export default async function loginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ expired?: string; reason?: string }>;
+  searchParams: Promise<{ expired?: string; reason?: string; codigo?: string }>;
 }) {
-  const { expired, reason } = await searchParams;
+  const { expired, reason, codigo } = await searchParams;
+  // Escaneó el QR de un computador sin tener la sesión abierta en este teléfono
+  const loginCode = parseLoginCode(codigo);
   const isExpired = expired === "1";
 
   const banner: { text: string; tone: "success" | "warning" } | null =
-    reason === "password-updated"
+    loginCode
+      ? { text: "Inicia sesión en este teléfono para aprobar el computador", tone: "warning" }
+    : reason === "password-updated"
       ? { text: "Contraseña actualizada, inicia sesión de nuevo", tone: "success" }
       : reason === "registered"
         ? { text: "Tu cuenta quedó creada, inicia sesión", tone: "success" }
@@ -46,6 +52,7 @@ export default async function loginPage({
     <AuthCard
       title="Bienvenido de nuevo"
       subtitle="Ingresa a tu panel para gestionar tu restaurante."
+      aside={loginCode ? undefined : <LoginQr />}
       footer={
         <>
           ¿Aún no tienes cuenta?{" "}
@@ -65,7 +72,7 @@ export default async function loginPage({
       ) : (
         banner && <AuthNotice tone={banner.tone}>{banner.text}</AuthNotice>
       )}
-      <LoginForm />
+      <LoginForm loginCode={loginCode} />
     </AuthCard>
   );
 }

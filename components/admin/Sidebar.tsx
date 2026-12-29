@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CircleHelp, PanelLeft } from "lucide-react";
 import { Isotipo, Logotipo, cn } from "@/components/ui/fluvi";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import BusinessCard from "./BusinessCard";
 import SidebarNav from "./SidebarNav";
 import UserMenu from "./UserMenu";
@@ -90,6 +91,7 @@ export default function Sidebar({
         <Link href="/admin" aria-label="Fluvi · Inicio" className="rounded-sm focus-visible:shadow-focus focus-visible:outline-none">
           {collapsed ? <Isotipo className="h-8" /> : <Logotipo className="h-auto w-[110px]" />}
         </Link>
+        {canOperate && <NotificationBell className={cn("size-8", !collapsed && "ml-auto mr-1")} />}
         <button
           type="button"
           onClick={toggle}

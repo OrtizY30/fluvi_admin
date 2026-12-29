@@ -2,9 +2,10 @@
 
 import { getApiErrorMessage, readJsonSafe } from "@/src/lib/api";
 import { LoginSchema } from "@/src/schemas";
-import { cookies } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { API_URL } from "@/src/config/site";
+import { parseLoginCode } from "@/src/lib/login-qr";
+import { setSessionCookie } from "@/src/auth/session-cookie";
 
 type ActionStateType = {
   errors: string[];
@@ -65,19 +66,10 @@ export async function authenticate(
       };
     }
 
-    const authCookies = await cookies();
+    await setSessionCookie(json);
 
-    authCookies.set({
-      name: "FLUVI_AUTH_TOKEN",
-      value: json,
-      httpOnly: true,
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30, // 30 días
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-    });
-
-    redirect("/admin/productos");
+    const loginCode = parseLoginCode(formData.get("loginCode"));
+    redirect(loginCode ? `/admin/vincular?codigo=${loginCode}` : "/admin/productos");
   } catch (error) {
     unstable_rethrow(error);
     return {
