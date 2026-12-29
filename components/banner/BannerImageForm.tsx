@@ -124,7 +124,7 @@ export default function BannerImageForm({
             <button
               type="button"
               onClick={() => open()}
-              className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-strong bg-surface-card px-6 py-10 text-center transition-colors hover:border-brand-primary hover:bg-brand-soft/40"
+              className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-strong bg-surface-card px-4 md:px-6 py-7 md:py-10 text-center transition-colors hover:border-brand-primary hover:bg-brand-soft/40"
             >
               <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand-primary">
                 <Upload className="size-5" strokeWidth={2} />

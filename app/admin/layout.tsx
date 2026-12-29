@@ -3,7 +3,6 @@ import { verifySession } from "@/src/auth/dal";
 import SetUserClient from "@/components/setUserClient";
 import { Metadata } from "next";
 import ToastNotification from "@/components/ui/ToastNotification";
-import BottomBar from "@/components/admin/BottomBar";
 import SocketNotifier from "@/components/admin/SocketNotifier";
 import Header from "@/components/admin/Header";
 import Link from "next/link";
@@ -36,6 +35,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: BRAND_ICON,
+    apple: "/apple-touch-icon.png",
   },
   twitter: {
     card: "summary_large_image",
@@ -97,21 +97,20 @@ export default async function RootLayout({
       <div className="flex w-full flex-1 overflow-hidden">
         <Sidebar initialIsOpen={initialIsOpen} canOperate={canOperate} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <Header initialIsOpen={initialIsOpen} />
+          <Header initialIsOpen={initialIsOpen} canOperate={canOperate} />
           <AccountStatusBanner
             isSuspended={business.isSuspended}
             suspendedReason={business.suspendedReason}
             subscriptionType={user.subscriptionType}
             subscriptionEnd={user.subscriptionEnd}
           />
-          <main className="custom-scroll flex-1 overflow-auto pb-16 md:pb-0">
+          <main className="custom-scroll flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-[env(safe-area-inset-bottom)]">
             {children}
           </main>
         </div>
-        <BottomBar initialIsOpen={initialIsOpen} canOperate={canOperate} />
       </div>
 
-      <ToastNotification withBottomBar withOrdersContainer />
+      <ToastNotification />
       {canOperate && <SocketNotifier businessId={business.id} />}
       {/* Ayuda contextual: guías del Centro de ayuda para la pantalla actual */}
       <HelpButton />

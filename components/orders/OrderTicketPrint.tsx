@@ -223,7 +223,7 @@ export default function OrderTicketPrint({
                   {item.quantity}x {productName}
                 </span>
                 <span style={{ whiteSpace: "nowrap", fontSize: "15px" }}>
-                  ${item.subtotal.toLocaleString()}
+                  ${item.subtotal.toLocaleString("es-CO")}
                 </span>
               </div>
 
@@ -321,7 +321,7 @@ export default function OrderTicketPrint({
           <span>
             DOMICILIO{order.deliveryDistanceKm != null ? ` (${order.deliveryDistanceKm.toLocaleString("es-CO")} km)` : ""}
           </span>
-          <span>${(order.deliveryFee ?? 0).toLocaleString()}</span>
+          <span>${(order.deliveryFee ?? 0).toLocaleString("es-CO")}</span>
         </div>
       )}
 
@@ -337,7 +337,7 @@ export default function OrderTicketPrint({
         }}
       >
         <span>TOTAL</span>
-        <span>${order.total.toLocaleString()}</span>
+        <span>${order.total.toLocaleString("es-CO")}</span>
       </div>
     </div>
   );

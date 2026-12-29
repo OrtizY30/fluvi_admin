@@ -106,7 +106,7 @@ export default function CategoryList({
       </SortableContext>
     </DndContext>
   ) : (
-    <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-line bg-surface-card px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-line bg-surface-card px-4 md:px-6 py-7 md:py-14 text-center">
       <span className="flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand-primary">
         <UtensilsCrossed className="size-6" strokeWidth={2} />
       </span>

@@ -8,7 +8,7 @@ const SUPPORT_WHATSAPP = supportWhatsappLink("Hola, deseo hablar con soporte!");
 
 export default function SoportePage() {
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto bg-surface-page pb-16 md:pb-0">
+    <div className="flex flex-1 flex-col overflow-y-auto bg-surface-page">
       <PageContainer>
         <PageHeader title="Centro de soporte" subtitle="Encuentra respuestas rápidas o habla con nuestro equipo." />
 

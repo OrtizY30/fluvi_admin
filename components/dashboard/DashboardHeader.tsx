@@ -44,9 +44,9 @@ export default function DashboardHeader({ name, branchLabel, menuUrl, initialIsO
     : null;
 
   return (
-    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-extrabold leading-9 text-ink md:text-[28px]">
+        <h1 className="text-xl font-extrabold leading-7 text-ink md:text-[28px] md:leading-9">
           {greeting}, {name}
         </h1>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-secondary">

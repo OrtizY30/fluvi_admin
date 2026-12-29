@@ -6,20 +6,15 @@ import { Receipt } from "lucide-react";
 import { Badge, Card } from "@/components/ui/fluvi";
 import { getOrders } from "@/actions/orders/order-actions";
 import type { Order } from "@/src/schemas";
+import { ORDER_STATUS_META, isActiveStatus } from "@/components/orders/order-status";
 import { formatMoney, formatTicket } from "./format";
 import { EmptyState, SectionError } from "./Skeletons";
 
 const MAX_ITEMS = 5;
-const ACTIVE = new Set<Order["status"]>(["PENDING", "CONFIRMED"]);
-
-const STATUS: Record<"PENDING" | "CONFIRMED", { label: string; tone: "warning" | "success" }> = {
-  PENDING: { label: "Pendiente", tone: "warning" },
-  CONFIRMED: { label: "Confirmado", tone: "success" },
-};
 
 function pickActive(orders: Order[]): Order[] {
   return orders
-    .filter((o) => ACTIVE.has(o.status))
+    .filter((o) => isActiveStatus(o.status))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
@@ -103,12 +98,12 @@ export default function LiveOrdersList({ initialOrders, country }: { initialOrde
       ) : (
         <ul className="-mx-2 flex flex-col">
           {visible.map((o) => {
-            const status = STATUS[o.status as "PENDING" | "CONFIRMED"];
+            const status = ORDER_STATUS_META[o.status];
             const where = o.address?.trim() || (o.branch?.name ? `Sede ${o.branch.name}` : "Sin dirección");
             return (
               <li key={o.id}>
                 <Link
-                  href="/admin/lista-pedidos"
+                  href={`/admin/lista-pedidos?pedido=${o.id}`}
                   className="flex items-center gap-3 rounded-sm px-2 py-2.5 transition-colors hover:bg-surface-muted"
                 >
                   <span className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-sm bg-surface-muted px-1.5 text-xs font-extrabold text-ink">
@@ -123,7 +118,7 @@ export default function LiveOrdersList({ initialOrders, country }: { initialOrde
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <span className="text-sm font-extrabold text-ink tabular-nums">{formatMoney(o.total, country)}</span>
-                    {status && <Badge tone={status.tone}>{status.label}</Badge>}
+                    <Badge tone={status.tone}>{status.label}</Badge>
                   </span>
                 </Link>
               </li>

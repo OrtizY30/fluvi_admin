@@ -45,7 +45,7 @@ export default function ModifiersGroupDrawer({ open, setOpen }: ModifiersGroupDr
       {loading && <p className="mb-3 text-sm text-ink-secondary">Cargando modificadores…</p>}
 
       {count === 0 ? (
-        <div className="rounded-lg border border-dashed border-line-strong bg-surface-card px-6 py-10 text-center">
+        <div className="rounded-lg border border-dashed border-line-strong bg-surface-card px-4 md:px-6 py-7 md:py-10 text-center">
           <p className="text-base font-bold text-ink">Aún no tienes modificadores</p>
           <p className="mt-1 text-sm text-ink-secondary">
             Crea un grupo, por ejemplo «Salsas» o «Adiciones», y agrégale opciones.

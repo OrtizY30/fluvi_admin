@@ -23,7 +23,7 @@ export default function ConfiguracionLayout({ children }: { children: React.Reac
   const active = TABS.find((t) => pathname.startsWith(t.href))?.key ?? "cuenta";
 
   return (
-    <div className="flex h-full flex-1 flex-col overflow-y-auto bg-surface-page pb-16 md:pb-0">
+    <div className="flex h-full flex-1 flex-col overflow-y-auto bg-surface-page">
       <PageContainer>
         <PageHeader
           breadcrumb={{ label: "Configuración" }}

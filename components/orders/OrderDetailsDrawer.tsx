@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Check,
   CheckSquare,
+  ChefHat,
   XCircle,
   ChevronDown,
   ChevronUp,
@@ -31,6 +32,8 @@ import {
   getSafeTimezone,
 } from "./order-utils";
 import { ORDER_STATUS_META } from "./order-status";
+import { awaitsPayment, paymentBadge } from "./order-payment";
+import ProofActions from "./ProofActions";
 
 type StockErrorInfo = {
   error: string;
@@ -46,6 +49,8 @@ type OrderDetailsDrawerProps = {
   handleConfirm: (id: number) => Promise<boolean>;
   handleUpdateStatus: (id: number, status: string) => Promise<boolean>;
   onRequestCancel: (order: Order) => void;
+  proofUrl: string | null;
+  onPayment: (action: "requested" | "paid" | "unpaid") => void;
 };
 
 type GroupedStockMovement = {
@@ -104,7 +109,7 @@ function getMovementTypeMeta(type: string): { label: string; tone: BadgeTone } {
   }
 }
 
-const money = (value: number) => `$${value.toLocaleString()}`;
+const money = (value: number) => `$${value.toLocaleString("es-CO")}`;
 const formatQty = (q: number) => (Number.isInteger(q) ? String(q) : q.toFixed(1));
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
@@ -163,6 +168,8 @@ export default function OrderDetailsDrawer({
   handleConfirm,
   handleUpdateStatus,
   onRequestCancel,
+  proofUrl,
+  onPayment,
 }: OrderDetailsDrawerProps) {
   const [showProfitability, setShowProfitability] = useState(false);
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
@@ -220,6 +227,9 @@ export default function OrderDetailsDrawer({
       ? {
           ...detailOrder,
           status: order.status,
+          preparingAt: order.preparingAt ?? detailOrder.preparingAt,
+          proofRequestedAt: order.proofRequestedAt,
+          paidAt: order.paidAt,
           cancelReason: order.cancelReason ?? detailOrder.cancelReason,
           confirmedAt: order.confirmedAt ?? detailOrder.confirmedAt,
           deliveredAt: order.deliveredAt ?? detailOrder.deliveredAt,
@@ -228,7 +238,7 @@ export default function OrderDetailsDrawer({
       : order;
 
   const isConfirmedOrDelivered =
-    displayOrder.status === "CONFIRMED" || displayOrder.status === "DELIVERED";
+    displayOrder.status === "CONFIRMED" || displayOrder.status === "PREPARING" || displayOrder.status === "DELIVERED";
 
   const stockMovements = Array.isArray(displayOrder.stockMovements)
     ? displayOrder.stockMovements
@@ -317,6 +327,7 @@ export default function OrderDetailsDrawer({
   };
 
   const status = ORDER_STATUS_META[displayOrder.status];
+  const payment = paymentBadge(displayOrder);
   const subtitle = [
     displayOrder.ticketNumber ? `Ref: #${displayOrder.id}` : null,
     formatTimeInTimezone(displayOrder.createdAt, businessTimezone),
@@ -329,7 +340,7 @@ export default function OrderDetailsDrawer({
 
   const footer = (
     <>
-      <Button variant="ghost" onClick={onClose}>
+      <Button variant="ghost" onClick={onClose} className="max-md:hidden">
         Cerrar
       </Button>
       <div className="ml-auto flex flex-wrap justify-end gap-2.5">
@@ -350,12 +361,12 @@ export default function OrderDetailsDrawer({
               }}
               loading={isLoading}
             >
-              {isLoading ? "Aplicando..." : "Confirmar"}
+              {isLoading ? "Aplicando..." : "Tomar pedido"}
             </Button>
           </>
         )}
 
-        {displayOrder.status === "CONFIRMED" && (
+        {(displayOrder.status === "CONFIRMED" || displayOrder.status === "PREPARING") && (
           <>
             <Button
               variant="secondary"
@@ -365,14 +376,17 @@ export default function OrderDetailsDrawer({
               Cancelar
             </Button>
             <Button
-              icon={<CheckSquare className="size-4" />}
+              icon={displayOrder.status === "CONFIRMED" ? <ChefHat className="size-4" /> : <CheckSquare className="size-4" />}
               onClick={async () => {
-                const ok = await handleUpdateStatus(displayOrder.id, "DELIVERED");
+                const ok = await handleUpdateStatus(
+                  displayOrder.id,
+                  displayOrder.status === "CONFIRMED" ? "PREPARING" : "DELIVERED"
+                );
                 if (ok) onClose();
               }}
               loading={isLoading}
             >
-              {isLoading ? "Aplicando..." : "Entregar"}
+              {isLoading ? "Aplicando..." : displayOrder.status === "CONFIRMED" ? "Pasar a cocina" : "Entregar"}
             </Button>
           </>
         )}
@@ -442,6 +456,31 @@ export default function OrderDetailsDrawer({
             </div>
           )}
 
+          {/* Pago por transferencia: pedir comprobante o marcar como pagado */}
+          {(awaitsPayment(displayOrder) || displayOrder.paidAt) && (
+            <Card>
+              <div className="flex flex-col gap-3">
+                <div className="flex min-h-9 items-center justify-between gap-2">
+                  {payment && <Badge tone={payment.tone}>{payment.label}</Badge>}
+                  {displayOrder.paidAt && displayOrder.status !== "CANCELLED" && (
+                    <Button variant="ghost" size="sm" disabled={isLoading} onClick={() => onPayment("unpaid")}>
+                      Deshacer
+                    </Button>
+                  )}
+                </div>
+                {awaitsPayment(displayOrder) && (
+                  <ProofActions
+                    url={proofUrl}
+                    requested={Boolean(displayOrder.proofRequestedAt)}
+                    disabled={isLoading}
+                    onRequested={() => onPayment("requested")}
+                    onPaid={() => onPayment("paid")}
+                  />
+                )}
+              </div>
+            </Card>
+          )}
+
           {/* Datos del cliente */}
           <Card title="Datos del cliente">
             <div className="divide-y divide-line">
@@ -484,8 +523,13 @@ export default function OrderDetailsDrawer({
               </InfoCell>
               <InfoCell label="Estado">{status.label}</InfoCell>
               {displayOrder.confirmedAt && (
-                <InfoCell label="Confirmado">
+                <InfoCell label="Tomado">
                   {formatDateTimeInTimezone(displayOrder.confirmedAt, businessTimezone)}
+                </InfoCell>
+              )}
+              {displayOrder.preparingAt && (
+                <InfoCell label="En cocina">
+                  {formatDateTimeInTimezone(displayOrder.preparingAt, businessTimezone)}
                 </InfoCell>
               )}
               {displayOrder.deliveredAt && (

@@ -91,6 +91,24 @@ body {
   @apply rounded-full bg-surface-muted p-2 text-ink-secondary;
 }
 
+/* iOS acerca la página al tocar un campo con letra menor a 16px y se queda así: en pantallas
+   táctiles todos los campos van a 16px, sin importar la clase de tamaño que tengan. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+button,
+a,
+[role="tab"] {
+  touch-action: manipulation;
+}
+
 /* Ocultar scrollbars */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
@@ -156,18 +174,17 @@ body {
   font-family: inherit;
   cursor: pointer;
 }
-@media (max-width: 767px) {
-  /* Por encima de la barra inferior del panel (h-16 + área segura). */
-  .fluvi-toasts--bottombar {
-    --toastify-toast-bottom: calc(4rem + env(safe-area-inset-bottom) + 12px);
-  }
-}
 @media only screen and (max-width: 480px) {
   .fluvi-toasts.Toastify__toast-container--bottom-center {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: auto;
+    /* Por encima del pie con botones de los paneles; toastify lo pega al borde en celular. */
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    width: max-content;
     padding: 0;
+  }
+  .fluvi-toasts .fluvi-toast {
+    border-radius: 999px;
   }
 }

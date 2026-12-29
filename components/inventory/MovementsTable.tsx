@@ -44,7 +44,7 @@ export default function MovementsTable({
 
   if (movements.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line-strong px-6 py-12 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line-strong px-4 md:px-6 py-7 md:py-12 text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
           <CalendarClock className="size-6" />
         </span>
@@ -56,8 +56,39 @@ export default function MovementsTable({
   const u = unitShort(unit);
 
   return (
+    <>
+    {/* Celular: lista en vez de tabla con desplazamiento lateral */}
+    <ul
+      className="divide-y divide-line overflow-y-auto border-y border-line md:hidden"
+      style={maxHeight ? { maxHeight } : undefined}
+    >
+      {movements.map((m, idx) => {
+        const meta = getMovementMeta(m.type);
+        return (
+          <li key={m.id ?? idx} className="flex items-start justify-between gap-3 py-2.5">
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary">
+                <Badge tone={meta.tone}>{meta.label}</Badge>
+                {new Date(m.createdAt).toLocaleString("es-CO", {
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </p>
+              {m.reason && <p className="mt-1 break-words text-xs text-ink-secondary">{m.reason}</p>}
+            </div>
+            <span className={cn("shrink-0 text-sm font-extrabold", signColor[meta.tone] ?? "text-ink")}>
+              {meta.sign}
+              {formatQty(Math.abs(m.quantity))}
+              {u ? ` ${u}` : ""}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
     <div
-      className="overflow-auto rounded-lg border border-line"
+      className="hidden overflow-auto rounded-lg border border-line md:block"
       style={maxHeight ? { maxHeight } : undefined}
     >
       <table className="w-full min-w-[560px] border-collapse text-sm">
@@ -105,5 +136,6 @@ export default function MovementsTable({
         </tbody>
       </table>
     </div>
+    </>
   );
 }

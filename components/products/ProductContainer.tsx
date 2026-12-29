@@ -152,7 +152,7 @@ export default function ProductContainer({ categories }: { categories: Category[
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-3">
           {filtering && visibleCategories.length === 0 ? (
-            <div className="rounded-lg border border-line bg-surface-card px-6 py-12 text-center">
+            <div className="rounded-lg border border-line bg-surface-card px-4 md:px-6 py-7 md:py-12 text-center">
               <p className="text-base font-bold text-ink">No encontramos productos con ese filtro</p>
               <p className="mt-1 text-sm text-ink-secondary">
                 Prueba con otra búsqueda o vuelve a &quot;Todos&quot;.

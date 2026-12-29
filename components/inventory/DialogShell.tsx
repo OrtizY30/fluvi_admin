@@ -63,7 +63,7 @@ export default function DialogShell({
         backdrop: { sx: { backgroundColor: "rgb(30 27 26 / 0.4)" } },
       }}
     >
-      <div className="flex flex-col gap-5 p-6">
+      <div className="flex flex-col gap-4 p-4 md:gap-5 md:p-6">
         <header className="flex items-start gap-4">
           {icon && (
             <span
@@ -85,7 +85,7 @@ export default function DialogShell({
               onClick={onClose}
               disabled={disableClose}
               aria-label="Cerrar"
-              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-secondary hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex -mr-1 -mt-1 size-11 shrink-0 md:size-8 cursor-pointer items-center justify-center rounded-full text-ink-secondary hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
               <X className="size-4" />
             </button>

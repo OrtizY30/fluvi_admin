@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
-import { Order } from "@/src/schemas";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { MethodsApiResponseType, Order } from "@/src/schemas";
 import {
   Check,
   AlertTriangle,
@@ -14,12 +15,17 @@ import {
   Search,
   ClipboardList,
   Eye,
+  ChefHat,
+  Clock,
+  Wallet,
 } from "lucide-react";
 import {
   confirmOrder,
   updateOrderStatus,
   cancelOrder,
   getOrders,
+  snoozeOrderAlert,
+  updateOrderPayment,
   MissingStockItem,
 } from "@/actions/orders/order-actions";
 import { useBusinessStore } from "@/store/useBusinessStore";
@@ -47,12 +53,18 @@ import {
   getOrderTicketLabel,
   getSafeTimezone,
 } from "./order-utils";
-import { ORDER_STATUS_META } from "./order-status";
+import { ORDER_STATUS_META, isActiveStatus, isLate } from "./order-status";
+import { awaitsPayment, paymentBadge, proofWhatsappUrl } from "./order-payment";
+import ProofActions from "./ProofActions";
+import DialogShell from "@/components/inventory/DialogShell";
+import PushSettings from "@/components/notifications/PushSettings";
+import { useUserStore } from "@/store/useUserStore";
 
 type OrderTab =
   | "ACTIVE"
   | "PENDING"
   | "CONFIRMED"
+  | "PREPARING"
   | "DELIVERED"
   | "CANCELLED"
   | "HISTORY";
@@ -65,6 +77,7 @@ type StockErrorInfo = {
 type OrderListProps = {
   initialOrders: Order[];
   initialError?: string | null;
+  paymentMethods?: MethodsApiResponseType;
 };
 
 function formatElapsedText(diffMinutes: number): string {
@@ -89,7 +102,7 @@ function getInitials(name?: string | null): string {
     .join("");
 }
 
-const money = (value: number) => `$${value.toLocaleString()}`;
+const money = (value: number) => `$${value.toLocaleString("es-CO")}`;
 
 // Tarjeta individual de Pedido alimentada por el reloj compartido de OrderList
 function OrderCard({
@@ -103,6 +116,9 @@ function OrderCard({
   handleUpdateStatus,
   onRequestCancel,
   onSelect,
+  proofUrl,
+  onPayment,
+  onSnooze,
 }: {
   order: Order;
   now: number | null;
@@ -114,55 +130,28 @@ function OrderCard({
   handleUpdateStatus: (id: number, status: string) => void;
   onRequestCancel: () => void;
   onSelect: () => void;
+  proofUrl: string | null;
+  onPayment: (action: "requested" | "paid" | "unpaid") => void;
+  onSnooze: () => void;
 }) {
-  const isActiveStatus =
-    order.status === "PENDING" || order.status === "CONFIRMED";
+  const active = isActiveStatus(order.status);
   const status = ORDER_STATUS_META[order.status];
+  const payment = paymentBadge(order);
 
-  // SLA de CONFIRMED medido desde confirmedAt (fallback createdAt)
-  const slaReferenceDate =
-    order.status === "CONFIRMED" && order.confirmedAt
-      ? order.confirmedAt
-      : order.createdAt;
-  const slaReferenceMs = new Date(slaReferenceDate).getTime();
-  const diffMinutes =
-    now !== null && Number.isFinite(slaReferenceMs)
-      ? Math.max(0, Math.floor((now - slaReferenceMs) / 60000))
-      : 0;
-  const elapsedText = now !== null ? formatElapsedText(diffMinutes) : "";
-
-  const slaLevel: "ok" | "warning" | "critical" =
-    diffMinutes >= 15 ? "critical" : diffMinutes >= 10 ? "warning" : "ok";
-  const isCritical = isActiveStatus && now !== null && slaLevel === "critical";
-
-  const slaText =
-    slaLevel === "ok"
-      ? order.status === "PENDING"
-        ? `Recibido recientemente (${elapsedText})`
-        : `En preparación (${elapsedText})`
-      : slaLevel === "warning"
-        ? order.status === "PENDING"
-          ? `Demorado: Sin confirmar (${elapsedText})`
-          : `Demorado: En cocina (${elapsedText})`
-        : order.status === "PENDING"
-          ? `¡Crítico: Espera excedida! (${elapsedText})`
-          : `¡Crítico: Tiempo en cocina excedido! (${elapsedText})`;
-
-  const slaTone = {
-    ok: { text: "text-success", bar: "bg-success" },
-    warning: { text: "text-warning", bar: "bg-warning" },
-    critical: { text: "text-danger", bar: "bg-danger" },
-  }[slaLevel];
-  // Barra llena a los 20 min (el umbral crítico es 15)
-  const slaPercent = Math.min(100, Math.max(6, (diffMinutes / 20) * 100));
+  // Espera total del cliente: desde que entró el pedido hasta que se entrega
+  const createdMs = new Date(order.createdAt).getTime();
+  const waitMinutes =
+    now !== null && Number.isFinite(createdMs) ? Math.max(0, Math.floor((now - createdMs) / 60000)) : 0;
+  const late = now !== null && isLate(order, now);
+  const waitTone = waitMinutes >= 15 ? "text-danger" : waitMinutes >= 10 ? "text-warning" : "text-ink-secondary";
 
   const itemsCount = order.items.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
     <article
       className={cn(
-        "flex flex-col gap-4 rounded-lg bg-surface-card p-5 transition-shadow hover:shadow-card",
-        isCritical ? "border-[1.5px] border-danger" : "border border-line",
+        "flex flex-col gap-2.5 rounded-lg bg-surface-card p-3 transition-shadow hover:shadow-card md:gap-3.5 md:p-4",
+        late ? "border-[1.5px] border-danger" : "border border-line",
       )}
     >
       {/* Encabezado */}
@@ -172,31 +161,32 @@ function OrderCard({
             {getOrderTicketLabel(order)}
           </h3>
           <Badge tone={status.tone}>{status.label}</Badge>
+          {payment && <Badge tone={payment.tone}>{payment.label}</Badge>}
         </div>
         <span className="shrink-0 text-xs font-semibold text-ink-secondary">
           {formatTimeInTimezone(order.createdAt, timezone)}
         </span>
       </header>
 
-      {/* Tiempo de espera (aplica a PENDING y CONFIRMED) */}
-      {isActiveStatus && now !== null && (
-        <div className="flex flex-col gap-1.5">
-          <span className={cn("flex items-center gap-1.5 text-xs font-bold", slaTone.text)}>
-            {slaLevel !== "ok" && <AlertTriangle className="size-3.5 shrink-0" />}
-            {slaText}
+      {/* Tiempo de espera */}
+      {active && now !== null && (
+        <div className="flex min-h-5 items-center justify-between gap-2">
+          <span className={cn("flex items-center gap-1.5 text-xs font-bold", waitTone)}>
+            {late ? <AlertTriangle className="size-3.5 shrink-0" /> : <Clock className="size-3.5 shrink-0" />}
+            {formatElapsedText(waitMinutes)}
+            {late && " · dale prioridad"}
           </span>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-            <div
-              className={cn("h-full rounded-full transition-all", slaTone.bar)}
-              style={{ width: `${slaPercent}%` }}
-            />
-          </div>
+          {late && (
+            <Button variant="ghost" size="sm" onClick={onSnooze} disabled={isLoading}>
+              Posponer 5 min
+            </Button>
+          )}
         </div>
       )}
 
       {/* Cliente */}
       <div className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-extrabold text-brand-primary">
+        <span className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-extrabold text-brand-primary md:flex">
           {getInitials(order.customerName)}
         </span>
         <div className="min-w-0 flex-1">
@@ -218,7 +208,7 @@ function OrderCard({
 
       {/* Ítems del pedido visibles directamente en la tarjeta para cocina */}
       {order.items.length > 0 && (
-        <ul className="flex flex-col gap-2 border-t border-line pt-3">
+        <ul className="flex flex-col gap-1.5 border-t border-line pt-2.5">
           {order.items.map((item, idx) => {
             const productName = getOrderItemProductName(item);
             const variantName = getOrderItemVariantName(item);
@@ -304,7 +294,7 @@ function OrderCard({
       )}
 
       {/* Pie: resumen + total */}
-      <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3">
+      <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-2.5">
         <div className="min-w-0">
           <p className="truncate text-xs text-ink-secondary">
             {itemsCount} {itemsCount === 1 ? "producto" : "productos"}
@@ -322,46 +312,48 @@ function OrderCard({
         </Button>
       </div>
 
-      {isActiveStatus && (
-        <div className="grid grid-cols-2 gap-2.5">
+      {awaitsPayment(order) && (
+        <ProofActions
+          url={proofUrl}
+          requested={Boolean(order.proofRequestedAt)}
+          disabled={isLoading}
+          onRequested={() => onPayment("requested")}
+          onPaid={() => onPayment("paid")}
+        />
+      )}
+
+      {active && (
+        <div className="grid grid-cols-[1fr_1.6fr] gap-2">
+          <Button variant="secondary" fullWidth onClick={onRequestCancel} disabled={isLoading}>
+            {order.status === "PENDING" ? "Rechazar" : "Cancelar"}
+          </Button>
           {order.status === "PENDING" ? (
-            <>
-              <Button
-                variant="secondary"
-                fullWidth
-                onClick={onRequestCancel}
-                disabled={isLoading}
-              >
-                Rechazar
-              </Button>
-              <Button
-                fullWidth
-                icon={<Check className="size-4" />}
-                onClick={() => handleConfirm(order.id)}
-                loading={isLoading}
-              >
-                {isLoading ? "Confirmando..." : "Confirmar"}
-              </Button>
-            </>
+            <Button
+              fullWidth
+              icon={<Check className="size-4" />}
+              onClick={() => handleConfirm(order.id)}
+              loading={isLoading}
+            >
+              Tomar pedido
+            </Button>
+          ) : order.status === "CONFIRMED" ? (
+            <Button
+              fullWidth
+              icon={<ChefHat className="size-4" />}
+              onClick={() => handleUpdateStatus(order.id, "PREPARING")}
+              loading={isLoading}
+            >
+              Pasar a cocina
+            </Button>
           ) : (
-            <>
-              <Button
-                variant="secondary"
-                fullWidth
-                onClick={onRequestCancel}
-                disabled={isLoading}
-              >
-                Cancelar
-              </Button>
-              <Button
-                fullWidth
-                icon={<CheckSquare className="size-4" />}
-                onClick={() => handleUpdateStatus(order.id, "DELIVERED")}
-                loading={isLoading}
-              >
-                {isLoading ? "Actualizando..." : "Entregar"}
-              </Button>
-            </>
+            <Button
+              fullWidth
+              icon={<CheckSquare className="size-4" />}
+              onClick={() => handleUpdateStatus(order.id, "DELIVERED")}
+              loading={isLoading}
+            >
+              Entregar
+            </Button>
           )}
         </div>
       )}
@@ -383,7 +375,7 @@ function StateBox({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-card px-6 py-16 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-card px-4 py-10 text-center md:px-6 md:py-16">
       <span
         className={cn(
           "flex size-12 items-center justify-center rounded-full",
@@ -434,6 +426,7 @@ function InlineError({
 export default function OrderList({
   initialOrders,
   initialError = null,
+  paymentMethods = [],
 }: OrderListProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [loadError, setLoadError] = useState<string | null>(initialError);
@@ -464,6 +457,22 @@ export default function OrderList({
     (state) => state.business?.timezone
   );
   const businessTimezone = getSafeTimezone(rawBusinessTimezone);
+  const businessName = useBusinessStore((state) => state.business?.name);
+  const country = useUserStore((state) => state.user?.country);
+
+  // ?pedido=ID (aviso, notificación o inicio): abre el detalle y limpia la dirección
+  const router = useRouter();
+  const linkedOrderId = Number(useSearchParams().get("pedido")) || null;
+  useEffect(() => {
+    if (!linkedOrderId) return;
+    setSelectedOrderId(linkedOrderId);
+    setDrawerOpen(true);
+    window.dispatchEvent(new CustomEvent("orderSilenced", { detail: { id: linkedOrderId } }));
+    router.replace("/admin/lista-pedidos", { scroll: false });
+  }, [linkedOrderId, router]);
+
+  // Pedido sin pago confirmado que se intenta tomar
+  const [unpaidOrderId, setUnpaidOrderId] = useState<number | null>(null);
 
   const selectedOrder =
     selectedOrderId !== null
@@ -640,7 +649,7 @@ export default function OrderList({
           confirmedAt?: string | null;
           deliveredAt?: string | null;
           cancelledAt?: string | null;
-        }>
+        } & Partial<Order>>
       ).detail;
       if (!detail || typeof detail.id !== "number" || !detail.status) return;
       setOrders((prev) =>
@@ -648,6 +657,7 @@ export default function OrderList({
           if (o.id !== detail.id) return o;
           return {
             ...o,
+            ...detail,
             status: detail.status,
             cancelReason:
               detail.cancelReason !== undefined
@@ -767,7 +777,7 @@ export default function OrderList({
       toast.success(
         <FluviToast
           type="success"
-          msg="Pedido confirmado e inventario actualizado"
+          msg="Pedido tomado e inventario actualizado"
         />
       );
       setOrders((prev) =>
@@ -784,12 +794,50 @@ export default function OrderList({
       );
       return true;
     } catch {
-      toast.error(<FluviToast type="error" msg="Error al confirmar pedido" />);
+      toast.error(<FluviToast type="error" msg="Error al tomar el pedido" />);
       return false;
     } finally {
       removeLoadingId(orderId);
     }
   };
+
+  // Con transferencia sin comprobante se puede tomar igual, pero primero se advierte
+  const requestConfirm = async (orderId: number): Promise<boolean> => {
+    const order = orders.find((o) => o.id === orderId);
+    if (order && awaitsPayment(order)) {
+      setUnpaidOrderId(orderId);
+      return false;
+    }
+    return handleConfirm(orderId);
+  };
+
+  const applyPatch = async (orderId: number, request: ReturnType<typeof snoozeOrderAlert>, success?: string) => {
+    addLoadingId(orderId);
+    try {
+      const res = await request;
+      if ("error" in res) {
+        toast.error(res.error);
+        return;
+      }
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...res.patch } : o)));
+      window.dispatchEvent(new CustomEvent("orderSilenced", { detail: { id: orderId } }));
+      if (success) toast.success(success);
+    } finally {
+      removeLoadingId(orderId);
+    }
+  };
+
+  const handlePayment = (orderId: number, action: "requested" | "paid" | "unpaid") =>
+    void applyPatch(
+      orderId,
+      updateOrderPayment(orderId, action),
+      action === "paid" ? "Marcado como pagado" : action === "unpaid" ? "Pago pendiente de nuevo" : undefined
+    );
+
+  const proofUrlFor = (order: Order) =>
+    awaitsPayment(order) ? proofWhatsappUrl(order, paymentMethods, { name: businessName, country }) : null;
+
+  const unpaidOrder = unpaidOrderId !== null ? (orders.find((o) => o.id === unpaidOrderId) ?? null) : null;
 
   const handleUpdateStatus = async (
     orderId: number,
@@ -809,7 +857,7 @@ export default function OrderList({
           : undefined;
 
       toast.success(
-        <FluviToast type="success" msg="Estado actualizado exitosamente" />
+        <FluviToast type="success" msg={status === "PREPARING" ? "Pedido en cocina" : "Pedido entregado"} />
       );
       setOrders((prev) =>
         prev.map((o) =>
@@ -817,6 +865,8 @@ export default function OrderList({
             ? {
                 ...o,
                 status: status as Order["status"],
+                preparingAt: res.preparingAt ?? o.preparingAt,
+                alertSnoozedUntil: res.alertSnoozedUntil ?? o.alertSnoozedUntil,
                 deliveredAt:
                   status === "DELIVERED"
                     ? (serverDeliveredAt ?? new Date().toISOString())
@@ -891,7 +941,7 @@ export default function OrderList({
         <FluviToast
           type="success"
           msg={
-            previousStatus === "CONFIRMED"
+            previousStatus !== "PENDING"
               ? "Pedido cancelado e inventario restaurado"
               : "Pedido rechazado exitosamente"
           }
@@ -962,24 +1012,24 @@ export default function OrderList({
     return haystack.includes(normalizedSearch.replace(/^#/, ""));
   };
 
-  const activeCount = scopedOrders.filter(
-    (o) => o.status === "PENDING" || o.status === "CONFIRMED"
-  ).length;
+  const activeCount = scopedOrders.filter((o) => isActiveStatus(o.status)).length;
 
   // Filtrado según pestaña seleccionada (las de estado filtran sobre lo cargado)
   const filteredOrders = scopedOrders.filter((order) => {
     if (!matchesSearch(order)) return false;
     if (activeTab === "ACTIVE") {
-      return order.status === "PENDING" || order.status === "CONFIRMED";
+      return isActiveStatus(order.status);
     }
     if (activeTab === "HISTORY") return true;
     return order.status === activeTab;
   });
 
-  // Para "Activos", orden FIFO estricto (más antiguo → más reciente)
+  // "Activos": primero los que llevan demasiada espera, luego del más antiguo al más reciente
   const activeOrdersFifo =
     activeTab === "ACTIVE"
       ? [...filteredOrders].sort((a, b) => {
+          const lateDiff = now !== null ? Number(isLate(b, now)) - Number(isLate(a, now)) : 0;
+          if (lateDiff !== 0) return lateDiff;
           const diff =
             new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
           return diff !== 0 ? diff : a.id - b.id;
@@ -1028,8 +1078,11 @@ export default function OrderList({
           return next;
         })
       }
-      handleConfirm={handleConfirm}
+      handleConfirm={(id) => void requestConfirm(id)}
       handleUpdateStatus={handleUpdateStatus}
+      proofUrl={proofUrlFor(order)}
+      onPayment={(action) => handlePayment(order.id, action)}
+      onSnooze={() => void applyPatch(order.id, snoozeOrderAlert(order.id), "Te avisamos en 5 min")}
       onRequestCancel={() => setCancelTargetOrderId(order.id)}
       onSelect={() => handleSelectOrder(order)}
     />
@@ -1039,13 +1092,18 @@ export default function OrderList({
     { key: "ACTIVE", label: "Activos", count: activeCount },
     {
       key: "PENDING",
-      label: "Pendientes",
+      label: "Nuevos",
       count: scopedOrders.filter((o) => o.status === "PENDING").length,
     },
     {
       key: "CONFIRMED",
-      label: "En cocina",
+      label: "Tomados",
       count: scopedOrders.filter((o) => o.status === "CONFIRMED").length,
+    },
+    {
+      key: "PREPARING",
+      label: "En cocina",
+      count: scopedOrders.filter((o) => o.status === "PREPARING").length,
     },
     {
       key: "DELIVERED",
@@ -1065,25 +1123,15 @@ export default function OrderList({
     },
   ];
 
-  const gridClass = "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3";
+  const gridClass = "grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3";
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3 md:gap-5">
       <PageHeader
         title="Listado de pedidos"
         breadcrumb={{ label: "Pedidos" }}
-        subtitle="Cola de cocina en tiempo real · los más antiguos primero"
-        actions={
-          activeTab !== "HISTORY" ? (
-            <Button
-              variant="secondary"
-              icon={<History className="size-4" />}
-              onClick={() => handleSelectTab("HISTORY")}
-            >
-              Historial
-            </Button>
-          ) : undefined
-        }
+        subtitle="Los que más esperan van primero"
+        actions={<PushSettings />}
       />
 
       {/* Pestañas con contadores */}
@@ -1119,7 +1167,7 @@ export default function OrderList({
           </SelectField>
         )}
         {socketLive && (
-          <span className="inline-flex h-9 items-center gap-2 self-start rounded-full bg-success-soft px-3 text-xs font-bold text-success md:ml-auto md:self-center">
+          <span className="hidden h-9 items-center gap-2 self-start rounded-full bg-success-soft px-3 text-xs font-bold text-success md:ml-auto md:inline-flex md:self-center">
             <span className="size-2 animate-pulse rounded-full bg-success" />
             Recibiendo pedidos en vivo
           </span>
@@ -1267,10 +1315,54 @@ export default function OrderList({
         order={selectedOrder}
         isLoading={selectedOrder ? loadingIds.has(selectedOrder.id) : false}
         stockError={selectedOrder ? (stockErrors[selectedOrder.id] ?? null) : null}
-        handleConfirm={handleConfirm}
+        handleConfirm={requestConfirm}
+        proofUrl={selectedOrder ? proofUrlFor(selectedOrder) : null}
+        onPayment={(action) => selectedOrder && handlePayment(selectedOrder.id, action)}
         handleUpdateStatus={handleUpdateStatus}
         onRequestCancel={(order) => setCancelTargetOrderId(order.id)}
       />
+
+      {/* Aviso: pago por transferencia sin comprobante */}
+      <DialogShell
+        open={unpaidOrder !== null}
+        onClose={() => setUnpaidOrderId(null)}
+        icon={<Wallet className="size-5" />}
+        iconTone="warning"
+        title="Este pedido aún no está pagado"
+        description={
+          unpaidOrder
+            ? `El cliente eligió ${unpaidOrder.paymentMethod} y falta el comprobante de ${money(unpaidOrder.total)}.`
+            : undefined
+        }
+        footer={
+          unpaidOrder && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setUnpaidOrderId(null);
+                void handleConfirm(unpaidOrder.id);
+              }}
+            >
+              Tomar sin pago
+            </Button>
+          )
+        }
+      >
+        {unpaidOrder && (
+          <ProofActions
+            url={proofUrlFor(unpaidOrder)}
+            requested={Boolean(unpaidOrder.proofRequestedAt)}
+            onRequested={() => {
+              setUnpaidOrderId(null);
+              handlePayment(unpaidOrder.id, "requested");
+            }}
+            onPaid={() => {
+              setUnpaidOrderId(null);
+              handlePayment(unpaidOrder.id, "paid");
+            }}
+          />
+        )}
+      </DialogShell>
 
       {/* Diálogo para rechazar / cancelar con motivo opcional */}
       <CancelOrderDialog

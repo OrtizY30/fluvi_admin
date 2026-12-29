@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   icons: {
     icon: BRAND_ICON,
+    apple: "/apple-touch-icon.png",
   },
   title: "Fluvi - Panel de Administración",
   description:

@@ -23,7 +23,7 @@ export default function HoraryModal({ open, setOpen }: HoraryModalProps) {
       }}
     >
       <div className="w-full md:w-xl">
-        <header className="flex items-center justify-between border-b border-line px-6 py-4">
+        <header className="flex items-center justify-between border-b border-line px-4 md:px-6 py-4">
           <h2 id="horary-dialog-title" className="text-lg font-extrabold text-ink">
             Horario de atención
           </h2>
@@ -35,10 +35,10 @@ export default function HoraryModal({ open, setOpen }: HoraryModalProps) {
             <X className="size-5" />
           </button>
         </header>
-        <p className="px-6 pt-4 text-xs text-ink-secondary">
+        <p className="px-4 md:px-6 pt-4 text-xs text-ink-secondary">
           Usa el interruptor para marcar un día como cerrado.
         </p>
-        <div className="flex flex-col px-6 pb-4">
+        <div className="flex flex-col px-4 md:px-6 pb-4">
           {horaries.map((horary) => (
             <HoraryForm key={horary.id} horary={horary} />
           ))}

@@ -422,10 +422,15 @@ export const OrderSchema = z.object({
   notes: z.string().nullable().optional(),
   paymentMethod: z.string().nullable().optional(),
   cancelReason: z.string().nullable().optional(),
+  paymentType: z.string().nullable().optional(),
+  proofRequestedAt: z.string().nullable().optional(),
+  paidAt: z.string().nullable().optional(),
+  alertSnoozedUntil: z.string().nullable().optional(),
   confirmedAt: z.string().nullable().optional(),
+  preparingAt: z.string().nullable().optional(),
   deliveredAt: z.string().nullable().optional(),
   cancelledAt: z.string().nullable().optional(),
-  status: z.enum(["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"]),
+  status: z.enum(["PENDING", "CONFIRMED", "PREPARING", "DELIVERED", "CANCELLED"]),
   items: z.array(OrderItemSchema),
   stockMovements: z.array(OrderStockMovementSchema).optional(),
   createdAt: z.string(),
@@ -570,6 +575,7 @@ export const CategoriesAPIResponseSchema = z.array(CategoryAPIResponseSchema);
 export const ProductsAPIResponseSchema = z.array(ProductAPIResponseSchema);
 export const VariantsAPIResponseSchema = z.array(VariantApiResponseSchema);
 export const MethodsApiResponse = z.array(MethodApiResponse);
+export type MethodsApiResponseType = z.infer<typeof MethodsApiResponse>;
 export const ModifierGroupsArrayAPIResponseSchema = z.array(
   ModifierGroupsAPIResponseSchema
 );

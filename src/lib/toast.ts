@@ -2,9 +2,6 @@ import { createElement, isValidElement, type ReactNode } from "react";
 import { toast as baseToast, type Id, type ToastOptions } from "react-toastify";
 import { FluviToast } from "@/components/ui/FluviToast";
 
-/** Contenedor del aviso de pedido nuevo (SocketNotifier), arriba a la derecha. */
-export const ORDERS_TOAST_CONTAINER = "orders";
-
 type Kind = "success" | "error" | "info" | "warning";
 
 /** Duración por tipo: la confirmación es breve; los errores se leen con más calma. */
@@ -28,9 +25,6 @@ const messageOf = (content: ReactNode): string => {
 
 function show(kind: Kind, content: ReactNode, options?: ToastOptions): Id {
   const notify = kind === "warning" ? baseToast.warning : baseToast[kind];
-
-  // Avisos dirigidos a otro contenedor (p. ej. pedido nuevo) no siguen estas reglas.
-  if (options?.containerId) return notify(content, options);
 
   const msg = messageOf(content);
   const toastId = options?.toastId ?? (msg ? `${kind}:${msg}` : undefined);

@@ -47,7 +47,7 @@ export default async function SettingPage() {
     ? parsedBranches.data
     : await getBranch();
   return (
-    <div className="min-h-full flex-1 overflow-y-auto bg-surface-page pb-16 md:pb-0">
+    <div className="min-h-full flex-1 overflow-y-auto bg-surface-page">
       <PageContainer>
         <InfoBusiness branches={branches} />
       </PageContainer>

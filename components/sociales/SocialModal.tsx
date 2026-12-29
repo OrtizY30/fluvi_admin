@@ -19,7 +19,7 @@ export default function SocialmediaModal({ open, setOpen }: SocialmediaModalProp
       }}
     >
       <div className="w-full sm:w-xl">
-        <header className="flex items-center justify-between border-b border-line px-6 py-4">
+        <header className="flex items-center justify-between border-b border-line px-4 md:px-6 py-4">
           <div>
             <h2 id="social-dialog-title" className="text-lg font-extrabold text-ink">
               Redes sociales
@@ -34,7 +34,7 @@ export default function SocialmediaModal({ open, setOpen }: SocialmediaModalProp
             <X className="size-5" />
           </button>
         </header>
-        <div className="px-6 py-5">
+        <div className="px-4 md:px-6 py-5">
           <SocialMediaForm setOpen={setOpen} />
         </div>
       </div>

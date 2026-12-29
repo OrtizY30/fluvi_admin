@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 import { BRAND_ICON, BRAND_NAME, SITE_URL } from "@/src/config/site";
@@ -16,7 +16,17 @@ export const metadata: Metadata = {
   description: "Crea tu menú digital fácil y rápido 🚀",
   icons: {
     icon: BRAND_ICON,
+    apple: "/apple-touch-icon.png",
   },
+  appleWebApp: { capable: true, title: BRAND_NAME, statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Con "cover" iOS informa el área segura (env(safe-area-inset-*)) al abrir Fluvi como app.
+  viewportFit: "cover",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({

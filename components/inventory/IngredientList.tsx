@@ -196,6 +196,31 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
 
   const headCell = "px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-ink-secondary";
 
+  const emptyState = (
+    <div className="flex flex-col items-center gap-3 text-center">
+      <span className="flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
+        <Package className="size-6" />
+      </span>
+      <p className="font-bold text-ink">
+        {searchTerm
+          ? `No encontramos resultados para "${searchTerm}"`
+          : filter !== "ALL"
+            ? "Ningún insumo coincide con este filtro"
+            : "Aún no tienes insumos registrados"}
+      </p>
+      {!searchTerm && filter === "ALL" && (
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Plus className="size-4" />}
+          onClick={handleCreate}
+        >
+          Registra tu primer insumo
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -260,7 +285,47 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-line bg-surface-card">
+      {/* Celular: una línea por insumo, sin desplazamiento lateral */}
+      <ul className="divide-y divide-line border-y border-line md:hidden">
+        {filteredIngredients.map((item) => {
+          const meta = STOCK_STATUS_META[getStockStatus(item)];
+          const days = daysUntil(item.expirationDate, now);
+          const u = unitShort(item.unit);
+          return (
+            <li key={item.id} className="flex items-center gap-2 py-1.5">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-ink">{item.name}</p>
+                <p className="text-xs text-ink-secondary">
+                  Mín. {formatQty(item.minStock)} {u} · {formatMoney(item.averageCost)}
+                </p>
+                {item.expirationDate && days !== null && days <= EXPIRING_DAYS && (
+                  <p className={cn("text-xs font-bold", days < 0 ? "text-danger" : "text-warning")}>
+                    {days < 0 ? "Venció" : "Vence"} {formatExpiration(item.expirationDate)}
+                  </p>
+                )}
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className="text-sm font-extrabold text-ink">
+                  {formatQty(item.stock)} {u}
+                </span>
+                <Badge tone={meta.tone}>{meta.label}</Badge>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => openMenu(e, item)}
+                aria-label={`Acciones de ${item.name}`}
+                aria-haspopup="menu"
+                className="-mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-secondary active:bg-surface-muted"
+              >
+                <MoreHorizontal className="size-5" />
+              </button>
+            </li>
+          );
+        })}
+        {filteredIngredients.length === 0 && <li className="py-10">{emptyState}</li>}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface-card md:block">
         <table className="w-full min-w-[880px] border-collapse text-sm">
           <thead className="bg-surface-muted">
             <tr>
@@ -356,28 +421,7 @@ export default function IngredientList({ ingredients }: IngredientListProps) {
             {filteredIngredients.length === 0 && (
               <tr>
                 <td colSpan={8} className="px-6 py-16">
-                  <div className="flex flex-col items-center gap-3 text-center">
-                    <span className="flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
-                      <Package className="size-6" />
-                    </span>
-                    <p className="font-bold text-ink">
-                      {searchTerm
-                        ? `No encontramos resultados para "${searchTerm}"`
-                        : filter !== "ALL"
-                          ? "Ningún insumo coincide con este filtro"
-                          : "Aún no tienes insumos registrados"}
-                    </p>
-                    {!searchTerm && filter === "ALL" && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={<Plus className="size-4" />}
-                        onClick={handleCreate}
-                      >
-                        Registra tu primer insumo
-                      </Button>
-                    )}
-                  </div>
+                  {emptyState}
                 </td>
               </tr>
             )}

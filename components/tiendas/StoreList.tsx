@@ -56,7 +56,7 @@ export default function StoreList({ branches }: { branches: Branch[] }) {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-card px-6 py-16 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-card px-4 md:px-6 py-7 md:py-16 text-center">
           <span className="flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-secondary">
             <Store className="size-6" />
           </span>

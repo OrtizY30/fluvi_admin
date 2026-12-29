@@ -14,6 +14,8 @@ export type MissingStockItem = {
 export type OrderActionError = {
   error: string;
   missing?: MissingStockItem[];
+  preparingAt?: undefined;
+  alertSnoozedUntil?: undefined;
 };
 
 export type ConfirmOrderResult =
@@ -237,4 +239,38 @@ export async function getOrderDetail(id: number): Promise<GetOrderDetailResult> 
     console.error("getOrderDetail error:", error);
     return { error: "No se pudo conectar con el servidor" };
   }
+}
+
+/** Campos que devuelve el servidor al posponer la alerta o cambiar el pago. */
+export type OrderPatch = Pick<
+  Order,
+  "id" | "status" | "proofRequestedAt" | "paidAt" | "alertSnoozedUntil"
+>;
+export type OrderPatchResult = { patch: OrderPatch } | { error: string };
+
+async function patchOrder(path: string, method: "POST" | "PUT", body?: unknown): Promise<OrderPatchResult> {
+  try {
+    const token = await getToken();
+    const res = await fetch(`${API_URL}/v1/internal/${path}`, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body ?? {}),
+    });
+    if (!res.ok) return { error: (await parseErrorResponse(res)).error };
+    return { patch: (await res.json()) as OrderPatch };
+  } catch (error) {
+    console.error("patchOrder error:", error);
+    return { error: "No se pudo conectar con el servidor" };
+  }
+}
+
+export async function snoozeOrderAlert(orderId: number): Promise<OrderPatchResult> {
+  return patchOrder(`${orderId}/snooze`, "POST");
+}
+
+export async function updateOrderPayment(
+  orderId: number,
+  action: "requested" | "paid" | "unpaid"
+): Promise<OrderPatchResult> {
+  return patchOrder(`${orderId}/payment`, "PUT", { action });
 }

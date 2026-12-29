@@ -108,11 +108,14 @@ type StoreStatusToggleProps = {
    * `row`: fila a todo el ancho para la tarjeta del negocio del sidebar.
    */
   variant?: "pill" | "row";
+  /** Sin la etiqueta "Fuera de horario" (barra superior móvil, para no pasar a dos líneas). */
+  compact?: boolean;
 };
 
 export default function StoreStatusToggle({
   initialIsOpen,
   variant = "pill",
+  compact = false,
 }: StoreStatusToggleProps) {
   const business = useBusinessStore((state) => state.business);
   const setIsOpen = useBusinessStore((state) => state.setIsOpen);
@@ -317,7 +320,7 @@ export default function StoreStatusToggle({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {outsideBadge}
+      {!compact && outsideBadge}
       <div className="flex items-center gap-2 rounded-full border border-line bg-surface-card py-1 pl-3 pr-1.5">
         <span
           className={cn("size-2 rounded-full", isOpen ? "bg-success" : "bg-danger")}

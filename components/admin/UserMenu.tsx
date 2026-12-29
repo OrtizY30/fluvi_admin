@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { CreditCard, EllipsisVertical, ExternalLink, Headset, LogOut, QrCode } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { disablePush } from "@/src/lib/push";
 import { logout } from "@/actions/auth/logout-user-action";
 import { useUserStore } from "@/store/useUserStore";
 import { useBusinessStore } from "@/store/useBusinessStore";
@@ -121,6 +122,8 @@ export default function UserMenu({ collapsed = false }: { collapsed?: boolean })
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
+      // Si no se puede quitar el aviso push, igual se cierra la sesión.
+      await disablePush().catch(() => {});
       await logout();
     } finally {
       setLoggingOut(false);

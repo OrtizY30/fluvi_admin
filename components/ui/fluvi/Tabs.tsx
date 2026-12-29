@@ -17,7 +17,7 @@ export function Tabs({
   className?: string;
 }) {
   return (
-    <div role="tablist" className={cn("flex gap-6 overflow-x-auto border-b border-line scrollbar-hide", className)}>
+    <div role="tablist" className={cn("flex gap-5 overflow-x-auto md:gap-6 border-b border-line scrollbar-hide", className)}>
       {items.map((it) => {
         const active = it.key === value;
         return (
@@ -63,7 +63,7 @@ export function FilterChips({
   onChange: (key: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="-mx-3 flex gap-2 overflow-x-auto px-3 scrollbar-hide md:mx-0 md:flex-wrap md:px-0">
       {items.map((it) => {
         const active = it.key === value;
         return (
@@ -71,7 +71,7 @@ export function FilterChips({
             key={it.key}
             onClick={() => onChange(it.key)}
             className={cn(
-              "flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-bold transition-colors",
+              "flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-bold transition-colors",
               active ? "bg-ink text-white" : "border border-line bg-surface-card text-ink hover:bg-surface-muted",
             )}
           >

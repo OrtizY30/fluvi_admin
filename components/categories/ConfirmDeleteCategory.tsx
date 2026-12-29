@@ -45,7 +45,7 @@ const closeModal = useCallback(() => {
   return (
     <div className="bg-surface-card">
       <DialogTitle sx={{ padding: 0 }} id="alert-dialog-title">
-        <div className="flex items-start gap-3 px-6 pb-4 pt-6">
+        <div className="flex items-start gap-3 px-4 md:px-6 pb-4 pt-6">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-danger-soft">
             <TriangleAlert className="size-5 text-danger" strokeWidth={2} />
           </span>
@@ -60,7 +60,7 @@ const closeModal = useCallback(() => {
         </div>
       </DialogTitle>
 
-      <div className="px-6">
+      <div className="px-4 md:px-6">
         <div className="flex items-start gap-2.5 rounded-md bg-danger-soft p-3 text-[13px] font-semibold text-danger">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
           Esta categoría contiene productos que también se eliminarán.
@@ -68,7 +68,7 @@ const closeModal = useCallback(() => {
       </div>
 
       <form action={dispatch} noValidate>
-        <div className="flex flex-col gap-1.5 px-6 py-5">
+        <div className="flex flex-col gap-1.5 px-4 md:px-6 py-5">
           <label htmlFor="password" className="text-[13px] font-bold text-ink">
             Escribe tu contraseña para confirmar
           </label>
@@ -91,7 +91,7 @@ const closeModal = useCallback(() => {
             </button>
           </div>
         </div>
-        <div className="flex gap-3 border-t border-line px-6 py-4">
+        <div className="flex gap-3 border-t border-line px-4 md:px-6 py-4">
           <button
             type="button"
             className="h-11 flex-1 cursor-pointer rounded-md border border-line-strong bg-surface-card text-sm font-bold text-ink transition-colors hover:bg-surface-muted"

@@ -48,7 +48,7 @@ export default function ConfirmDeleteProduct({
   return (
     <div className="bg-surface-card">
       <DialogTitle sx={{ padding: 0 }} id="alert-dialog-title">
-        <div className="flex items-start gap-3 px-6 pb-4 pt-6">
+        <div className="flex items-start gap-3 px-4 md:px-6 pb-4 pt-6">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-danger-soft">
             <TriangleAlert className="size-5 text-danger" strokeWidth={2} />
           </span>
@@ -61,7 +61,7 @@ export default function ConfirmDeleteProduct({
         </div>
       </DialogTitle>
 
-      <div className="flex gap-3 border-t border-line px-6 py-4">
+      <div className="flex gap-3 border-t border-line px-4 md:px-6 py-4">
         <button
           type="button"
           className="h-11 flex-1 cursor-pointer rounded-md border border-line-strong bg-surface-card text-sm font-bold text-ink transition-colors hover:bg-surface-muted"

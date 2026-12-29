@@ -49,9 +49,9 @@ export function SideDrawer({
       }}
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface-card px-6">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface-card pl-4 pr-2 md:h-[68px] md:px-6">
           <div className="min-w-0">
-            <h2 className="truncate text-xl font-extrabold text-ink">{title}</h2>
+            <h2 className="truncate text-lg font-extrabold md:text-xl text-ink">{title}</h2>
             {subtitle && <p className="truncate text-xs text-ink-secondary">{subtitle}</p>}
           </div>
           <div className="flex items-center gap-2">
@@ -59,15 +59,15 @@ export function SideDrawer({
             <button
               onClick={onClose}
               aria-label="Cerrar"
-              className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-surface-muted text-ink hover:bg-line"
+              className="flex size-11 cursor-pointer md:size-9 items-center justify-center rounded-full bg-surface-muted text-ink hover:bg-line"
             >
               <X className="size-5" />
             </button>
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto p-6">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">{children}</div>
         {footer && (
-          <footer className="flex shrink-0 items-center gap-3 border-t border-line bg-surface-card px-6 py-4">
+          <footer className="flex shrink-0 items-center gap-3 border-t border-line bg-surface-card px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:px-6 md:py-4">
             {footer}
           </footer>
         )}

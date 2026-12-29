@@ -317,7 +317,7 @@ export default function KpiExplanationModal({
       PaperProps={{ sx: { borderRadius: "24px", boxShadow: "var(--shadow-overlay)" } }}
     >
       {/* Encabezado */}
-      <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">
+      <header className="flex items-start justify-between gap-4 border-b border-line px-4 md:px-6 py-5">
         <div className="flex items-center gap-3">
           <div className={cn("rounded-md p-2", config.iconBox)}>{config.icon}</div>
           <div>
@@ -335,7 +335,7 @@ export default function KpiExplanationModal({
       </header>
 
       {/* Contenido */}
-      <div className="flex flex-col gap-5 overflow-y-auto px-6 py-5">
+      <div className="flex flex-col gap-5 overflow-y-auto px-4 md:px-6 py-5">
         <div className="flex flex-col gap-2 rounded-md bg-surface-page p-4">
           <div className="flex gap-2">
             <Info className="mt-0.5 size-4 shrink-0 text-ink-secondary" />
@@ -449,7 +449,7 @@ export default function KpiExplanationModal({
             />
 
             {filteredData.length === 0 ? (
-              <div className="rounded-md border border-dashed border-line-strong bg-surface-page py-12 text-center">
+              <div className="rounded-md border border-dashed border-line-strong bg-surface-page py-7 md:py-12 text-center">
                 <Calendar className="mx-auto mb-2 size-8 text-ink-disabled" />
                 <p className="text-xs font-bold text-ink-secondary">No encontramos registros que coincidan.</p>
               </div>
@@ -579,7 +579,7 @@ export default function KpiExplanationModal({
       </div>
 
       {/* Pie */}
-      <footer className="flex justify-end border-t border-line px-6 py-4">
+      <footer className="flex justify-end border-t border-line px-4 md:px-6 py-4">
         <Button variant="secondary" onClick={onClose}>
           Cerrar
         </Button>

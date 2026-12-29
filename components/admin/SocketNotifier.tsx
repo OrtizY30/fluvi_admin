@@ -1,31 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { io, Socket } from "socket.io-client";
-import { toast } from "react-toastify";
-import { ORDERS_TOAST_CONTAINER } from "@/src/lib/toast";
+import { toast } from "@/src/lib/toast";
 import { Volume2, WifiOff } from "lucide-react";
 import { getSocketToken } from "@/actions/auth/get-socket-token-action";
-import { getOrders } from "@/actions/orders/order-actions";
+import {
+  confirmOrder,
+  getOrders,
+  snoozeOrderAlert,
+  updateOrderStatus,
+} from "@/actions/orders/order-actions";
+import { alertDueAt, isActiveStatus } from "@/components/orders/order-status";
+import type { Order } from "@/src/schemas";
+import OrderAlertBar, { type OrderAlert } from "./OrderAlertBar";
 import { useUserStore } from "@/store/useUserStore";
 import { formatCurrency } from "@/src/utils";
 import { publishPendingOrdersCount } from "./pending-orders-count";
 import { SOCKET_URL } from "@/src/config/site";
 
-const TEN_MINUTES_MS = 10 * 60 * 1000;
-const OVERDUE_REPEAT_MS = 2 * 60 * 1000;
-
-/** Campos del evento `new_order` que usa este componente. */
-type NewOrderPayload = {
-  id?: number;
-  createdAt?: string;
-  customerName?: string | null;
-  total?: number | string;
-  ticketNumber?: number | string | null;
-};
-
 let currentSocketConnected = false;
-let initialPendingSyncBusinessId: number | null = null;
 
 export function getSocketConnected(): boolean {
   return currentSocketConnected;
@@ -48,9 +43,16 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
   const hasConnectedOnceRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const activeAlarmOrderIds = useRef<Set<number>>(new Set());
-  const pendingOrdersRef = useRef<Map<number, number>>(new Map());
-  const lastOverdueTriggerRef = useRef<Map<number, number>>(new Map());
+  // Avisos sin atender: mientras haya alguno, suena.
+  const [alerts, setAlerts] = useState<OrderAlert[]>([]);
+  const alertsRef = useRef<OrderAlert[]>([]);
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+
+  // Pedidos activos conocidos; null hasta la primera sincronización.
+  const ordersRef = useRef<Map<number, Order> | null>(null);
+  // Vencimiento ya avisado por pedido (al posponer cambia y vuelve a avisar).
+  const notifiedDueRef = useRef<Map<number, number>>(new Map());
 
   const alarmIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const titleIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -104,10 +106,10 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
     if (!titleIntervalRef.current) {
       let isFlashing = false;
       titleIntervalRef.current = setInterval(() => {
-        if (activeAlarmOrderIds.current.size > 0) {
-          const count = activeAlarmOrderIds.current.size;
+        if (alertsRef.current.length > 0) {
+          const count = alertsRef.current.length;
           document.title = isFlashing
-            ? `(${count}) 🛒 ¡Nuevo Pedido!`
+            ? `(${count}) Pedidos por atender`
             : originalTitle.current;
           isFlashing = !isFlashing;
         } else {
@@ -117,86 +119,124 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
     }
   }, [playNotificationSound, stopAlarm]);
 
-  const silenceOrder = useCallback(
-    (orderId: number, status?: string) => {
-      if (activeAlarmOrderIds.current.has(orderId)) {
-        activeAlarmOrderIds.current.delete(orderId);
-        if (activeAlarmOrderIds.current.size === 0) {
-          stopAlarm();
-        }
-      }
-      if (status && status !== "PENDING") {
-        pendingOrdersRef.current.delete(orderId);
-        lastOverdueTriggerRef.current.delete(orderId);
-        publishPendingOrdersCount(pendingOrdersRef.current.size);
-      }
+  const updateAlerts = useCallback(
+    (next: OrderAlert[]) => {
+      alertsRef.current = next;
+      setAlerts(next);
+      if (next.length === 0) stopAlarm();
     },
     [stopAlarm]
   );
 
-  const checkOverduePendingOrders = useCallback(() => {
-    const now = Date.now();
-    let shouldTrigger = false;
+  const publishCount = useCallback(() => {
+    const orders = [...(ordersRef.current?.values() ?? [])];
+    publishPendingOrdersCount(orders.filter((o) => o.status === "PENDING").length);
+  }, []);
 
-    pendingOrdersRef.current.forEach((createdAtMs, orderId) => {
-      if (now - createdAtMs >= TEN_MINUTES_MS) {
-        if (!activeAlarmOrderIds.current.has(orderId)) {
-          const lastTriggered = lastOverdueTriggerRef.current.get(orderId) ?? 0;
-          if (now - lastTriggered >= OVERDUE_REPEAT_MS) {
-            lastOverdueTriggerRef.current.set(orderId, now);
-            activeAlarmOrderIds.current.add(orderId);
-            shouldTrigger = true;
-          }
-        }
-      }
-    });
-
-    if (shouldTrigger) {
+  const raise = useCallback(
+    (kind: OrderAlert["kind"], orders: Order[]) => {
+      if (orders.length === 0) return;
+      const ids = new Set(orders.map((o) => o.id));
+      updateAlerts([
+        ...alertsRef.current.filter((a) => !ids.has(a.order.id)),
+        ...orders.map((order) => ({ kind, order })),
+      ]);
       startAlarm();
-    }
-  }, [startAlarm]);
+    },
+    [startAlarm, updateAlerts]
+  );
 
-  const syncPendingOrders = useCallback(async () => {
-    try {
-      const res = await getOrders();
-      if ("orders" in res) {
-        const nextPending = new Map<number, number>();
-        for (const order of res.orders) {
-          if (order.status === "PENDING") {
-            nextPending.set(order.id, new Date(order.createdAt).getTime());
-          } else {
-            silenceOrder(order.id, order.status);
-          }
-        }
-        pendingOrdersRef.current = nextPending;
-        publishPendingOrdersCount(nextPending.size);
-        checkOverduePendingOrders();
+  const silenceOrder = useCallback(
+    (orderId: number) => {
+      if (alertsRef.current.some((a) => a.order.id === orderId)) {
+        updateAlerts(alertsRef.current.filter((a) => a.order.id !== orderId));
       }
-    } catch {
-      // Fallo silencioso al sincronizar pendientes para alarma
-    }
-  }, [checkOverduePendingOrders, silenceOrder]);
+    },
+    [updateAlerts]
+  );
 
-  // Inicializar audio, título original y temporizador de pedidos PENDING > 10 min
+  /** Cambio de un pedido (propio o de otro dispositivo): actualiza la espera y calla su aviso. */
+  const applyUpdate = useCallback(
+    (detail: Partial<Order> & { id: number }) => {
+      const current = ordersRef.current?.get(detail.id);
+      if (current && ordersRef.current) {
+        const next = { ...current, ...detail };
+        if (isActiveStatus(next.status)) ordersRef.current.set(next.id, next);
+        else ordersRef.current.delete(next.id);
+        publishCount();
+        if (next.status !== current.status || next.alertSnoozedUntil !== current.alertSnoozedUntil) {
+          silenceOrder(detail.id);
+        }
+      }
+    },
+    [publishCount, silenceOrder]
+  );
+
+  const checkLateOrders = useCallback(() => {
+    const now = Date.now();
+    const late = [...(ordersRef.current?.values() ?? [])]
+      .filter((order) => {
+        const due = alertDueAt(order, now);
+        if (due === null || now < due || notifiedDueRef.current.get(order.id) === due) return false;
+        notifiedDueRef.current.set(order.id, due);
+        return true;
+      })
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    raise("late", late);
+  }, [raise]);
+
+  const syncOrders = useCallback(async () => {
+    try {
+      const res = await getOrders({ view: "active" });
+      if (!("orders" in res)) return;
+      const known = ordersRef.current;
+      ordersRef.current = new Map(res.orders.map((o) => [o.id, o]));
+      publishCount();
+      const live = alertsRef.current.filter((a) => ordersRef.current?.has(a.order.id));
+      if (live.length !== alertsRef.current.length) updateAlerts(live);
+      // Entraron mientras el teléfono estaba bloqueado o sin conexión.
+      if (known) raise("new", res.orders.filter((o) => o.status === "PENDING" && !known.has(o.id)));
+      checkLateOrders();
+    } catch {
+      // Sin conexión: se reintenta al reconectar o al volver a la app.
+    }
+  }, [checkLateOrders, publishCount, raise, updateAlerts]);
+
+  // Audio, título original, primera sincronización y revisión de pedidos en espera
   useEffect(() => {
     originalTitle.current = document.title;
-    const audio = new Audio("/notification.ogg");
+    // Safari no reproduce ogg en todas las versiones de iOS
+    const canOgg = document.createElement("audio").canPlayType('audio/ogg; codecs="vorbis"');
+    const audio = new Audio(canOgg ? "/notification.ogg" : "/notification.mp3");
     audio.preload = "auto";
     audioRef.current = audio;
 
-    if (businessId && initialPendingSyncBusinessId !== businessId) {
-      initialPendingSyncBusinessId = businessId;
-      void syncPendingOrders();
-    }
-    const overdueInterval = setInterval(checkOverduePendingOrders, 30_000);
+    if (businessId) void syncOrders();
+    const lateInterval = setInterval(checkLateOrders, 15_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void syncOrders();
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
-      clearInterval(overdueInterval);
+      clearInterval(lateInterval);
+      document.removeEventListener("visibilitychange", onVisible);
       stopAlarm();
       audio.pause();
       audioRef.current = null;
     };
-  }, [businessId, checkOverduePendingOrders, stopAlarm, syncPendingOrders]);
+  }, [businessId, checkLateOrders, stopAlarm, syncOrders]);
+
+  // Tocar una notificación push con la app ya abierta (ver public/sw.js)
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      const { type, url } = (e.data ?? {}) as { type?: string; url?: string };
+      if (type === "open-url" && typeof url === "string" && url.startsWith("/admin")) router.push(url);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [router]);
 
   // Silenciar alarma SOLO mediante evento explícito orderSilenced (al confirmar/rechazar/abrir)
   useEffect(() => {
@@ -205,7 +245,8 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
         .detail;
       const orderId = detail?.id;
       if (typeof orderId === "number") {
-        silenceOrder(orderId, detail?.status);
+        silenceOrder(orderId);
+        if (detail?.status) applyUpdate({ id: orderId, status: detail.status as Order["status"] });
       }
     };
 
@@ -213,7 +254,7 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
     return () => {
       window.removeEventListener("orderSilenced", handleSilenceOrder);
     };
-  }, [silenceOrder]);
+  }, [applyUpdate, silenceOrder]);
 
   useEffect(() => {
     if (!businessId) return;
@@ -242,7 +283,7 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
 
       if (hasConnectedOnceRef.current) {
         window.dispatchEvent(new CustomEvent("socketReconnected"));
-        void syncPendingOrders();
+        void syncOrders();
       } else {
         hasConnectedOnceRef.current = true;
       }
@@ -263,63 +304,19 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
       console.warn("Error al unirse a la sala del negocio:", message);
     });
 
-    socket.on("new_order", (order: NewOrderPayload) => {
-      // Registrar pedido pendiente y activar alarma
-      const createdAtMs = order?.createdAt
-        ? new Date(order.createdAt).getTime()
-        : Date.now();
-      if (typeof order?.id === "number") {
-        pendingOrdersRef.current.set(order.id, createdAtMs);
-        publishPendingOrdersCount(pendingOrdersRef.current.size);
-        activeAlarmOrderIds.current.add(order.id);
-        startAlarm();
-      }
-
-      const customer = order.customerName || "Cliente";
-      const rawCountry = useUserStore.getState().user?.country || "";
-      const normalizedCountry = rawCountry
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
-      const total = formatCurrency(
-        Number(order.total) || 0,
-        normalizedCountry || "colombia"
-      );
-
-      // Mostrar número de ticket si viene en la respuesta, si no usar ID
-      const identifier = order.ticketNumber
-        ? `Ticket #${String(order.ticketNumber).padStart(2, "0")}`
-        : `Pedido #${order.id}`;
-      const msg = `🛒 ¡Nuevo ${identifier}! ${customer} por ${total}`;
-
-      toast.success(msg, {
-        // Contenedor propio: no lo reemplazan ni lo apilan los avisos de confirmación.
-        containerId: ORDERS_TOAST_CONTAINER,
-        toastId: `order-${order.id ?? identifier}`,
-        position: "top-right",
-        autoClose: false,
-        closeOnClick: true,
-        theme: "colored",
-        onClick: () => {
-          window.dispatchEvent(
-            new CustomEvent("orderSilenced", { detail: { id: order.id } })
-          );
-        },
-      });
-
-      // Notificar al listado de pedidos
-      window.dispatchEvent(
-        new CustomEvent("newOrderReceived", { detail: order })
-      );
+    socket.on("new_order", (order: Order) => {
+      if (typeof order?.id !== "number") return;
+      ordersRef.current ??= new Map();
+      ordersRef.current.set(order.id, order);
+      publishCount();
+      raise("new", [order]);
+      window.dispatchEvent(new CustomEvent("newOrderReceived", { detail: order }));
     });
 
-    // Contrato C3: actualización de estado de pedido en tiempo real
-    socket.on("order_updated", (detail: { id: number; status: string }) => {
+    // Contrato C3: actualización de pedido en tiempo real (estado, pago o alerta pospuesta)
+    socket.on("order_updated", (detail: Partial<Order> & { id: number }) => {
       window.dispatchEvent(new CustomEvent("orderUpdated", { detail }));
-      if (detail && typeof detail.id === "number" && detail.status !== "PENDING") {
-        silenceOrder(detail.id, detail.status);
-      }
+      if (typeof detail?.id === "number") applyUpdate(detail);
     });
 
     // Contrato C6: cambio de estado abierto/cerrado del negocio
@@ -335,13 +332,13 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
       hasConnectedOnceRef.current = false;
       emitSocketStatus(false);
     };
-  }, [businessId, silenceOrder, startAlarm, syncPendingOrders]);
+  }, [applyUpdate, businessId, publishCount, raise, syncOrders]);
 
   const handleUnlockAudio = async () => {
     const audio = audioRef.current;
     if (!audio) return;
     try {
-      const hasActiveAlarms = activeAlarmOrderIds.current.size > 0;
+      const hasActiveAlarms = alertsRef.current.length > 0;
       audio.muted = !hasActiveAlarms;
       audio.currentTime = 0;
       await audio.play();
@@ -357,32 +354,101 @@ export default function SocketNotifier({ businessId }: { businessId: number }) {
     }
   };
 
-  if (!audioBlocked && !isDisconnected) return null;
+  const money = (value: number) => {
+    const country = (useUserStore.getState().user?.country || "colombia")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+    return formatCurrency(value, country);
+  };
+
+  const viewOrder = (order: Order | null) => {
+    updateAlerts(order ? alertsRef.current.filter((a) => a.order.id !== order.id) : []);
+    router.push(order ? `/admin/lista-pedidos?pedido=${order.id}` : "/admin/lista-pedidos");
+  };
+
+  const notifyUpdate = (detail: Partial<Order> & { id: number }) => {
+    applyUpdate(detail);
+    window.dispatchEvent(new CustomEvent("orderUpdated", { detail }));
+  };
+
+  const markPreparing = async (order: Order) => {
+    setBusy(true);
+    try {
+      if (order.status === "PENDING") {
+        const taken = await confirmOrder(order.id);
+        if (taken.error) {
+          toast.error(taken.error);
+          viewOrder(order);
+          return;
+        }
+        notifyUpdate({ id: order.id, status: "CONFIRMED" });
+      }
+      const res = await updateOrderStatus(order.id, "PREPARING");
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      notifyUpdate({
+        id: order.id,
+        status: "PREPARING",
+        preparingAt: res.preparingAt,
+        alertSnoozedUntil: res.alertSnoozedUntil,
+      });
+      toast.success("Pedido en cocina");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const snooze = async (order: Order) => {
+    setBusy(true);
+    try {
+      const res = await snoozeOrderAlert(order.id);
+      if ("error" in res) toast.error(res.error);
+      else {
+        notifyUpdate(res.patch);
+        toast.success("Te avisamos en 5 min");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <>
-      {audioBlocked && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50">
-          <button
-            type="button"
-            onClick={() => void handleUnlockAudio()}
-            className="flex cursor-pointer items-center gap-2 rounded-full bg-warning px-4 py-2 text-xs font-bold text-white shadow-overlay transition-opacity hover:opacity-90 focus-visible:shadow-focus focus-visible:outline-none"
-          >
-            <Volume2 size={15} />
-            <span>Activar sonido de pedidos</span>
-          </button>
-        </div>
-      )}
+      <OrderAlertBar
+        alerts={alerts}
+        money={money}
+        busy={busy}
+        onView={viewOrder}
+        onSilence={() => updateAlerts([])}
+        onPreparing={(order) => void markPreparing(order)}
+        onSnooze={(order) => void snooze(order)}
+      />
 
-      {isDisconnected && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full bg-ink/90 px-3 py-1.5 text-xs font-semibold text-white shadow-overlay md:bottom-4"
-        >
-          <span className="size-2 animate-pulse rounded-full bg-brand-primary" />
-          <WifiOff size={13} className="text-brand-soft" />
-          <span>Sin conexión en tiempo real</span>
+      {(audioBlocked || isDisconnected) && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 flex flex-wrap justify-center gap-2 px-3">
+          {audioBlocked && (
+            <button
+              type="button"
+              onClick={() => void handleUnlockAudio()}
+              className="pointer-events-auto flex h-10 cursor-pointer items-center gap-2 rounded-full bg-warning px-4 text-xs font-bold text-white shadow-overlay focus-visible:shadow-focus focus-visible:outline-none"
+            >
+              <Volume2 size={15} aria-hidden="true" />
+              Activar sonido de pedidos
+            </button>
+          )}
+          {isDisconnected && (
+            <div
+              role="status"
+              className="flex h-10 items-center gap-2 rounded-full bg-ink/90 px-3 text-xs font-semibold text-white shadow-overlay"
+            >
+              <WifiOff size={13} className="text-brand-soft" aria-hidden="true" />
+              Sin conexión en tiempo real
+            </div>
+          )}
         </div>
       )}
     </>
